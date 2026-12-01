@@ -1,8 +1,8 @@
 /* Racket phone controller. Served by the Unity host on the local network; joins with the room code on the TV.
    Protocol (JSON over WebSocket at /ws), see Assets/LiarsDen/Net/Protocol/Protocol.cs:
-     phone → host: {op:'hello', code, name, emoji, id}   {op:'act', a:{type, idx}}   {op:'choice', count}
+     phone → host: {op:'hello', code, name, emoji, id}   {op:'act', a:{type, idx}}   {op:'choice', count} {op:'emote', id}
      host → phone: {op:'welcome'} {op:'reject'|'replaced', reason} {op:'lobby', code, mode, names, seated, waiting}
-                   {op:'state', role:'player'|'watch', v:<view>} {op:'err', e}
+                   {op:'state', role:'player'|'watch', v:<view>} {op:'err', e} {op:'emote', pid, id, n}
    The host is authoritative; this page only renders the private view it is sent. */
 (function(){
 'use strict';
@@ -10,6 +10,7 @@ const E=window.LD_ENGINE, UI=window.LD_UI;
 const app=document.getElementById('app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanName=s=>String(s||'').replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,12) || 'Sinner';
+const EMOTE_IDS=['laugh','suspect','panic','gg','taunt','cheers'];
 const MODES={deck:'Liar’s Deck', poker:'Liar’s Poker'};
 const store={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } },
               set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -88,6 +89,7 @@ function handle(m){
         clearUi();
         ui=UI.create(app,{role, banner: role==='player' ? `Room ${me.code}` : `Watching ${me.code}`,
           send:a=>send({op:'act', a}), onAgain:null, onLeave:leave,
+          onEmote: role==='player' ? id=>{ if(EMOTE_IDS.includes(id)) send({op:'emote',id}); } : null,
           onSelection: role==='player' ? count=>{
             if(Number.isInteger(count) && count>=0 && count<=3) send({op:'choice', count});
           } : null});
@@ -95,6 +97,7 @@ function handle(m){
       ui.render(m.v,{punishment:m.punishment});
       return;
     }
+    case 'emote': if(ui && ui.emote) ui.emote(m); return;
     case 'err': if(ui) ui.error(m.e); return;
   }
 }

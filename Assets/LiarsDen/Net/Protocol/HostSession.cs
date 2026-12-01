@@ -27,7 +27,7 @@ namespace LiarsDen.Net
     /// lock their screens); after that a bot takes the seat (<see cref="GameEngine.Botify"/>).</item>
     /// </list>
     /// </summary>
-    public sealed class HostSession
+    public sealed partial class HostSession
     {
         public sealed class Peer
         {
@@ -58,6 +58,7 @@ namespace LiarsDen.Net
         GameMode mode = GameMode.Deck;
         bool hostPlays;
         string hostName = "Host";
+        string hostEmoji = "🦝";
         string punishment = "revolver";
 
         /// <summary>How long a dropped player has to reconnect before a bot takes their seat.</summary>
@@ -117,6 +118,18 @@ namespace LiarsDen.Net
             set { var n = Protocol.CleanName(value); if (n != hostName) { hostName = n; LobbyChanged(); } }
         }
 
+        /// <summary>Host's chosen original cast avatar, frozen with the seats while playing.</summary>
+        public string HostEmoji
+        {
+            get => hostEmoji;
+            set
+            {
+                if (InGame) return;
+                string cleaned = Protocol.CleanEmoji(value);
+                if (cleaned != hostEmoji) { hostEmoji = cleaned; LobbyChanged(); }
+            }
+        }
+
         /// <summary>Clients who'd be seated if the game started now (join order, up to the free seats).</summary>
         public List<Peer> SeatedInLobby()
         {
@@ -144,11 +157,13 @@ namespace LiarsDen.Net
 
         public void OnMessage(int connection, string text, long now)
         {
+            if (text == null || text.Length > 32768) return;
             var m = JsonReader.TryParseObject(text);
             if (m == null || !m.TryGetValue("op", out var opObj) || !(opObj is string op)) return;
             if (op == "hello") Hello(connection, m, now);
             else if (op == "act") ClientAct(connection, m, now);
             else if (op == "choice") ClientChoice(connection, m);
+            else if (op == "emote" || op == "chat") ClientSocial(connection, m, op, now);
         }
 
         public void OnDisconnected(int connection, long now)
@@ -238,6 +253,17 @@ namespace LiarsDen.Net
             SetSelection(peer.Seat, count);
         }
 
+        /// <summary>Host-screen cosmetic selection count. Never card identities or a Core action.</summary>
+        public bool SetLocalChoice(int count)
+        {
+            RefreshSelections();
+            if (count < 0 || count > 3 || HostSeat < 0 || HostSeat > 3) return false;
+            if (count != 0 && (!CanChoose(HostSeat) || count > Game.Players[HostSeat].Hand.Count ||
+                (Game.Mode == GameMode.Poker && count > 1))) return false;
+            SetSelection(HostSeat, count);
+            return true;
+        }
+
         bool CanChoose(int seat)
         {
             if (Game == null || Game.Over || Game.Phase != Phase.Turn || seat < 0 || seat >= 4 || Game.Turn != seat) return false;
@@ -251,6 +277,8 @@ namespace LiarsDen.Net
         {
             if (seat < 0 || seat >= 4 || selectedCardCounts[seat] == count) return;
             selectedCardCounts[seat] = count; selectionVersion++; selectionDirty = true;
+            // Retain a coalesced delivery request even if this Tick is before the push interval.
+            dirty = true;
         }
 
         void RefreshSelections()
@@ -285,7 +313,7 @@ namespace LiarsDen.Net
             if (!CanStart) return false;
             var seated = SeatedInLobby();
             var humans = new List<HumanSeat>();
-            if (hostPlays) humans.Add(new HumanSeat(hostName, "🦝", "@host"));
+            if (hostPlays) humans.Add(new HumanSeat(hostName, hostEmoji, "@host"));
             foreach (var p in seated) humans.Add(new HumanSeat(p.Name, p.Emoji, p.ClientId ?? ("conn" + p.Connection)));
             if (humans.Count == 0) return false;
 
@@ -308,6 +336,7 @@ namespace LiarsDen.Net
             RefreshSelections();
             HostSeat = -1;
             peers.RemoveAll(p => !p.Connected);
+            PruneSocialCooldowns();
             foreach (var p in peers) p.Seat = -1;
             PushLobby(now);
             LobbyChanged();
@@ -360,6 +389,7 @@ namespace LiarsDen.Net
                     SetSelection(p.Seat, 0);
                     changed = dirty = true;
                 }
+                ForgetSocial(p);
                 peers.RemoveAt(i);
                 LobbyChanged();
             }
@@ -398,6 +428,9 @@ namespace LiarsDen.Net
         {
             var w = new JsonWriter().BeginObject().Prop("op", "state").Prop("role", role).Prop("punishment", punishment).Name("v");
             Protocol.WriteView(w, v);
+            w.Name("choices").BeginArray();
+            for (int i = 0; i < selectedCardCounts.Length; i++) w.Value(selectedCardCounts[i]);
+            w.EndArray();
             return w.EndObject().ToString();
         }
 

@@ -33,3 +33,8 @@ Add a row whenever something is added, replaced, or removed.
 
 | Moonshine punishment jug, drink and poison gag | `MoonshineView.cs`, `ArtSource/MoonshineJug.blend`, `tools/art/build_moonshine_jug.py`, phone SVG/CSS | Original Codex procedural ceramic model, Blender source study and generated comic cloud/skull sprites | AI-assisted original art; no third-party meshes or copied game emotes. Same Core rules. |
 | Moonshine sounds and nonverbal character gags | `Sfx.cs` | Original synthesized cork, glug, cough, poof and short formant reactions | No external samples or impersonated voices. Quiet, bounded public-event audio. |
+
+| Steam transport wrapper | Assets/Plugins/Facepunch.Steamworks/ | Facepunch.Steamworks 2.5.2, official GitHub release | MIT wrapper license; Valve native redistributable notices and release hashes are bundled beside the SDK. See provenance.json. |
+| Communication emotes | EmotePicker/TableEmotes and phone ui.js | Original Racket cast renders, cropped into six reactions | Original project artwork; no Clash Royale art, audio, marks or animations copied. |
+| Player voice and text | PlayerVoiceChat, OnlineCommsPanel, HostSession communication channel | Original code using the Steam voice codec | No recorded microphone assets; live voice requires player opt-in and push-to-talk. |
+| Lobby QR code encoder and display | `Assets/LiarsDen/Presentation/QrCode.cs`, `QrCodeImage.cs`; verification harness `tests/qr/QrCheck.cs` | Original implementation of the public ISO/IEC 18004 QR Model 2 algorithm, written by Claude (AI), 2026-12-01 | AI-assisted original code; no third-party QR library or copied source. Verified against published Reed-Solomon/format/version tables and an independent decoder. |

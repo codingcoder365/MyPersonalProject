@@ -1,0 +1,25 @@
+{
+  "package": "Facepunch.Steamworks",
+  "version": "2.5.2",
+  "fetchedUtc": "2026-12-01T07:30:46.4042345Z",
+  "release": "https://github.com/Facepunch/Facepunch.Steamworks/releases/tag/2.5.2",
+  "download": "https://github.com/Facepunch/Facepunch.Steamworks/releases/download/2.5.2/Facepunch.Steamworks.2.5.2.zip",
+  "archiveSha256": "83ef0b8b07bd5545c3732c65011f0baa9bf003cb53c2279c56397270368bca22",
+  "officialAssetDigestVerified": true,
+  "wrapperLicense": "MIT",
+  "nativeNotice": "Valve Corporation; all rights reserved; separate Steamworks terms",
+  "nativeAuthenticodeStatus": "Valid",
+  "platform": "Windows x64",
+  "files": [
+    {
+      "path": "Facepunch.Steamworks.Win64.dll",
+      "size": 587264,
+      "sha256": "834f3d6670ac49cb0ba8d899c0c6c63689328c7188ca0534798b2cafa4938716"
+    },
+    {
+      "path": "x86_64\\steam_api64.dll",
+      "size": 319584,
+      "sha256": "670d654aa3255c5061cf0236a1cdbb2f5076cbd5ae44f613b6f4921558e83e2d"
+    }
+  ]
+}

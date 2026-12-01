@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using LiarsDen.Core;
 using LiarsDen.Net;
 using UnityEngine;
@@ -18,6 +19,8 @@ namespace LiarsDen.Presentation
         Toggle hostPlays;
         InputField hostName;
         Text hostNameLabel;
+        Text joinTitle, codeTitle, qrCaption;
+        QrCodeImage phoneQr;
 
         public Action<GameMode> OnModeChanged;
         public Action<bool> OnHostPlaysChanged;
@@ -38,12 +41,19 @@ namespace LiarsDen.Presentation
             Label(body, "Title", "GET THE TABLE TOGETHER", 58, PlaceholderArt.Brass, 0, 395, 1420, 78, FontStyle.Bold);
             Label(body, "Subtitle", "Four seats. Friends on phones. Bots fill the empty chairs.", 26, PlaceholderArt.Bone, 0, 335, 1420, 42);
 
-            Label(body, "JoinTitle", "1. OPEN THIS ADDRESS ON YOUR PHONE", 24, PlaceholderArt.Brass, -355, 264, 750, 36, FontStyle.Bold);
-            address = Label(body, "PhoneAddress", "", 36, Color.white, -355, 204, 750, 78, FontStyle.Bold);
+            joinTitle = Label(body, "JoinTitle", "1. SCAN OR OPEN THIS ADDRESS", 22, PlaceholderArt.Brass, -225, 264, 490, 36, FontStyle.Bold);
+            address = Label(body, "PhoneAddress", "", 32, Color.white, -225, 204, 490, 78, FontStyle.Bold);
             address.supportRichText = false;
-            networkHint = Label(body, "NetworkHint", "Use the same Wi-Fi as this computer. No app needed.", 22, PlaceholderArt.Bone, -355, 143, 750, 42);
-            Label(body, "CodeTitle", "2. ENTER THE ROOM CODE", 24, PlaceholderArt.Brass, -355, 82, 750, 36, FontStyle.Bold);
-            code = Label(body, "RoomCode", "", 112, Color.white, -355, 3, 750, 135, FontStyle.Bold);
+            address.resizeTextForBestFit = true;
+            address.resizeTextMinSize = 20;
+            address.resizeTextMaxSize = 32;
+            networkHint = Label(body, "NetworkHint", "Use the same Wi-Fi as this computer. No app needed.", 22, PlaceholderArt.Bone, -225, 143, 490, 42);
+            codeTitle = Label(body, "CodeTitle", "2. ENTER THIS CODE IF ASKED", 22, PlaceholderArt.Brass, -225, 82, 490, 36, FontStyle.Bold);
+            code = Label(body, "RoomCode", "", 112, Color.white, -225, 3, 490, 135, FontStyle.Bold);
+            phoneQr = QrCodeImage.Create(body, "PhoneQr", 230);
+            ((RectTransform)phoneQr.transform).Place(Vector2.one * .5f, Vector2.one * .5f,
+                new Vector2(-620, 140), new Vector2(230, 230));
+            qrCaption = Label(body, "QrCaption", "SCAN TO JOIN", 20, PlaceholderArt.Brass, -620, 8, 230, 30, FontStyle.Bold);
 
             Label(body, "PlayersTitle", "AT THE TABLE", 25, PlaceholderArt.Brass, -355, -96, 750, 38, FontStyle.Bold);
             for (int i = 0; i < seats.Length; i++)
@@ -117,8 +127,12 @@ namespace LiarsDen.Presentation
         public void Render(HostSession session, string url)
         {
             code.text = session.Code;
-            address.text = url;
-            bool localOnly = string.IsNullOrEmpty(url) || url.Contains("127.0.0.1") || url.Contains("localhost");
+            address.text = url ?? "";
+            string joinUrl = PhoneJoinUrl(url, session.Code);
+            bool localOnly = joinUrl == null;
+            phoneQr.SetText(joinUrl);
+            qrCaption.gameObject.SetActive(!localOnly);
+            JoinLayout(!localOnly);
             networkHint.text = localOnly
                 ? "No LAN address found. Connect this computer to Wi-Fi or Ethernet."
                 : "Use the same Wi-Fi as this computer. No app needed.";
@@ -162,6 +176,30 @@ namespace LiarsDen.Presentation
             seats[index].color = color;
         }
 
+        static string PhoneJoinUrl(string url, string roomCode)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) || uri.IsLoopback ||
+                string.IsNullOrEmpty(uri.Host) || !string.IsNullOrEmpty(uri.UserInfo) ||
+                uri.Host.TrimEnd('.').Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+                uri.Host.TrimEnd('.').EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)) return null;
+            if (IPAddress.TryParse(uri.Host, out var ip) &&
+                (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any))) return null;
+            return new UriBuilder(uri) { Path = "/", Query = "code=" + Uri.EscapeDataString(roomCode), Fragment = "" }.Uri.AbsoluteUri;
+        }
+
+        void JoinLayout(bool withQr)
+        {
+            // No empty QR placeholder when this PC has no usable LAN address.
+            float x = withQr ? -225 : -355, width = withQr ? 490 : 750;
+            foreach (var label in new[] { joinTitle, address, networkHint, codeTitle, code })
+            {
+                var position = label.rectTransform.anchoredPosition; position.x = x; label.rectTransform.anchoredPosition = position;
+                var size = label.rectTransform.sizeDelta; size.x = width; label.rectTransform.sizeDelta = size;
+            }
+            joinTitle.text = withQr ? "1. SCAN OR OPEN THIS ADDRESS" : "1. OPEN THIS ADDRESS ON YOUR PHONE";
+        }
+
         static Text Label(Transform parent, string name, string text, int size, Color color,
             float x, float y, float width, float height, FontStyle style = FontStyle.Normal)
         {
@@ -179,6 +217,10 @@ namespace LiarsDen.Presentation
             button.GetComponentInChildren<Text>().color = selected ? PlaceholderArt.Ink : PlaceholderArt.Bone;
         }
 
-        public void SetVisible(bool visible) => root.gameObject.SetActive(visible);
+        public void SetVisible(bool visible)
+        {
+            if (!visible && phoneQr) phoneQr.SetText(null);
+            root.gameObject.SetActive(visible);
+        }
     }
 }

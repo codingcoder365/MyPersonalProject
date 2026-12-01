@@ -167,7 +167,9 @@ namespace LiarsDen.Presentation
 
         public void SetRoom(string code, string url, bool tvOnly)
         {
-            room.text = string.IsNullOrEmpty(code) ? "" : "Room " + Ui.Esc(code) + "  ·  " + Ui.Esc(url) + "  ·  Join to watch";
+            room.text = string.IsNullOrEmpty(code) ? "" : string.IsNullOrEmpty(url)
+                ? "Steam table " + Ui.Esc(code)
+                : "Room " + Ui.Esc(code) + "  ·  " + Ui.Esc(url) + "  ·  Join to watch";
             room.gameObject.SetActive(!string.IsNullOrEmpty(code));
             message.rectTransform.anchoredPosition = new Vector2(0, tvOnly ? 24 : 186);
         }

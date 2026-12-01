@@ -7,6 +7,21 @@ const CARD_PACK_KEY='liarsden-card-pack';
 const CARD_PACKS=['classic','house','moonshine','gilded'];
 let cardPack='classic';
 try{ const saved=root.localStorage.getItem(CARD_PACK_KEY); if(CARD_PACKS.includes(saved)) cardPack=saved; }catch(e){}
+const EMOTE_KEY='liarsden-emotes-muted';
+const EMOTES={
+  laugh:{label:'Ha!',cast:'LuckyLou',mark:'HA!'},
+  suspect:{label:'Really?',cast:'MadameVex',mark:'?'},
+  panic:{label:'Uh-oh',cast:'Rook',mark:'!'},
+  gg:{label:'Nice play',cast:'Rook',mark:'GG'},
+  taunt:{label:'Your move',cast:'Devil',mark:'…'},
+  cheers:{label:'Cheers',cast:'LuckyLou',mark:'+'}
+};
+let emotesMuted=false;
+try{ emotesMuted=root.localStorage.getItem(EMOTE_KEY)==='1'; }catch(e){}
+function emoteFace(id){
+  const e=EMOTES[id];
+  return `<span class="emote-face" aria-hidden="true"><img src="art/${e.cast}.png" alt="" decoding="async"><span class="emote-mark emote-${id}">${e.mark}</span></span>`;
+}
 const packName=()=>cardPack[0].toUpperCase()+cardPack.slice(1);
 function ac(){ if(!AC){ try{ AC=new (root.AudioContext||root.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
 function tone(f,d,type,v,slide,delay){ const a=ac(); if(!a) return; const t=a.currentTime+(delay||0); const o=a.createOscillator(), g=a.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d); g.gain.setValueAtTime(v||.08,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02); }
@@ -80,6 +95,12 @@ function create(host, opts){
       <button class="icon-btn" data-act="mute" aria-label="Toggle sound">${muted?'🔇':'🔊'}</button>
       <button class="icon-btn" data-act="leave">Leave</button></div>
     <div class="seats"></div><div class="table"></div><div class="msg" aria-live="polite"></div>
+    <div class="emote-dock"><button class="icon-btn emote-open" data-act="emotes" aria-expanded="false" aria-controls="emote-tray">☺ Emotes</button>
+      <div class="emote-tray" id="emote-tray" hidden>
+        <div class="emote-heading"><b>Say it with a face</b><button class="icon-btn" data-act="emote-close" aria-label="Close emotes">×</button></div>
+        <div class="emote-grid">${Object.keys(EMOTES).map(id=>`<button class="emote-choice" data-act="emote" data-emote="${id}">${emoteFace(id)}<span>${EMOTES[id].label}</span></button>`).join('')}</div>
+        <div class="emote-footer"><span class="emote-hint"></span><button class="icon-btn" data-act="emote-mute" aria-pressed="${emotesMuted}">${emotesMuted?'Emotes: muted':'Mute emotes'}</button></div>
+      </div></div>
     ${role==='player'?'<div class="controls"></div>':''}
   </div><div class="ov" role="dialog"><div class="ovbox"></div></div><div class="toast" role="status"></div>`;
   const q=s=>host.querySelector(s);
@@ -102,6 +123,8 @@ function create(host, opts){
   host.addEventListener('error',imageError,true);
   let V=null, built=false, seenB={}, lastFx=null, ovKey='', ovScene=-1, sel=new Set(), picking=false, pending=false, pendT=null, prevBoard=0, lastV=-1, bubT={};
   let choiceContext='', lastChoice=0;
+  let nextEmote=0, emoteCooldownT=null, disposed=false;
+  const seenEmotes={}, emoteTimers={};
   let punishment='revolver'; // Older hosts omitted presentation metadata and used the revolver.
   const moonshine=()=>punishment==='moonshine';
   function punishmentText(value){
@@ -119,7 +142,7 @@ function create(host, opts){
   }
 
   function buildSeats(){
-    q('.seats').innerHTML=V.players.map(p=>`<div class="seat" data-pid="${p.pid}"><div class="ava" aria-hidden="true"></div><div class="nm"></div><div class="meta"></div><div class="cyl"></div><div class="odds"></div><div class="bubble"></div></div>`).join('');
+    q('.seats').innerHTML=V.players.map(p=>`<div class="seat" data-pid="${p.pid}"><div class="ava" aria-hidden="true"></div><div class="nm"></div><div class="meta"></div><div class="cyl"></div><div class="odds"></div><div class="bubble"></div><div class="emote-bubble" role="status" aria-live="polite"></div></div>`).join('');
   }
   function updateSeats(){
     const v=V;
@@ -250,6 +273,46 @@ function create(host, opts){
       el.textContent=punishmentText(x.t); el.classList.add('show'); clearTimeout(bubT[pid]); bubT[pid]=setTimeout(()=>el.classList.remove('show'),2400);
     });
   }
+  function canEmote(){
+    return !disposed && role==='player' && V && Number.isInteger(V.me) && V.me>=0 && V.me<4 &&
+      V.players.some(p=>p.pid===V.me) && typeof opts.onEmote==='function';
+  }
+  function closeEmotes(){
+    q('.emote-tray').hidden=true;
+    q('[data-act="emotes"]').setAttribute('aria-expanded','false');
+  }
+  function refreshEmotes(){
+    const cooling=Date.now()<nextEmote, enabled=canEmote();
+    for(const id of Object.keys(EMOTES)) q(`[data-emote="${id}"]`).disabled=!enabled || cooling;
+    q('.emote-hint').textContent=!enabled?'Watching the table':cooling?'Give it a moment…':'One face every 2.5 sec';
+    const mute=q('[data-act="emote-mute"]');
+    mute.textContent=emotesMuted?'Emotes: muted':'Mute emotes';
+    mute.setAttribute('aria-pressed',String(emotesMuted));
+  }
+  function emote(message){
+    if(disposed || !V || !message || !Number.isInteger(message.pid) || message.pid<0 || message.pid>3 ||
+      typeof message.id!=='string' || !Object.prototype.hasOwnProperty.call(EMOTES,message.id) || !Number.isSafeInteger(message.n) || message.n<1 ||
+      !V.players.some(p=>p.pid===message.pid) || message.n<=(seenEmotes[message.pid]||0)) return false;
+    seenEmotes[message.pid]=message.n;
+    if(emotesMuted) return false;
+    const el=q(`.seat[data-pid="${message.pid}"] .emote-bubble`);
+    if(!el) return false;
+    el.innerHTML=emoteFace(message.id)+`<strong>${EMOTES[message.id].label}</strong>`;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(emoteTimers[message.pid]);
+    emoteTimers[message.pid]=setTimeout(()=>el.classList.remove('show'),2300);
+    return true;
+  }
+  function toggleEmoteMute(){
+    emotesMuted=!emotesMuted;
+    try{ root.localStorage.setItem(EMOTE_KEY,emotesMuted?'1':'0'); }catch(e){}
+    if(emotesMuted) for(let pid=0;pid<4;pid++){
+      clearTimeout(emoteTimers[pid]);
+      const el=q(`.seat[data-pid="${pid}"] .emote-bubble`); if(el) el.classList.remove('show');
+    }
+    refreshEmotes();
+    if(opts.onEmoteMute) opts.onEmoteMute(emotesMuted);
+  }
   function render(v,metadata){
     if(!v) return;
     if(metadata) punishment=metadata.punishment==='moonshine'?'moonshine':'revolver';
@@ -263,7 +326,7 @@ function create(host, opts){
     q('.msg').textContent=punishmentText(v.msg);
     updateSeats(); renderTable(); if(role==='player') renderControls(); renderOverlay(); doFx();
     if(first){ Object.keys(v.bubbles||{}).forEach(k=>seenB[k]=v.bubbles[k].n); }
-    doBubbles(); lastV=v.v;
+    doBubbles(); refreshEmotes(); lastV=v.v;
   }
   function send(a){
     if(pending) return; pending=true; renderControls();
@@ -276,6 +339,19 @@ function create(host, opts){
     const b=e.target.closest('[data-act]'); if(!b || b.disabled) return;
     const a=b.dataset.act, i=+b.dataset.i; ac();
     switch(a){
+      case 'emotes': {
+        const tray=q('.emote-tray'); tray.hidden=!tray.hidden;
+        b.setAttribute('aria-expanded',String(!tray.hidden)); refreshEmotes(); return;
+      }
+      case 'emote-close': closeEmotes(); return;
+      case 'emote-mute': toggleEmoteMute(); return;
+      case 'emote': {
+        const id=b.dataset.emote;
+        if(!canEmote() || Date.now()<nextEmote || typeof id!=='string' || !Object.prototype.hasOwnProperty.call(EMOTES,id)) return;
+        nextEmote=Date.now()+2500; closeEmotes(); refreshEmotes();
+        clearTimeout(emoteCooldownT); emoteCooldownT=setTimeout(()=>{ if(!disposed) refreshEmotes(); },2500);
+        opts.onEmote(id); return;
+      }
       case 'pack':
         cardPack=CARD_PACKS[(CARD_PACKS.indexOf(cardPack)+1)%CARD_PACKS.length];
         try{ root.localStorage.setItem(CARD_PACK_KEY,cardPack); }catch(e){}
@@ -293,6 +369,8 @@ function create(host, opts){
     }
   };
   function dispose(){
+    disposed=true; closeEmotes(); clearTimeout(emoteCooldownT);
+    Object.values(emoteTimers).forEach(clearTimeout);
     sel.clear(); picking=false; pending=true; selectionChanged();
     clearTimeout(pendT);
     Object.values(bubT).forEach(clearTimeout);
@@ -302,7 +380,7 @@ function create(host, opts){
     host.removeEventListener('error',imageError,true);
     host.onclick=null;
   }
-  return {role, render, toast, error, dispose};
+  return {role, render, toast, error, dispose, emote};
 }
 root.LD_UI={create, sfx, unlock:ac};
 })(window);

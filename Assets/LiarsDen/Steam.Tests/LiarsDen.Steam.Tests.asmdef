@@ -1,0 +1,14 @@
+{
+  "name": "LiarsDen.Steam.Tests",
+  "rootNamespace": "LiarsDen.Steam.Tests",
+  "references": ["LiarsDen.Steam", "LiarsDen.Net"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

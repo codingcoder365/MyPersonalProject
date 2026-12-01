@@ -14,6 +14,7 @@ namespace LiarsDen.Presentation
         GameMode mode;
         public Action<GameMode> OnPlay;
         public Action<GameMode> OnHost;
+        public Action<GameMode> OnOnline;
         public Action OnPreview;
 
         public void Build(RectTransform canvasRoot, GameMode initial)
@@ -62,7 +63,9 @@ namespace LiarsDen.Presentation
             soloHint = Label("SoloHint", "ROOK + THREE SHADY BOTS", 18, new Color(0.65f, 0.75f, 0.72f), -615, -293, 390, 35);
             soloHint.resizeTextForBestFit = true; soloHint.resizeTextMinSize = 13; soloHint.resizeTextMaxSize = 18;
             Label("HostHint", "FRIENDS JOIN ON PHONES", 18, new Color(0.65f, 0.75f, 0.72f), -205, -293, 390, 35);
-            error = Label("HostError", "", 22, new Color(1, 0.65f, 0.4f), -410, -357, 860, 62);
+            var online = Ui.Button(root, "Online", "Play online · chat & voice", PlaceholderArt.Hex("334b44"), PlaceholderArt.Bone, () => OnOnline?.Invoke(mode), 22);
+            Place(online, -410, -337, 580, 40);
+            error = Label("HostError", "", 17, new Color(1, 0.65f, 0.4f), -410, -384, 860, 44);
 
             // Actual game cards double as the title's key art. Their original vector faces stay crisp at any size.
             var cardK = CardWidget.Create(root, 210);

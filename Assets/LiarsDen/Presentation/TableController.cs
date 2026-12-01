@@ -16,9 +16,9 @@ namespace LiarsDen.Presentation
     /// Scene contract: the scene provides "Seat0".."Seat3" (where characters stand), "TableTop" (the felt),
     /// "Revolver" (barrel along local +X) and a Main Camera. Missing pieces get simple fallbacks.
     /// </summary>
-    public sealed class TableController : MonoBehaviour
+    public sealed partial class TableController : MonoBehaviour
     {
-        int Seat => session != null ? session.HostSeat : 0;
+        int Seat => remote != null ? remote.LatestView?.Me ?? -1 : session != null ? session.HostSeat : 0;
 
         [Tooltip("Mode preselected on the menu.")]
         [SerializeField] GameMode startMode = GameMode.Deck;
@@ -66,6 +66,7 @@ namespace LiarsDen.Presentation
 
         void Start()
         {
+            Application.targetFrameRate = 60;
             atmosphere = CasinoAtmosphere.Ensure();
             mode = startMode;
             var cam = Camera.main;
@@ -140,12 +141,12 @@ namespace LiarsDen.Presentation
             hud = canvasGo.AddComponent<Hud>();
             hud.Build(canvasRoot, chars, gun, readoutPoint);
             hud.OnLeave = Leave;
-            hud.OnMute = m => sfx.Muted = m;
+            hud.OnMute = m => { sfx.Muted = m; playerVoice?.SetMasterMuted(m); };
             controls = canvasGo.AddComponent<Controls>();
             controls.Build(canvasRoot);
             controls.Send = Send;
             controls.Tap = () => sfx.Tap();
-            controls.SelectionChanged = count => tableCards.SetSelectedCount(Seat, count);
+            controls.SelectionChanged = count => { tableCards.SetSelectedCount(Seat, count); if (remote != null) remote.SendChoice(count); else session?.SetLocalChoice(count); };
             overlay = canvasGo.AddComponent<Overlay>();
             overlay.Build(canvasRoot);
             overlay.OnAgain = PlayAgain;
@@ -173,6 +174,7 @@ namespace LiarsDen.Presentation
             characterPreview.OnClose = () => menu.SetVisible(true);
             characterPreview.OnChoose = emoji => {localAvatar=emoji;menu.SetAvatar(DirectionalCharacterArt.ForEmoji(emoji).Name);};
             menu.OnPreview = () => {menu.SetVisible(false);characterPreview.Open();};
+            BuildOnlineUi(canvasGo, canvasRoot, cam);
 
             ShowMenu();
             if (autoStart) StartGame(mode);
@@ -221,7 +223,8 @@ namespace LiarsDen.Presentation
                     throw new IOException("The phone controller page is missing from StreamingAssets/phone.");
                 server = new PhoneServer(webRoot);
                 server.Start();
-                session = new HostSession(server) { Mode = m, Punishment = PunishmentSettings.WireName };
+                session = new HostSession(server) { Mode = m, Punishment = PunishmentSettings.WireName, HostEmoji = localAvatar };
+                session.SocialReceived += ReceiveSocial;
                 phoneUrl = "http://" + LanAddress.Best() + ":" + server.Port;
                 mode = m;
                 lastLobbyVersion = -1;
@@ -248,6 +251,7 @@ namespace LiarsDen.Presentation
 
         void ShowLobby()
         {
+            if (onlineMode) { ShowOnlineWaiting(); return; }
             director.Interactive = false;
             game = null;
             music.Apply(null);
@@ -264,12 +268,15 @@ namespace LiarsDen.Presentation
             overlay.Hide();
             menu.SetVisible(false);
             lobby.SetVisible(true);
+            emotePicker.SetVisible(false);
+            tableEmotes.Clear();
             lobby.Render(session, phoneUrl);
             lastLobbyVersion = session.LobbyVersion;
         }
 
         void PlayAgain()
         {
+            if (remote != null) { hud.Toast("The host will start the next round."); return; }
             if (session == null) StartGame(mode);
             else
             {
@@ -280,6 +287,7 @@ namespace LiarsDen.Presentation
 
         void StopHosting()
         {
+            StopOnline();
             server?.Dispose();
             server = null;
             session = null;
@@ -290,7 +298,7 @@ namespace LiarsDen.Presentation
         void OnDestroy() => StopHosting();
         void OnApplicationQuit() => StopHosting();
 
-        void BeginTable()
+        void BeginTable(GameView incoming = null)
         {
             moonshineGame = PunishmentSettings.Style == PunishmentStyle.Moonshine;
             UpdatePunishmentProps();
@@ -298,15 +306,19 @@ namespace LiarsDen.Presentation
             castReactions.Reset();
             director.Interactive = true;
             characterPreview.Hide();
-            for (int i = 0; i < 4; i++) chars[i].Setup(game.Players[i].Emoji);
+            for (int i = 0; i < 4; i++) chars[i].Setup(incoming != null ? incoming.Players[i].Emoji : game.Players[i].Emoji);
             tableCards.Clear();
             gun.GoHome();
             director.Release();
             overlay.Hide();
             menu.SetVisible(false);
             lobby.SetVisible(false);
+            onlineLobby.SetVisible(false);
+            tableEmotes.Clear();
+            emotePicker.SetVisible(true);
+            emotePicker.SetAvailable(Seat >= 0);
             hud.SetVisible(true);
-            hud.SetRoom(session != null ? session.Code : null, phoneUrl, Seat < 0);
+            hud.SetRoom(remote != null ? remote.Code : session != null ? session.Code : null, phoneUrl, Seat < 0);
             controls.SetVisible(Seat >= 0);
             lastVersion = -1;
             lastFx = -1;
@@ -324,6 +336,13 @@ namespace LiarsDen.Presentation
         /// <summary>Act for the local player. TV-only hosts have no seat and cannot act.</summary>
         public string Act(GameAction a)
         {
+            if (remote != null)
+            {
+                if (remote.SendAction(a)) return null;
+                const string reason = "Wait for your turn or the host's reply.";
+                hud.Toast(reason);
+                return reason;
+            }
             if (game == null) return "No game running.";
             var err = session != null ? session.ActLocal(a, NowMs()) : GameEngine.Act(game, Seat, a, NowMs());
             if (err != null) hud.Toast(err);
@@ -347,11 +366,13 @@ namespace LiarsDen.Presentation
         {
             bool changed = false;
             long now = NowMs();
+            UpdateComms();
+            if (remote != null) return;
             if (session != null)
             {
                 // Socket threads never touch Unity or the engine. Apply their events on this thread.
                 int budget = 256;
-                while (budget-- > 0 && server.TryDequeue(out var e))
+                while (server != null && budget-- > 0 && server.TryDequeue(out var e))
                 {
                     if (e.Kind == PhoneServer.EventKind.Message) session.OnMessage(e.Connection, e.Text, now);
                     else if (e.Kind == PhoneServer.EventKind.Disconnected) session.OnDisconnected(e.Connection, now);
@@ -360,7 +381,7 @@ namespace LiarsDen.Presentation
                 game = session.Game;
                 if (game == null && lastLobbyVersion != session.LobbyVersion)
                 {
-                    lobby.Render(session, phoneUrl);
+                    if (onlineMode) RenderOnlineWaiting(); else lobby.Render(session, phoneUrl);
                     lastLobbyVersion = session.LobbyVersion;
                 }
             }
@@ -397,20 +418,31 @@ namespace LiarsDen.Presentation
         void Refresh()
         {
             dirty = false;
-            var v = GameEngine.View(game, Seat);
+            RenderView(GameEngine.View(game, Seat));
+        }
+
+        void RenderView(GameView v)
+        {
             bool first = lastVersion < 0;
 
             music.Apply(v);
             atmosphere.Apply(v);
-            if (moonshineGame) moonshine.Apply(v, chars);
             castReactions.Apply(v);
+            if (moonshineGame) moonshine.Apply(v, chars);
             hud.Render(v);
             if (Seat >= 0) controls.Render(v);
             overlay.Render(v);
             tableCards.Render(v);
             if (session != null)
+            {
                 for (int i = 0; i < chars.Length; i++)
                     if (i != Seat) tableCards.SetSelectedCount(i, session.SelectedCardCount(i));
+            }
+            else if (remote != null)
+            {
+                for (int i = 0; i < chars.Length; i++)
+                    if (i != Seat) tableCards.SetSelectedCount(i, remote.SelectedCardCounts[i]);
+            }
 
             if (v.Fx != null)
             {

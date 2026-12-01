@@ -193,3 +193,27 @@ button.card.sel{transform:translateY(-16px) rotate(-3deg); box-shadow:0 0 0 2px 
 .card.illustrated.big .r{font-size:24px}.card.illustrated.big .rank-bottom{font-size:21px}.card.illustrated.big .s{font-size:16px}
 .card.illustrated.sm .r,.card.illustrated.sm .rank-bottom{font-size:12px}.card.illustrated.sm .s{font-size:9px}
 @media (prefers-reduced-motion: reduce){ *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important} }
+
+/* Original cast emotes: cosmetic, locally muted, separate from the card action bar. */
+.emote-dock{position:relative;align-self:flex-end;z-index:22;margin:-3px 2px -5px}
+.emote-open{background:#28584f;color:#f4e7cc;padding:7px 12px;border:1px solid #789085;border-radius:10px;font-size:15px;white-space:nowrap}
+.emote-tray{position:absolute;right:0;bottom:calc(100% + 8px);width:min(306px,calc(100vw - 28px));padding:10px;background:#1b2421;color:#f4e7cc;border:1px solid #708477;border-radius:15px;box-shadow:0 8px 28px #0008;animation:emote-enter .15s ease-out}
+.emote-tray[hidden]{display:none}
+.emote-heading,.emote-footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.emote-heading{font-size:14px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:7px}
+.emote-heading .icon-btn{font-size:23px;padding:0 7px;line-height:1.1}
+.emote-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.emote-choice{display:flex;align-items:center;flex-direction:column;padding:3px 2px 5px;border:0;border-radius:10px;background:#f4e7cc;color:#28584f;min-height:68px;font-size:15px;line-height:1.1;cursor:pointer;transition:transform .12s}
+.emote-choice:not(:disabled):active{transform:translateY(2px) rotate(-2deg)}
+.emote-choice:disabled{opacity:.42;cursor:default}
+.emote-face{display:block;position:relative;width:48px;height:43px;overflow:hidden;flex-shrink:0}
+.emote-face>img{position:absolute;left:50%;top:-3.08%;height:153.85%;width:auto;max-width:none;transform:translateX(-50%);pointer-events:none}
+.emote-mark{position:absolute;right:0;top:0;font:bold 15px Georgia,serif;color:#9f4d65;text-shadow:0 1px #f4e7cc,1px 0 #f4e7cc,-1px 0 #f4e7cc}
+.emote-panic{transform:rotate(10deg)}.emote-cheers{color:#28584f;font-size:22px}.emote-laugh{font-size:12px;transform:rotate(9deg)}
+.emote-footer{font-size:11px;margin-top:8px;color:#c2c7b2}
+.emote-footer .icon-btn{padding:4px 7px;background:#28584f;color:#f4e7cc;border-radius:7px;font-size:12px}
+.emote-bubble{position:absolute;top:8px;left:50%;display:flex;align-items:center;flex-direction:column;min-width:72px;padding:3px 7px 6px;border:2px solid #28584f;border-radius:13px;background:#f4e7cc;color:#28584f;box-shadow:0 4px 10px #0004;transform:translate(-50%,-7px) scale(.65);opacity:0;pointer-events:none;z-index:21;transition:opacity .12s,transform .2s cubic-bezier(.2,1.6,.4,1)}
+.emote-bubble.show{opacity:1;transform:translate(-50%,-10px) scale(1)}
+.emote-bubble strong{font-size:13px;line-height:1.1;white-space:nowrap}.emote-bubble .emote-face{height:48px;width:52px}
+@keyframes emote-enter{from{opacity:0;transform:translateY(5px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.emote-tray{animation:none}.emote-bubble,.emote-choice{transition:none}}

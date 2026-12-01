@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using LiarsDen.Core;
+
+namespace LiarsDen.Net
+{
+    /// <summary>
+    /// Main-thread remote client. Its transport supplies authenticated host messages and discards
+    /// stale-connection callbacks. This class never owns, ticks or predicts an authoritative Game.
+    /// </summary>
+    public sealed partial class ClientSession
+    {
+        readonly Action<string> send;
+        readonly Action close;
+        bool closed, pending;
+        int lastChoice;
+        readonly int[] selectedCardCounts = new int[4];
+        readonly IReadOnlyList<int> selectedCardCountsView;
+        static readonly IReadOnlyList<string> EmptyNames = System.Array.AsReadOnly(new string[0]);
+
+        public GameView LatestView { get; private set; }
+        public string Role { get; private set; } = "watch";
+        public string Punishment { get; private set; } = "revolver";
+        public string Code { get; private set; } = "";
+        /// <summary>Host connection identifier from welcome, not the player's seat (LatestView.Me).</summary>
+        public int You { get; private set; } = -1;
+        public string LastError { get; private set; }
+        public IReadOnlyList<string> LobbyNames { get; private set; } = EmptyNames;
+        public GameMode LobbyMode { get; private set; }
+        public bool Seated { get; private set; }
+        public int Waiting { get; private set; }
+        /// <summary>Four public cosmetic counts supplied outside GameView, never card indices or ranks.</summary>
+        public IReadOnlyList<int> SelectedCardCounts => selectedCardCountsView;
+        /// <summary>Local revision, including lobby/rematch resets; Core's version is LatestView.Version.</summary>
+        public int Version { get; private set; }
+        public bool Connected { get; private set; }
+        public bool ActionPending => pending;
+        public bool CanAct => Connected && !closed && !pending && Role == "player" && LatestView != null && LatestView.MyTurn;
+
+        public event Action<GameView> StateReceived;
+        public event Action LobbyReceived, Welcomed, Disconnected;
+        public event Action<string> ErrorReceived;
+
+        public ClientSession(Action<string> send, Action close = null)
+        {
+            this.send = send ?? throw new ArgumentNullException(nameof(send)); this.close = close;
+            selectedCardCountsView = Array.AsReadOnly(selectedCardCounts);
+        }
+
+        public bool SendHello(string name, string emoji, string id, string code)
+        {
+            string cleaned = Protocol.CleanCode(code);
+            if (cleaned.Length != 4 || string.IsNullOrEmpty(id) || id.Length > 64) return Fail("Invalid room identity.");
+            closed = false; Connected = false; You = -1; Code = cleaned;
+            ResetSocial();
+            ClearView(); LastError = null; Punishment = "revolver"; Version++;
+            return Send(new JsonWriter().BeginObject().Prop("op", "hello").Prop("code", cleaned)
+                .Prop("name", Protocol.CleanName(name)).Prop("emoji", Protocol.CleanEmoji(emoji)).Prop("id", id).EndObject().ToString());
+        }
+
+        public bool Receive(string json)
+        {
+            if (closed) return false;
+            if (json == null || json.Length > ViewReader.MaxJsonCharacters) return Fail("Incoming message exceeds its limit.");
+            var d = JsonReader.TryParseObject(json);
+            if (d == null) return Fail("Invalid host message.");
+            try
+            {
+                string op = ViewReader.Text(ViewReader.Required(d, "op"), "op", 16);
+                if (op == "welcome")
+                {
+                    string code = RoomCode(ViewReader.Required(d, "code"));
+                    int you = ViewReader.Integer(ViewReader.Required(d, "you"), "you", 0, int.MaxValue);
+                    if (Code.Length != 0 && code != Code) throw ViewReader.Bad("welcome room");
+                    Code = code; You = you; Connected = true; LastError = null; Version++;
+                    Welcomed?.Invoke(); return true;
+                }
+                if (op == "reject" || op == "replaced")
+                {
+                    string reason = ViewReader.Text(ViewReader.Required(d, "reason"), "reason", 2048);
+                    End(reason, true); return true;
+                }
+                if (!Connected) return Fail("Host welcome has not arrived.");
+                if (op == "emote" || op == "chat") return ReceiveSocial(d, op);
+                if (op == "err")
+                {
+                    string reason = ViewReader.Text(ViewReader.Required(d, "e"), "error", 2048);
+                    pending = false; Fail(reason); return true;
+                }
+                if (op == "lobby")
+                {
+                    string code = RoomCode(ViewReader.Required(d, "code"));
+                    if (code != Code) throw ViewReader.Bad("lobby room");
+                    string mode = ViewReader.Text(ViewReader.Required(d, "mode"), "mode", 8);
+                    if (mode != "deck" && mode != "poker") throw ViewReader.Bad("mode");
+                    string punishment = ReadPunishment(d);
+                    bool seated = ViewReader.Boolean(ViewReader.Required(d, "seated"), "seated");
+                    int waiting = ViewReader.Integer(ViewReader.Required(d, "waiting"), "waiting", 0, 32768);
+                    var names = new List<string>();
+                    foreach (var item in ViewReader.Array(ViewReader.Required(d, "names"), "names", 4))
+                        names.Add(ViewReader.Text(item, "lobby name", 80));
+                    ClearView(); LobbyNames = names.AsReadOnly(); LobbyMode = mode == "deck" ? GameMode.Deck : GameMode.Poker;
+                    Punishment = punishment; Seated = seated; Waiting = waiting; LastError = null; Version++;
+                    LobbyReceived?.Invoke(); return true;
+                }
+                if (op == "state")
+                {
+                    string role = ViewReader.Text(ViewReader.Required(d, "role"), "role", 8);
+                    if (role != "player" && role != "watch") throw ViewReader.Bad("role");
+                    string punishment = ReadPunishment(d);
+                    if (!ViewReader.TryRead(ViewReader.Required(d, "v"), out var view, out var error)) throw new FormatException(error);
+                    if ((role == "watch") != (view.Me < 0)) throw ViewReader.Bad("role/view privacy");
+                    int[] choices = ReadChoices(d, view);
+                    if (LatestView != null && view.Version < LatestView.Version) return false;
+                    if (LatestView == null || view.Version != LatestView.Version || view.Me != LatestView.Me) pending = false;
+                    if (!view.MyTurn || LatestView == null || !SameChoiceContext(LatestView, view)) lastChoice = 0;
+                    LatestView = view; Role = role; Punishment = punishment; LastError = null; Version++;
+                    Array.Copy(choices, selectedCardCounts, 4);
+                    StateReceived?.Invoke(view); return true;
+                }
+                return Fail("Unknown host message.");
+            }
+            catch (FormatException ex) { return Fail(ex.Message); }
+        }
+
+        public bool SendAction(GameAction action)
+        {
+            if (!CanAct || action == null) return false;
+            var v = LatestView;
+            if (v.Mode == GameMode.Deck)
+            {
+                if (action.Type != ActionType.Play && action.Type != ActionType.Liar) return false;
+                if (action.Type == ActionType.Play)
+                {
+                    if (action.Indices == null || action.Indices.Length < 1 || action.Indices.Length > 3) return false;
+                    var distinct = new HashSet<int>();
+                    foreach (int i in action.Indices) if (i < 0 || i >= v.Hand.Count || !distinct.Add(i)) return false;
+                }
+            }
+            else
+            {
+                if (action.Type < ActionType.Call || action.Type > ActionType.Switch) return false;
+                if (action.Type == ActionType.Switch && (action.Index < 0 || action.Index >= v.Hand.Count)) return false;
+            }
+            if (lastChoice != 0 && !SendChoice(0)) return false;
+            // Set pending before calling the transport: in-process adapters may reply synchronously.
+            pending = true; lastChoice = 0;
+            if (Send("{\"op\":\"act\",\"a\":" + Protocol.ActionJson(action) + "}")) return true;
+            pending = false; return false;
+        }
+
+        public bool SendChoice(int count)
+        {
+            if (count < 0 || count > 3 || !Connected || closed) return false;
+            if (count > 0 && (!CanAct || count > LatestView.Hand.Count || (LatestView.Mode == GameMode.Poker && count > 1))) return false;
+            if (count == lastChoice) return true;
+            if (Role != "player") return false;
+            int previous = lastChoice; lastChoice = count;
+            if (Send(new JsonWriter().BeginObject().Prop("op", "choice").Prop("count", count).EndObject().ToString())) return true;
+            lastChoice = previous; return false;
+        }
+
+        public void Disconnect() => End(null, true);
+        public void TransportDisconnected(string reason = null) => End(reason, false);
+
+        void End(string reason, bool closeTransport)
+        {
+            if (closed) return;
+            closed = true; Connected = false; You = -1; ClearView(); Version++;
+            ResetSocial();
+            if (reason != null) { LastError = reason; ErrorReceived?.Invoke(reason); }
+            try { if (closeTransport) close?.Invoke(); }
+            finally { Disconnected?.Invoke(); }
+        }
+
+        void ClearView()
+        {
+            LatestView = null; Role = "watch"; pending = false; lastChoice = 0; LobbyNames = EmptyNames; Seated = false; Waiting = 0;
+            Array.Clear(selectedCardCounts, 0, selectedCardCounts.Length);
+        }
+
+        bool Send(string text)
+        {
+            try { send(text); return true; }
+            catch (Exception) { return Fail("The connection could not send the message."); }
+        }
+        bool Fail(string reason) { LastError = reason; Version++; ErrorReceived?.Invoke(reason); return false; }
+        static string RoomCode(object raw)
+        { string s = ViewReader.Text(raw, "room code", 4); if (s.Length != 4 || s != Protocol.CleanCode(s)) throw ViewReader.Bad("room code"); return s; }
+        static string ReadPunishment(Dictionary<string, object> d)
+        {
+            if (!d.ContainsKey("punishment")) return "revolver";
+            string s = ViewReader.Text(d["punishment"], "punishment", 16);
+            if (s != "moonshine" && s != "revolver") throw ViewReader.Bad("punishment");
+            return s;
+        }
+        static int[] ReadChoices(Dictionary<string, object> d, GameView view)
+        {
+            var result = new int[4];
+            if (!d.TryGetValue("choices", out var raw)) return result;
+            var values = ViewReader.Array(raw, "selection counts", 4);
+            if (values.Count != 4) throw ViewReader.Bad("selection counts");
+            int maximum = view.Mode == GameMode.Deck ? 3 : 1;
+            for (int i = 0; i < 4; i++) result[i] = ViewReader.Integer(values[i], "selection count", 0, maximum);
+            return result;
+        }
+        static bool SameChoiceContext(GameView a, GameView b)
+        {
+            if (a.Me != b.Me || a.Mode != b.Mode || a.Turn != b.Turn || a.Phase != b.Phase || a.Over != b.Over ||
+                a.Switched != b.Switched || a.Poker?.Stage != b.Poker?.Stage || a.Hand?.Count != b.Hand?.Count) return false;
+            if (a.Hand != null) for (int i = 0; i < a.Hand.Count; i++) if (a.Hand[i] != b.Hand[i]) return false;
+            return true;
+        }
+    }
+}

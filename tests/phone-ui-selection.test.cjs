@@ -22,25 +22,100 @@ function cardImage(src,code){
 function imagePaths(html){return [...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map(match=>match[1]);}
 function packPath(pack,code){return 'art/cards/'+(pack==='classic'?'':pack+'/')+code+'.png';}
 
-function setup(mode='deck',storedPack){
-  const nodes=new Map(),counts=[],actions=[],storage=new Map(),listeners=new Map();
+function setup(mode='deck',storedPack,settings={}){
+  const nodes=new Map(),counts=[],actions=[],emotes=[],muteChanges=[],storage=new Map(),listeners=new Map(),timers=new Map();
+  let now=1000,timerId=0;
   if(storedPack) storage.set('liarsden-card-pack',storedPack);
-  function node(key){if(!nodes.has(key)) nodes.set(key,{innerHTML:'',textContent:'',style:{},offsetWidth:1,classList:classes(),querySelector:s=>node(key+' '+s)});return nodes.get(key);}
+  if(settings.muted) storage.set('liarsden-emotes-muted','1');
+  function node(key){if(!nodes.has(key)) nodes.set(key,{innerHTML:'',textContent:'',style:{},attributes:{},offsetWidth:1,classList:classes(),setAttribute(name,value){this.attributes[name]=value;},querySelector:s=>node(key+' '+s)});return nodes.get(key);}
   const host=node('host');host.querySelector=node;
   host.addEventListener=(type,handler)=>listeners.set(type,handler);
   host.removeEventListener=(type,handler)=>{if(listeners.get(type)===handler) listeners.delete(type);};
   const E={ICON:{K:'♚',Q:'♛',A:'♠',J:'★'},D1:{K:'King'},DK:{K:'Kings'},STAGES:['Pre-flop'],SUITS:['♣','♦','♥','♠'],rl:r=>({11:'J',12:'Q',13:'K',14:'A'}[r]||String(r)),bestHand:()=>0,handName:()=> 'High card'};
-  const context={window:{LD_ENGINE:E,localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)}},setTimeout:()=>1,clearTimeout(){}};
+  const context={window:{LD_ENGINE:E,localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)}},Date:{now:()=>now},
+    setTimeout:(fn,delay)=>{const id=++timerId;timers.set(id,{fn,due:now+delay});return id;},clearTimeout:id=>timers.delete(id)};
   vm.runInNewContext(source,context,{filename:'ui.js'});
-  const ui=context.window.LD_UI.create(host,{role:'player',onSelection:n=>counts.push(n),send:a=>actions.push(JSON.parse(JSON.stringify(a)))});
+  const ui=context.window.LD_UI.create(host,{role:settings.role||'player',onSelection:n=>counts.push(n),send:a=>actions.push(JSON.parse(JSON.stringify(a))),
+    onEmote:settings.role==='host'?null:id=>emotes.push(id),onEmoteMute:muted=>muteChanges.push(muted)});
   let view={v:1,mode,me:0,turn:0,phase:'turn',over:false,myTurn:true,house:'',msg:'',bubbles:{},fx:null,scene:null,switched:false,
     players:[0,1,2,3].map(pid=>({pid,name:'Player'+pid,emoji:'x',alive:true,cards:4,shots:0,bet:1,folded:false})),
     hand:mode==='deck'?['K','Q','A','J']:[{r:13,s:0},{r:12,s:1}],deck:{table:'K',pile:0,last:null},poker:{stage:0,board:[],pot:0,allin:-1}};
   ui.render(view);
-  const click=(act,i)=>{const button=node('[data-act="'+act+'"]');button.disabled=false;button.dataset={act,i:String(i)};host.onclick({target:{closest:()=>button}});};
+  const click=(act,i,id)=>{const button=node('[data-act="'+act+'"]');button.disabled=false;button.dataset={act,i:String(i),emote:id};host.onclick({target:{closest:()=>button}});};
   const render=(change,metadata)=>{view={...view,...change};ui.render(view,metadata);};
-  return {ui,counts,actions,click,render,node,host,storage,listeners};
+  const advance=ms=>{now+=ms;for(const [id,timer] of [...timers]) if(timer.due<=now){timers.delete(id);timer.fn();}};
+  return {ui,counts,actions,emotes,muteChanges,click,render,node,host,storage,listeners,timers,advance};
 }
+
+test('six emotes use their own cooldown without clearing or submitting a selected hand',()=>{
+  const p=setup();p.click('sel',0);p.click('sel',2);
+  const ids=['laugh','suspect','panic','gg','taunt','cheers'];
+  for(const id of ids){
+    p.click('emotes');p.click('emote',null,id);p.click('emote',null,'laugh');p.render({});
+    assert.equal(p.emotes.at(-1),id);
+    assert.deepEqual(p.counts,[1,2]);assert.equal(p.actions.length,0);
+    assert.equal((p.node('.controls').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
+    assert.equal(p.node('.emote-tray').hidden,true);
+    p.advance(2499);p.click('emote',null,id);assert.equal(p.emotes.at(-1),id);
+    p.advance(1);
+  }
+  assert.deepEqual(p.emotes,ids);
+  p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[0,2]}]);assert.deepEqual(p.counts,[1,2,0]);
+});
+
+test('emotes and mute preserve the poker switch picker; incoming emotes never enter the action path',()=>{
+  const p=setup('poker');p.click('pick');p.click('emote',null,'suspect');p.click('emote-mute');
+  p.ui.emote({pid:1,id:'gg',n:1});p.render({});
+  assert.deepEqual(p.counts,[1]);assert.equal(p.actions.length,0);
+  assert.equal((p.node('.controls').innerHTML.match(/data-act="swap"/g)||[]).length,2);
+  p.click('swap',1);assert.deepEqual(p.actions,[{type:'switch',idx:1}]);assert.deepEqual(p.counts,[1,0]);
+  assert.deepEqual(p.emotes,['suspect']);assert.deepEqual(p.muteChanges,[true]);
+});
+
+test('seated ghosts can emote out of turn; spectators and invalid IDs cannot send',()=>{
+  const p=setup();p.render({myTurn:false,players:[0,1,2,3].map(pid=>({pid,name:'Ghost'+pid,alive:false}))});
+  for(const id of ['constructor','__proto__','<script>',null,['laugh']]) p.click('emote',null,id);
+  assert.deepEqual(p.emotes,[]);p.click('emote',null,'gg');assert.deepEqual(p.emotes,['gg']);
+  const spectator=setup('deck',null,{role:'host'});spectator.render({me:-1,hand:[],myTurn:false});
+  spectator.click('emote',null,'laugh');assert.deepEqual(spectator.emotes,[]);assert.deepEqual(spectator.actions,[]);
+  spectator.click('emote-mute');assert.deepEqual(spectator.muteChanges,[true]);
+  p.advance(2500);p.render({me:-1,hand:[]});p.click('emote',null,'laugh');assert.deepEqual(p.emotes,['gg']);
+});
+
+test('received emotes are bounded, deduplicated and only use original local cast assets',()=>{
+  const p=setup(),bubble=p.node('.seat[data-pid="1"] .emote-bubble');
+  assert.equal(p.ui.emote({pid:1,id:'suspect',n:4}),true);
+  assert.match(bubble.innerHTML,/art\/MadameVex.png/);assert.match(bubble.innerHTML,/Really\?/);
+  assert.ok(bubble.classList.contains('show'));
+  for(const message of [{pid:1,id:'laugh',n:4},{pid:1,id:'laugh',n:3},{pid:4,id:'laugh',n:5},
+    {pid:'1',id:'laugh',n:5},{pid:1,id:'__proto__',n:5},{pid:1,id:'<img onerror=x>',n:5},
+    {pid:1,id:['laugh'],n:5},{pid:1,id:'laugh',n:1.5},{pid:1,id:'laugh',n:Infinity}]){
+    assert.equal(p.ui.emote(message),false);
+  }
+  assert.match(bubble.innerHTML,/Really\?/);assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[]);
+  p.advance(2300);assert.equal(bubble.classList.contains('show'),false);
+  assert.equal(p.ui.emote({pid:1,id:'cheers',n:5}),true);
+  for(const src of imagePaths(p.host.innerHTML)) if(src.startsWith('art/')) assert.ok(fs.existsSync(path.join(phoneRoot,src)));
+});
+
+test('local mute removes visible emotes, remembers preference and never replays muted arrivals',()=>{
+  const p=setup(),bubble=p.node('.seat[data-pid="0"] .emote-bubble');
+  p.ui.emote({pid:0,id:'laugh',n:1});p.click('emote-mute');
+  assert.equal(bubble.classList.contains('show'),false);assert.equal(p.storage.get('liarsden-emotes-muted'),'1');
+  assert.equal(p.ui.emote({pid:0,id:'panic',n:2}),false);
+  p.click('emote-mute');assert.equal(p.ui.emote({pid:0,id:'panic',n:2}),false);
+  assert.equal(p.ui.emote({pid:0,id:'panic',n:3}),true);
+  const restored=setup('deck',null,{muted:true});assert.equal(restored.ui.emote({pid:0,id:'laugh',n:1}),false);
+  assert.equal(restored.node('[data-act="emote-mute"]').textContent,'Emotes: muted');
+  assert.deepEqual(p.actions,[]);
+});
+
+test('disposing emotes cancels all transient timers and ignores late messages',()=>{
+  const p=setup();p.click('emote',null,'taunt');p.ui.emote({pid:0,id:'taunt',n:1});
+  assert.ok(p.timers.size>=2);p.ui.dispose();assert.equal(p.timers.size,0);
+  assert.equal(p.ui.emote({pid:0,id:'laugh',n:2}),false);assert.equal(p.host.onclick,null);
+  assert.deepEqual(p.emotes,['taunt']);assert.deepEqual(p.actions,[]);
+});
 
 test('deck selection emits counts only, caps at three and preserves intent over keepalives',()=>{
   const p=setup();p.click('sel',0);p.click('sel',1);p.click('sel',2);p.click('sel',3);p.render({});

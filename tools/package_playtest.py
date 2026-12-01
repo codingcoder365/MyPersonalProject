@@ -1,0 +1,62 @@
+"""Package an already-built Windows playtest, with readable licenses and launch notes."""
+import argparse
+from pathlib import Path
+import shutil
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser()
+parser.add_argument("output", type=Path)
+args = parser.parse_args()
+build = ROOT / "Builds/WindowsPlaytest"
+if not (build / "TheRacket.exe").is_file():
+    raise SystemExit("Build The Racket/Build Windows Playtest in Unity first.")
+
+notices = build / "Licenses"
+notices.mkdir(exist_ok=True)
+sources = {
+    "Facepunch-Steamworks-MIT.txt": "Assets/Plugins/Facepunch.Steamworks/LICENSE-MIT.txt",
+    "Steamworks-notices.txt": "Assets/Plugins/Facepunch.Steamworks/THIRD-PARTY-NOTICES.txt",
+    "BarlowSemiCondensed-OFL.txt": "Assets/LiarsDen/Resources/Fonts/BarlowSemiCondensed-OFL.txt",
+    "AlfaSlabOne-OFL.txt": "Assets/LiarsDen/Resources/Fonts/AlfaSlabOne-OFL.txt",
+    "Classic-Cards.txt": "Assets/LiarsDen/Resources/Cards/Classic/LICENSE.txt",
+    "Moonshine-Cards.txt": "Assets/LiarsDen/Resources/Cards/Moonshine/LICENSE.txt",
+    "Gilded-Cards.txt": "Assets/LiarsDen/Resources/Cards/Gilded/LICENSE.txt",
+}
+for name, relative in sources.items():
+    shutil.copyfile(ROOT / relative, notices / name)
+
+(build / "START-HERE.txt").write_text("""THE RACKET - WINDOWS PLAYTEST
+
+Extract the entire folder, then run TheRacket.exe. Keep its Data and DLL files beside it.
+
+Play solo: one player and three clearly identified bots.
+Host a table: phones scan the lobby QR on the same Wi-Fi; the room code is filled in.
+Play online: sign in to the Steam desktop client, then host or join a table.
+This development build uses Steam App 480 with a Racket-only lobby filter.
+Online players need separate Steam accounts and the same build.
+
+Chat: open Chat, type and press Enter or Send. Close it to keep the table clear.
+Voice: off when joining. Click Voice on, then hold V to speak; release to stop.
+Typing, focus loss, sound mute, leaving and shutdown stop microphone capture.
+Emotes: six original cast reactions, with a cooldown and a local mute option.
+House rules: Moonshine is the default; Revolver uses the same game rules and odds.
+Cards: cycle Classic, House, Moonshine and Gilded from the menu.
+
+Validation includes rules/network/UI tests, synthetic voice tests, real Steam
+host/search/start/leave, QR decoding, and Windows Direct3D 11 launch checks.
+Two-account Internet play and real voice listening still require a human playtest.
+Host migration is not implemented; if the host leaves, return to online play.
+This is a development build. A production Steam App ID is required for release.
+
+Credits and licenses are in Licenses and the source repository's docs/CONTENT_SOURCES.md.
+Music: three Suno Pro instrumental loop edits, with source provenance in the repository.
+""", encoding="utf-8")
+
+args.output.parent.mkdir(parents=True, exist_ok=True)
+with zipfile.ZipFile(args.output, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+    for file in sorted(build.rglob("*")):
+        if not file.is_file() or "BackUpThisFolder" in str(file) or file.suffix.lower() == ".pdb":
+            continue
+        archive.write(file, Path("TheRacket-Windows-Playtest") / file.relative_to(build))
+print(f"Packaged {args.output.stat().st_size:,} bytes: {args.output}")

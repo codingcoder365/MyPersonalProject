@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../Assets/StreamingAssets/phone/phone.js'), 'utf8');
 
 function phone() {
-  const sockets = [], timers = new Map(), handlers = {}, views = [], metadata = [], options = [], memory = new Map();
+  const sockets = [], timers = new Map(), handlers = {}, views = [], metadata = [], options = [], emotes = [], memory = new Map();
   let sequence = 0, disposed = 0;
   const inputs = {'#jc': {value: 'ABCD'}, '#jn': {value: 'Phone'}, '.err': {textContent: ''}};
   const app = {innerHTML: '', onclick: null, querySelector: key => inputs[key]};
@@ -22,7 +22,7 @@ function phone() {
   const context = {
     window:{LD_ENGINE:{AVATARS:['raccoon']}, LD_UI:{unlock(){}, create(_app,opts){
       options.push(opts);
-      return {role:opts.role, render:(v,meta)=>{views.push(v);metadata.push(meta);}, error(){}, dispose(){disposed++;}};
+      return {role:opts.role, render:(v,meta)=>{views.push(v);metadata.push(meta);}, emote:m=>emotes.push(m), error(){}, dispose(){disposed++;}};
     }}}, document, location:{protocol:'http:',host:'127.0.0.1:3000',search:''},
     localStorage:{getItem:key=>memory.get(key),setItem:(key,value)=>memory.set(key,value)},
     WebSocket:Socket, URLSearchParams,
@@ -40,8 +40,31 @@ function phone() {
     assert.ok(entry,`expected ${delay}ms timer`);
     timers.delete(entry[0]);entry[1].fn();
   };
-  return {app,sockets,timers,views,metadata,options,click,wake,latest,receive,connect,runTimer,get disposed(){return disposed;}};
+  return {app,sockets,timers,views,metadata,options,emotes,click,wake,latest,receive,connect,runTimer,get disposed(){return disposed;}};
 }
+
+test('emotes use a fixed message channel and never carry private hand or action fields',()=>{
+  const p=phone();p.connect();p.receive({op:'state',role:'player',v:{me:0,hand:['K','A']}});
+  for(const id of ['laugh','suspect','panic','gg','taunt','cheers']){
+    p.options.at(-1).onEmote(id);assert.deepEqual(p.latest().sent.at(-1),{op:'emote',id});
+  }
+  const before=p.latest().sent.length;
+  for(const id of ['__proto__','constructor','other',null,['laugh'],{id:'laugh'}]) p.options.at(-1).onEmote(id);
+  assert.equal(p.latest().sent.length,before);
+  assert.ok(p.latest().sent.every(message=>message.op!=='act' && message.op!=='choice'));
+  p.receive({op:'state',role:'watch',v:{me:-1}});assert.equal(p.options.at(-1).onEmote,null);
+});
+
+test('emote receive dispatch survives spectator mode and ignores a socket replaced on wake',()=>{
+  const p=phone();p.connect();p.receive({op:'emote',pid:0,id:'laugh',n:1});assert.equal(p.emotes.length,0);
+  p.receive({op:'state',role:'watch',v:{me:-1}});
+  p.receive({op:'emote',pid:1,id:'cheers',n:2});assert.equal(p.emotes.length,1);assert.equal(p.views.length,1);
+  const old=p.latest();p.wake();old.message({op:'emote',pid:2,id:'taunt',n:3});assert.equal(p.emotes.length,1);
+  p.latest().open();p.receive({op:'state',role:'player',v:{me:0}});
+  p.receive({op:'emote',pid:0,id:'gg',n:4});assert.equal(p.emotes.length,2);assert.equal(p.emotes.at(-1).id,'gg');
+  p.receive({op:'lobby',mode:'deck',names:['Phone']});p.receive({op:'emote',pid:0,id:'laugh',n:5});
+  assert.equal(p.emotes.length,2);
+});
 
 test('host punishment stays outside the Core view and reaches phone/lobby presentation',()=>{
   const p=phone();p.connect();

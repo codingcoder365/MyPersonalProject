@@ -1,0 +1,25 @@
+Facepunch.Steamworks 2.5.2 (Windows x64 Unity build)
+Copyright (c) 2016 Facepunch Studios LTD.
+The managed wrapper is licensed under the MIT License reproduced in LICENSE-MIT.txt.
+Official source: https://github.com/Facepunch/Facepunch.Steamworks/tree/2.5.2
+Release: https://github.com/Facepunch/Facepunch.Steamworks/releases/tag/2.5.2
+
+steam_api64.dll is the Valve Steamworks native redistributable shipped in that
+official release. It is not relicensed under the wrapper's MIT license.
+Copyright Valve Corporation, All rights reserved.
+This notice follows the copyright header in the upstream Steamworks SDK
+Generator/steam_sdk/steam_api.h. Distribution and use of Valve's Steamworks SDK
+and services remain governed by Valve's applicable Steamworks terms.
+Steamworks SDK documentation: https://partner.steamgames.com/doc/sdk
+
+Only the Windows x64 managed/native binaries are included. Unity importer
+metadata restricts loading to Windows Editor and Windows x64 standalone.
+The original binary files are unmodified; source archive SHA-256 and per-file
+hashes are recorded in provenance.json. Native Authenticode signature verified
+as valid for Valve Corp. at integration time.
+
+App ID 480 is a shared Spacewar development identity, not this game's production
+App ID or a distribution entitlement. The Racket uses its own project/protocol/
+scope lobby filters and allows 480 only in Editor/development builds. Set a
+production App ID in Resources/SteamSettings.json or RACKET_STEAM_APP_ID before
+shipping. No Steam credential, token, account data, or private key is bundled.
