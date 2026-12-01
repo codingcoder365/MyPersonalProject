@@ -1,0 +1,48 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Unity (generated folders: never commit these)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+.vscode/
+*.apk
+*.aab
+*.unitypackage
+crashlytics-build.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local experiments, generated previews and machine-only data
+work/
+Captures/
+*.blend1
+ArtSource/*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+__pycache__/
+*.pyc
+Assets/InitTestScene*.unity
+Assets/InitTestScene*.unity.meta

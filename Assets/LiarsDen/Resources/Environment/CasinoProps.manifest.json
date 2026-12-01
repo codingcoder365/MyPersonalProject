@@ -1,0 +1,168 @@
+{
+  "original": "Original Blender geometry authored for Liars Den; no third-party assets",
+  "export": "FBX",
+  "roots": [
+    "BackBarCabinet",
+    "Jukebox",
+    "FramedPortrait",
+    "PendantLamp",
+    "CuriosityTray",
+    "BarnBeam",
+    "WoodCrate",
+    "Barrel"
+  ],
+  "units": "meters",
+  "source_up": "Blender +Z",
+  "source_front": "Blender -Y",
+  "fbx_axes": {
+    "forward": "-Z",
+    "up": "Y"
+  },
+  "pivot": "Eight top-level multi-material meshes with identity transforms and metre geometry; bottom-centre origins",
+  "materials": {
+    "CP_Wood_593936": "#593936",
+    "CP_WoodLight_875347": "#875347",
+    "CP_WoodDark_35272E": "#35272E",
+    "CP_Brass_D6AA60": "#D6AA60",
+    "CP_BrassDark_9D753E": "#9D753E",
+    "CP_Cream_F2DFB9": "#F2DFB9",
+    "CP_Ink_242530": "#242530",
+    "CP_Jade_39796E": "#39796E",
+    "CP_JadeLight_71A492": "#71A492",
+    "CP_BottleAmber_B78148": "#B78148",
+    "CP_BottlePlum_8B536F": "#8B536F",
+    "CP_BottleBlue_527D91": "#527D91",
+    "CP_Mirror_6D8790": "#6D8790",
+    "CP_Ruby_B94A61": "#B94A61",
+    "CP_GlowAmber_FFD48B": "#FFD48B",
+    "CP_WoodFaded_7F6B58": "#7F6B58",
+    "CP_WoodTan_A38A67": "#A38A67",
+    "CP_Rust_915941": "#915941"
+  },
+  "emission": {
+    "CP_GlowAmber_FFD48B": {
+      "color": "#FFD48B",
+      "strength": 0.8
+    }
+  },
+  "nominal_dimensions_xyz_unity": {
+    "BackBarCabinet": [
+      2.1,
+      2.31,
+      0.44
+    ],
+    "Jukebox": [
+      0.75,
+      1.31,
+      0.44
+    ],
+    "FramedPortrait": [
+      0.74,
+      0.94,
+      0.13
+    ],
+    "PendantLamp": [
+      0.706,
+      0.74,
+      0.706
+    ],
+    "CuriosityTray": [
+      0.56,
+      0.183,
+      0.37
+    ],
+    "BarnBeam": [
+      0.24,
+      2.82,
+      0.3
+    ],
+    "WoodCrate": [
+      0.8,
+      0.665,
+      0.69
+    ],
+    "Barrel": [
+      0.698,
+      0.922,
+      0.698
+    ]
+  },
+  "statistics": {
+    "BackBarCabinet": {
+      "mesh_count": 13,
+      "polygons": 5615
+    },
+    "Jukebox": {
+      "mesh_count": 10,
+      "polygons": 4750
+    },
+    "FramedPortrait": {
+      "mesh_count": 9,
+      "polygons": 2196
+    },
+    "PendantLamp": {
+      "mesh_count": 6,
+      "polygons": 1712
+    },
+    "CuriosityTray": {
+      "mesh_count": 6,
+      "polygons": 1596
+    },
+    "BarnBeam": {
+      "mesh_count": 3,
+      "polygons": 514
+    },
+    "WoodCrate": {
+      "mesh_count": 5,
+      "polygons": 3980
+    },
+    "Barrel": {
+      "mesh_count": 5,
+      "polygons": 2152
+    }
+  },
+  "export_structure": "Eight top-level identity-transform multi-material meshes",
+  "fbx_unit_scale_factor_cm": 100,
+  "exported_bounds_xyz": {
+    "BackBarCabinet": [
+      2.0999999046325684,
+      2.309999942779541,
+      0.49399998784065247
+    ],
+    "BarnBeam": [
+      0.23999999463558197,
+      2.819999933242798,
+      0.30300000309944153
+    ],
+    "Barrel": [
+      0.6980000138282776,
+      0.921999990940094,
+      0.7090000212192535
+    ],
+    "CuriosityTray": [
+      0.5600000023841858,
+      0.18450001068413258,
+      0.3700000047683716
+    ],
+    "FramedPortrait": [
+      0.7400000095367432,
+      0.940000057220459,
+      0.16474436968564987
+    ],
+    "Jukebox": [
+      0.75,
+      1.309999942779541,
+      0.5009999871253967
+    ],
+    "PendantLamp": [
+      0.7059999704360962,
+      0.7375000044703484,
+      0.7059999704360962
+    ],
+    "WoodCrate": [
+      0.8050000369548798,
+      0.6525000333786011,
+      0.6749999821186066
+    ]
+  }
+}

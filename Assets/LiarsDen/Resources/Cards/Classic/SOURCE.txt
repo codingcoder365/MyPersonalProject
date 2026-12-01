@@ -1,0 +1,31 @@
+CLASSIC PLAYING CARDS — SOURCE AND LICENSE
+
+52 French-suited faces and patterned backs
+Original SVG artwork: Adrian Kennard, based on nineteenth-century Goodall & Son court designs.
+Author and explicit CC0 dedication: https://www.me.uk/cards/
+Original generator: https://www.me.uk/cards/makeadeck.cgi?view=
+Plain Ace of Spades option: https://www.me.uk/cards/makeadeck.cgi?ace=Plain
+Public GitHub SVG mirror and CC0 license: https://github.com/letele/playing-cards
+License text: https://github.com/letele/playing-cards/blob/main/LICENSE
+The author explicitly permits modification and says retaining the Ace URL is optional.
+
+Historical jester used as Joker
+CC0 vector tracing: https://github.com/SONDLecT/woodcut-cards
+Source file: https://github.com/SONDLecT/woodcut-cards/blob/master/colori/joker-2.svg
+License: https://github.com/SONDLecT/woodcut-cards/blob/master/LICENSE
+Historical scan, dated 1831–1838 and marked public domain:
+https://commons.wikimedia.org/wiki/File:Troccas-0-der-narr.jpg
+This jester replaces the first source deck's modern smiling joker artwork.
+
+Project adaptations
+PNG rasterization at 512 x 712 with transparent rounded corners. Cream paper;
+muted red, navy and ochre print colours; plain unbranded Ace; the optional Ace
+website imprint removed; vertical JOKER corner labels added. Red patterned
+Back and recoloured BackBlue supplied. No gameplay content or card ranks changed.
+Asset filenames are rank + suit, e.g. KS, QH, 10D, AC; Joker, Back and BackBlue.
+Unity: Assets/LiarsDen/Resources/Cards/Classic
+Phone: Assets/StreamingAssets/phone/art/cards
+Original and adapted SVGs are retained under ArtSource/ClassicCards.
+
+All included artwork is CC0/public domain. Courtesy credits are retained here.
+The complete CC0 legal text is distributed alongside these assets.

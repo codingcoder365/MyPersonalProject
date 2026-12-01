@@ -1,0 +1,19 @@
+{
+    "name": "LiarsDen.Presentation",
+    "rootNamespace": "LiarsDen.Presentation",
+    "references": [
+        "LiarsDen.Core",
+        "LiarsDen.Net",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

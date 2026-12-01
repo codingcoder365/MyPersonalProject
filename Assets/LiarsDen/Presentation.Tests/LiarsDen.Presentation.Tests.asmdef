@@ -1,0 +1,20 @@
+{
+    "name": "LiarsDen.Presentation.Tests",
+    "rootNamespace": "LiarsDen.Presentation.Tests",
+    "references": [
+        "LiarsDen.Core",
+        "LiarsDen.Net",
+        "LiarsDen.Presentation",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

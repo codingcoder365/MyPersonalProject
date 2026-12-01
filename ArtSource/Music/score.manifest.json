@@ -1,0 +1,60 @@
+{
+  "title": "Bad Company, Good Cards",
+  "project": "The Racket",
+  "bpm": 80,
+  "meter": "4/4",
+  "bars": 16,
+  "tonality": "D minor with minor-sixth/jazz turnaround colors",
+  "authoring": "Original AI-assisted composition and physical-model synthesis for this project; no external samples, recordings, melodies or generative models.",
+  "source": "tools/audio/build_racket_music.py",
+  "sample_rate": 32000,
+  "channels": 2,
+  "loop_method": "Circular note/reverb tails; all three stems share exact sample length.",
+  "files": [
+    {
+      "file": "Racket_Room.wav",
+      "seconds": 48.0,
+      "frames": 1536000,
+      "peak_dbfs": -3.74,
+      "rms_dbfs": -22.94,
+      "loop_boundary_jump": 0.002075,
+      "sha256": "a96d7602b0bbbc29582dae4760ae991fbe8d7229bf29eb5fabaebdb1f55755e2"
+    },
+    {
+      "file": "Racket_Pulse.wav",
+      "seconds": 48.0,
+      "frames": 1536000,
+      "peak_dbfs": -4.73,
+      "rms_dbfs": -24.9,
+      "loop_boundary_jump": 3.1e-05,
+      "sha256": "234144e0a47aa3bd2f4878a48878ff34aa92d3f5978321f111789af42369908d"
+    },
+    {
+      "file": "Racket_Edge.wav",
+      "seconds": 48.0,
+      "frames": 1536000,
+      "peak_dbfs": -4.43,
+      "rms_dbfs": -28.4,
+      "loop_boundary_jump": 0.000397,
+      "sha256": "0f1f2ee527fc250e314a557a54e81526de9d3ae579c89b4a34ede56f88fd07fd"
+    },
+    {
+      "file": "Racket_Relief.wav",
+      "seconds": 2.1,
+      "frames": 67200,
+      "peak_dbfs": -6.02,
+      "rms_dbfs": -24.63,
+      "loop_boundary_jump": 0.0,
+      "sha256": "6f78730d0a8d9a1abe7c52360dc9049245e700134ec4fb58c89d2fa27398b8ea"
+    },
+    {
+      "file": "Racket_Bust.wav",
+      "seconds": 2.1,
+      "frames": 67200,
+      "peak_dbfs": -6.04,
+      "rms_dbfs": -27.71,
+      "loop_boundary_jump": 0.0,
+      "sha256": "72b40865594f12907cecb693a15b49007408d9d6782000e0e4b4e5bad183cfaf"
+    }
+  ]
+}

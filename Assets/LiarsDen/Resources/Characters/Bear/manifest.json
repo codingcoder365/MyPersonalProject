@@ -1,0 +1,37 @@
+{
+  "character": "Bear",
+  "source": "Original procedural Blender art for Liars Den",
+  "size": [
+    512,
+    512
+  ],
+  "transparent": true,
+  "renderer": "Blender Workbench flat material, cavity, ink hull",
+  "front": "model -Y",
+  "azimuth_degrees": [
+    0,
+    45,
+    90,
+    135,
+    180,
+    225,
+    270,
+    315
+  ],
+  "positive_azimuth": "toward model +X",
+  "expressions": [
+    "angle",
+    "blink",
+    "worried",
+    "smug",
+    "shocked"
+  ],
+  "orthographic_height": 3.25,
+  "camera_target": [
+    0,
+    0,
+    1.48
+  ],
+  "pivot": "bottom center",
+  "files": "<expression>0.png ... <expression>7.png"
+}

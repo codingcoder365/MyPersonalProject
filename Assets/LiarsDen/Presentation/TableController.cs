@@ -1,0 +1,495 @@
+using LiarsDen.Core;
+using LiarsDen.Net;
+using System.IO;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace LiarsDen.Presentation
+{
+    /// <summary>
+    /// Solo or LAN host: ticks the authoritative game and renders the local player's view, or a public TV view.
+    /// Phones receive their own private views through HostSession. Everything timing-related (bot
+    /// thinking, reveals, the revolver spin) comes from the engine, exactly as in the web prototype.
+    ///
+    /// Scene contract: the scene provides "Seat0".."Seat3" (where characters stand), "TableTop" (the felt),
+    /// "Revolver" (barrel along local +X) and a Main Camera. Missing pieces get simple fallbacks.
+    /// </summary>
+    public sealed class TableController : MonoBehaviour
+    {
+        int Seat => session != null ? session.HostSeat : 0;
+
+        [Tooltip("Mode preselected on the menu.")]
+        [SerializeField] GameMode startMode = GameMode.Deck;
+        [Tooltip("0 = a new random game each time; anything else replays the same seed.")]
+        [SerializeField] int seed;
+        [Tooltip("Skip the menu and start this mode immediately (handy for testing).")]
+        [SerializeField] bool autoStart;
+
+        Game game;
+        GameMode mode;
+        readonly CharacterView[] chars = new CharacterView[4];
+        RevolverView gun;
+        CameraDirector director;
+        TableCards tableCards;
+        Sfx sfx;
+        AdaptiveMusic music;
+        CasinoAtmosphere atmosphere;
+        Hud hud;
+        Overlay overlay;
+        Controls controls;
+        MenuScreen menu;
+        LobbyScreen lobby;
+        CharacterPreview characterPreview;
+        CastReactions castReactions;
+        string localAvatar = "🦝";
+        PhoneServer server;
+        HostSession session;
+        string phoneUrl;
+        int lastLobbyVersion = -1;
+
+        int lastVersion = -1, lastFx = -1;
+        readonly int[] lastBubble = new int[4];
+        string lastSceneKey = "";
+        bool dirty;
+
+        /// <summary>The live game (read-only use: debugging, tests, tooling).</summary>
+        public Game Game => game;
+        public HostSession Session => session;
+        public string PhoneUrl => phoneUrl;
+        public int PhonePort => server != null ? server.Port : 0;
+
+        static long NowMs() => (long)(Time.realtimeSinceStartupAsDouble * 1000.0);
+
+        void Start()
+        {
+            atmosphere = CasinoAtmosphere.Ensure();
+            mode = startMode;
+            var cam = Camera.main;
+            if (!cam)
+            {
+                var camGo = new GameObject("Main Camera", typeof(Camera)) { tag = "MainCamera" };
+                cam = camGo.GetComponent<Camera>();
+                cam.transform.SetPositionAndRotation(new Vector3(0, 2.6f, -4.6f), Quaternion.Euler(18, 0, 0));
+            }
+            // (TryGetComponent, not ??: Unity's "fake null" components defeat the null-coalescing operator.)
+            if (!cam.TryGetComponent(out director)) director = cam.gameObject.AddComponent<CameraDirector>();
+
+            // Table geometry.
+            float tableTop = 0.8f;
+            var tableCenter = new Vector3(0, tableTop, 0.3f);
+            var felt = GameObject.Find("TableTop");
+            if (felt && felt.TryGetComponent<Renderer>(out var feltRenderer))
+            {
+                var b = feltRenderer.bounds;
+                tableTop = b.max.y;
+                tableCenter = new Vector3(b.center.x, tableTop, b.center.z);
+            }
+
+            // Seats and characters.
+            var seatSpots = new Vector3[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var anchor = GameObject.Find("Seat" + i);
+                if (!anchor)
+                {
+                    anchor = new GameObject("Seat" + i);
+                    anchor.transform.position = new Vector3(-2.25f + i * 1.5f, 0.15f, 1.4f);
+                }
+                var a = anchor.transform.position;
+                seatSpots[i] = new Vector3(Mathf.Lerp(a.x, tableCenter.x, 0.2f), tableTop + 0.001f, Mathf.Lerp(a.z, tableCenter.z, 0.55f) - 0.35f);
+                chars[i] = CharacterView.Create(anchor.transform, seatSpots[i]);
+                chars[i].gameObject.SetActive(false);
+            }
+            castReactions = new CastReactions(chars);
+
+            var gunGo = GameObject.Find("Revolver");
+            if (!gunGo)
+            {
+                gunGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                gunGo.name = "Revolver";
+                gunGo.transform.localScale = new Vector3(0.4f, 0.08f, 0.08f);
+                gunGo.transform.position = tableCenter + new Vector3(0, 0.05f, -0.6f);
+            }
+            if (!gunGo.TryGetComponent(out gun)) gun = gunGo.AddComponent<RevolverView>();
+
+            // The pile sits behind the middle of the felt; the UI read-out (table card / board) sits in front of it.
+            tableCards = new GameObject("Table Cards").AddComponent<TableCards>();
+            tableCards.Init(seatSpots, tableCenter + new Vector3(0.0f, 0.001f, 0.45f), chars);
+            var readoutPoint = tableCenter + new Vector3(0f, 0f, -0.6f);
+
+            sfx = gameObject.AddComponent<Sfx>();
+            music = gameObject.AddComponent<AdaptiveMusic>();
+
+            // UI.
+            if (!FindAnyObjectByType<EventSystem>())
+                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            var canvasGo = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            var canvasRoot = (RectTransform)canvasGo.transform;
+
+            hud = canvasGo.AddComponent<Hud>();
+            hud.Build(canvasRoot, chars, gun, readoutPoint);
+            hud.OnLeave = Leave;
+            hud.OnMute = m => sfx.Muted = m;
+            controls = canvasGo.AddComponent<Controls>();
+            controls.Build(canvasRoot);
+            controls.Send = Send;
+            controls.Tap = () => sfx.Tap();
+            controls.SelectionChanged = count => tableCards.SetSelectedCount(Seat, count);
+            overlay = canvasGo.AddComponent<Overlay>();
+            overlay.Build(canvasRoot);
+            overlay.OnAgain = PlayAgain;
+            overlay.OnLeave = Leave;
+            menu = canvasGo.AddComponent<MenuScreen>();
+            menu.Build(canvasRoot, mode);
+            menu.OnPlay = StartGame;
+            menu.OnHost = HostGame;
+            lobby = canvasGo.AddComponent<LobbyScreen>();
+            lobby.Build(canvasRoot);
+            lobby.OnModeChanged = m => { if (session != null && !session.InGame) session.Mode = m; };
+            lobby.OnHostPlaysChanged = plays => { if (session != null && !session.InGame) session.HostPlays = plays; };
+            lobby.OnHostNameChanged = name => { if (session != null && !session.InGame) session.HostName = name; };
+            lobby.OnStart = () => StartHostedGame();
+            lobby.OnBack = Leave;
+            characterPreview = canvasGo.AddComponent<CharacterPreview>();
+            characterPreview.Build(canvasRoot);
+            characterPreview.OnClose = () => menu.SetVisible(true);
+            characterPreview.OnChoose = emoji => {localAvatar=emoji;menu.SetAvatar(DirectionalCharacterArt.ForEmoji(emoji).Name);};
+            menu.OnPreview = () => {menu.SetVisible(false);characterPreview.Open();};
+
+            ShowMenu();
+            if (autoStart) StartGame(mode);
+        }
+
+        void ShowMenu()
+        {
+            director.Interactive = false;
+            StopHosting();
+            game = null;
+            music.Apply(null);
+            atmosphere.Apply(null);
+            foreach (var c in chars) c.gameObject.SetActive(false);
+            tableCards.Clear();
+            gun.Shaking = false;
+            gun.GoHome();
+            director.Release();
+            hud.SetVisible(false);
+            controls.SetVisible(false);
+            overlay.Hide();
+            lobby.SetVisible(false);
+            characterPreview.Hide();
+            menu.SetVisible(true);
+        }
+
+        public void StartGame(GameMode m)
+        {
+            StopHosting();
+            mode = m;
+            var rng = seed != 0 ? new System.Random(seed) : new System.Random();
+            game = GameEngine.Create(m, new[] { new HumanSeat("You", localAvatar, "local") }, NowMs(), rng);
+            BeginTable();
+        }
+
+        /// <summary>Open a LAN lobby. Everyone uses a phone by default; the lobby can also seat this screen.</summary>
+        public void HostGame(GameMode m)
+        {
+            ShowMenu();
+            menu.ShowError("");
+            try
+            {
+                string webRoot = Path.Combine(Application.streamingAssetsPath, "phone");
+                if (!File.Exists(Path.Combine(webRoot, "index.html")))
+                    throw new IOException("The phone controller page is missing from StreamingAssets/phone.");
+                server = new PhoneServer(webRoot);
+                server.Start();
+                session = new HostSession(server) { Mode = m };
+                phoneUrl = "http://" + LanAddress.Best() + ":" + server.Port;
+                mode = m;
+                lastLobbyVersion = -1;
+                ShowLobby();
+            }
+            catch (System.Exception ex)
+            {
+                StopHosting();
+                ShowMenu();
+                menu.ShowError("Couldn't host a game. " + ex.Message);
+                Debug.LogWarning("The Racket could not start the phone server: " + ex.Message);
+            }
+        }
+
+        public bool StartHostedGame()
+        {
+            if (session == null || !session.Start(NowMs(), seed != 0 ? new System.Random(seed) : null)) return false;
+            game = session.Game;
+            mode = session.Mode;
+            BeginTable();
+            return true;
+        }
+
+        void ShowLobby()
+        {
+            director.Interactive = false;
+            game = null;
+            music.Apply(null);
+            atmosphere.Apply(null);
+            foreach (var c in chars) { c.Shaking = false; c.gameObject.SetActive(false); }
+            tableCards.Clear();
+            gun.Shaking = false;
+            gun.GoHome();
+            director.Release();
+            hud.SetVisible(false);
+            controls.SetVisible(false);
+            overlay.Hide();
+            menu.SetVisible(false);
+            lobby.SetVisible(true);
+            lobby.Render(session, phoneUrl);
+            lastLobbyVersion = session.LobbyVersion;
+        }
+
+        void PlayAgain()
+        {
+            if (session == null) StartGame(mode);
+            else
+            {
+                session.BackToLobby(NowMs());
+                ShowLobby();
+            }
+        }
+
+        void StopHosting()
+        {
+            server?.Dispose();
+            server = null;
+            session = null;
+            phoneUrl = null;
+            lastLobbyVersion = -1;
+        }
+
+        void OnDestroy() => StopHosting();
+        void OnApplicationQuit() => StopHosting();
+
+        void BeginTable()
+        {
+            castReactions.Reset();
+            director.Interactive = true;
+            characterPreview.Hide();
+            for (int i = 0; i < 4; i++) chars[i].Setup(game.Players[i].Emoji);
+            tableCards.Clear();
+            gun.GoHome();
+            director.Release();
+            overlay.Hide();
+            menu.SetVisible(false);
+            lobby.SetVisible(false);
+            hud.SetVisible(true);
+            hud.SetRoom(session != null ? session.Code : null, phoneUrl, Seat < 0);
+            controls.SetVisible(Seat >= 0);
+            lastVersion = -1;
+            lastFx = -1;
+            for (int i = 0; i < 4; i++) lastBubble[i] = 0;
+            lastSceneKey = "";
+            capturedOver = false;
+            myTurnSince = -1f;
+            dirty = true;
+        }
+
+        void Leave() => ShowMenu();
+
+        void Send(GameAction a) => Act(a);
+
+        /// <summary>Act for the local player. TV-only hosts have no seat and cannot act.</summary>
+        public string Act(GameAction a)
+        {
+            if (game == null) return "No game running.";
+            var err = session != null ? session.ActLocal(a, NowMs()) : GameEngine.Act(game, Seat, a, NowMs());
+            if (err != null) hud.Toast(err);
+            dirty = true;
+            return err;
+        }
+
+        /// <summary>Testing aid: let a simple policy play seat 0 so whole games can be watched or recorded.</summary>
+        public bool AutoPlay
+        {
+            get => autoPlay;
+            set => autoPlay = value;
+        }
+
+        [Tooltip("Testing aid: a simple policy plays your seat so you can watch or record whole games.")]
+        [SerializeField] bool autoPlay;
+        float myTurnSince = -1f;
+        readonly System.Random autoRng = new System.Random();
+
+        void Update()
+        {
+            bool changed = false;
+            long now = NowMs();
+            if (session != null)
+            {
+                // Socket threads never touch Unity or the engine. Apply their events on this thread.
+                int budget = 256;
+                while (budget-- > 0 && server.TryDequeue(out var e))
+                {
+                    if (e.Kind == PhoneServer.EventKind.Message) session.OnMessage(e.Connection, e.Text, now);
+                    else if (e.Kind == PhoneServer.EventKind.Disconnected) session.OnDisconnected(e.Connection, now);
+                }
+                changed = session.Tick(now);
+                game = session.Game;
+                if (game == null && lastLobbyVersion != session.LobbyVersion)
+                {
+                    lobby.Render(session, phoneUrl);
+                    lastLobbyVersion = session.LobbyVersion;
+                }
+            }
+            else if (game != null) changed = GameEngine.Tick(game, now);
+            if (game == null) return;
+            if (changed || dirty || game.Version != lastVersion) Refresh();
+            if (autoPlay && Seat >= 0) AutoPlayStep();
+        }
+
+        void AutoPlayStep()
+        {
+            bool myTurn = game.Phase == Phase.Turn && game.Turn == Seat && game.Players[Seat].Alive && game.Players[Seat].Human && !game.Over;
+            if (!myTurn) { myTurnSince = -1f; return; }
+            if (myTurnSince < 0f) myTurnSince = Time.time;
+            if (Time.time - myTurnSince < 1.3f) return; // look like we're thinking
+            myTurnSince = -1f;
+            var me = game.Players[Seat];
+            GameAction a;
+            if (game.Mode == GameMode.Deck)
+            {
+                bool canCall = game.Deck.Last != null && game.Deck.Last.Pid != Seat;
+                if (me.Hand.Count == 0 || (canCall && autoRng.NextDouble() < 0.35)) a = GameAction.Liar();
+                else a = me.Hand.Count > 1 && autoRng.NextDouble() < 0.4 ? GameAction.Play(0, 1) : GameAction.Play(0);
+            }
+            else if (game.Poker.AllIn >= 0) a = autoRng.NextDouble() < 0.5 ? GameAction.Match() : GameAction.Fold();
+            else
+            {
+                double r = autoRng.NextDouble();
+                a = r < 0.62 ? GameAction.Call() : r < 0.9 ? GameAction.Fold() : GameAction.AllIn();
+            }
+            Act(a);
+        }
+
+        void Refresh()
+        {
+            dirty = false;
+            var v = GameEngine.View(game, Seat);
+            bool first = lastVersion < 0;
+
+            music.Apply(v);
+            atmosphere.Apply(v);
+            castReactions.Apply(v);
+            hud.Render(v);
+            if (Seat >= 0) controls.Render(v);
+            overlay.Render(v);
+            tableCards.Render(v);
+            if (session != null)
+                for (int i = 0; i < chars.Length; i++)
+                    if (i != Seat) tableCards.SetSelectedCount(i, session.SelectedCardCount(i));
+
+            if (v.Fx != null)
+            {
+                if (first) lastFx = v.Fx.N;
+                else if (v.Fx.N != lastFx)
+                {
+                    lastFx = v.Fx.N;
+                    OnFx(v);
+                }
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                var b = v.Bubbles[i];
+                if (b == null) continue;
+                if (first) lastBubble[i] = b.N;
+                else if (b.N != lastBubble[i])
+                {
+                    lastBubble[i] = b.N;
+                    hud.ShowBubble(i, b.Text);
+                }
+            }
+            string key = v.Scene == null ? "" : v.Scene.Id + ":" + v.Scene.Stage;
+            if (key != lastSceneKey)
+            {
+                lastSceneKey = key;
+                OnScene(v);
+                if (captureMoments && v.Scene != null)
+                    Capture(v.Scene.Kind == SceneKind.Pull ? $"Pull-{v.Scene.Stage}" : v.Scene.Kind.ToString());
+            }
+            if (captureMoments && v.Over && !capturedOver)
+            {
+                capturedOver = true;
+                Capture("GameOver");
+            }
+            lastVersion = v.Version;
+        }
+
+        [Tooltip("Testing aid: save a screenshot to <project>/Captures shortly after every reveal, showdown, revolver stage and game over.")]
+        [SerializeField] bool captureMoments;
+        int captureCount;
+        bool capturedOver;
+
+        /// <summary>Testing aid (see the captureMoments field).</summary>
+        public bool CaptureMoments
+        {
+            get => captureMoments;
+            set => captureMoments = value;
+        }
+
+        void Capture(string what)
+        {
+            string file = $"Captures/{System.DateTime.Now:HHmmss}-{++captureCount:000}-{mode}-{what}.png";
+            StartCoroutine(CaptureAfter(0.6f, file));
+        }
+
+        System.Collections.IEnumerator CaptureAfter(float delay, string file)
+        {
+            yield return new WaitForSeconds(delay); // let overlays fade in
+            System.IO.Directory.CreateDirectory("Captures");
+            ScreenCapture.CaptureScreenshot(file);
+        }
+
+        void OnFx(GameView v)
+        {
+            sfx.Play(v.Fx.Kind);
+            switch (v.Fx.Kind)
+            {
+                case FxKind.Bang:
+                    director.Shake(1f);
+                    hud.Flash();
+                    hud.Bang();
+                    gun.Kick();
+                    break;
+            }
+        }
+
+        void OnScene(GameView v)
+        {
+            var s = v.Scene;
+            foreach (var c in chars) c.Shaking = false;
+            hud.SetFocus(s != null && s.Kind == SceneKind.Pull);
+            if (s != null && s.Kind == SceneKind.Pull)
+            {
+                var victim = chars[s.Pid];
+                bool spinning = s.Stage == PullStage.Spin;
+                victim.Shaking = spinning;
+                gun.Shaking = spinning;
+                if (spinning)
+                {
+                    gun.Present(victim.Head);
+                    director.Focus(victim.Head);
+                }
+            }
+            else
+            {
+                gun.GoHome();
+                director.Release();
+            }
+        }
+    }
+}

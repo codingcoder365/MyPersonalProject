@@ -1,0 +1,33 @@
+{
+  "character": "Lucky Lou",
+  "source": "Original procedural Blender artwork created for LiarsDen with Codex",
+  "size": [
+    768,
+    768
+  ],
+  "transparent": true,
+  "renderer": "Blender Workbench: flat material colors, cavity, ink hulls",
+  "front": "model -Y",
+  "azimuth_degrees": [
+    0,
+    45,
+    90,
+    135,
+    180,
+    225,
+    270,
+    315
+  ],
+  "camera_rotation": "angle0 faces front; angle1 camera on model +X/-Y; positive azimuth orbits toward model +X",
+  "expressions": [
+    "angle",
+    "blink",
+    "worried",
+    "smug",
+    "shocked"
+  ],
+  "orthographic_height": 3.25,
+  "model_bottom": 0.0,
+  "framing": "Fixed camera target z=1.48; full silhouette stays within common frame; bottom center sprite pivot recommended",
+  "files": "<expression>0.png ... <expression>7.png"
+}

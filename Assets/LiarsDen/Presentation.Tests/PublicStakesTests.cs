@@ -1,0 +1,50 @@
+using System.Collections.Generic;
+using LiarsDen.Core;
+using NUnit.Framework;
+
+namespace LiarsDen.Presentation.Tests
+{
+    public sealed class PublicStakesTests
+    {
+        [Test]
+        public void DangerUsesPublicRiskAndNeverThePrivateHandOrFutureOutcome()
+        {
+            var view = new GameView { Mode = GameMode.Deck, Players = new[] {
+                new PlayerView { Pid = 0, Alive = true }, new PlayerView { Pid = 1, Alive = true },
+                new PlayerView { Pid = 2, Alive = true }, new PlayerView { Pid = 3, Alive = true } } };
+            float calm = PublicStakes.Danger(view);
+            view.Me = 0; view.Hand = new List<Card> { Card.King, Card.King };
+            Assert.That(PublicStakes.Danger(view), Is.EqualTo(calm));
+            view.Me = 2; view.Hand = new List<Card> { Card.Joker, Card.Queen, Card.Ace };
+            Assert.That(PublicStakes.Danger(view), Is.EqualTo(calm));
+            view.Players[1].Shots = 4;
+            float tense = PublicStakes.Danger(view);
+            Assert.That(tense, Is.GreaterThan(calm));
+            view.Scene = new Scene { Kind = SceneKind.Pull, Stage = PullStage.Spin, Pid = 1 };
+            float suspense = PublicStakes.Danger(view);
+            Assert.That(PublicStakes.HoldingBreath(view), Is.True);
+            Assert.That(suspense, Is.GreaterThan(tense));
+            view.Scene.Dead = true; // Even a malformed early result flag cannot leak the outcome in Spin.
+            Assert.That(PublicStakes.Danger(view), Is.EqualTo(suspense));
+            view.Scene.Stage = PullStage.Result;
+            Assert.That(PublicStakes.HoldingBreath(view), Is.False);
+            Assert.That(PublicStakes.Danger(view), Is.LessThan(suspense));
+            view.Over = true;
+            Assert.That(PublicStakes.Danger(view), Is.Zero);
+            Assert.That(PublicStakes.Danger(null), Is.Zero);
+        }
+
+        [Test]
+        public void PokerAllInAndPublicBulletBetsEscalateWithoutReadingCards()
+        {
+            var view = new GameView { Mode = GameMode.Poker, Players = new[] { new PlayerView { Alive = true, Bet = 1 } }, Poker = new PokerView { AllIn = -1 } };
+            float low = PublicStakes.Danger(view);
+            view.Players[0].Bet = 5;
+            Assert.That(PublicStakes.Danger(view), Is.GreaterThan(low));
+            view.Poker.AllIn = 0;
+            Assert.That(PublicStakes.Danger(view), Is.GreaterThanOrEqualTo(.76f));
+            view.Players[0].Bet = 500;
+            Assert.That(PublicStakes.Danger(view), Is.InRange(0f, 1f));
+        }
+    }
+}

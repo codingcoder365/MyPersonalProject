@@ -1,0 +1,313 @@
+using System;
+using System.Collections.Generic;
+using LiarsDen.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LiarsDen.Presentation
+{
+    /// <summary>
+    /// The always-on table HUD (port of ui.js updateSeats / renderTable / bubbles / toast): name plates on the
+    /// felt, speech bubbles over heads, the table read-out, the House line, the message line, the BANG! flag,
+    /// the screen flash, and the toast for rejected actions.
+    /// </summary>
+    public sealed class Hud : MonoBehaviour
+    {
+        sealed class Plate
+        {
+            public RectTransform Root;
+            public Image Bg, Active;
+            public Text Name, Meta, Odds;
+        }
+
+        sealed class SpeechBubble
+        {
+            public CanvasGroup Group;
+            public Text Text;
+            public float Timer;
+        }
+
+        readonly Plate[] plates = new Plate[4];
+        readonly SpeechBubble[] bubbles = new SpeechBubble[4];
+        readonly List<CardWidget> readoutCards = new List<CardWidget>();
+        RectTransform root, worldLayer, tableLayer, readout, readoutRow;
+        CanvasGroup tableLayerGroup;
+        bool focus;
+        Text house, message, readoutTitle, readoutClaim, pileLabel, toastText;
+        Text room;
+        CanvasGroup toastGroup, bangGroup;
+        RectTransform bangRoot;
+        Image flash;
+        Button muteButton;
+        float toastT, flashA, bangT;
+
+        public Action OnLeave;
+        public Action<bool> OnMute;
+
+        public void Build(RectTransform canvasRoot, CharacterView[] chars, RevolverView gun, Vector3 tableCenter)
+        {
+            root = Ui.Rect("HUD", canvasRoot);
+            root.Fill();
+
+            worldLayer = Ui.Rect("World Layer", root);
+            worldLayer.Fill();
+            // Plates and the read-out live in their own layer so the revolver close-up can fade them out.
+            tableLayer = Ui.Rect("Table Layer", worldLayer);
+            tableLayer.Fill();
+            tableLayerGroup = tableLayer.gameObject.AddComponent<CanvasGroup>();
+            tableLayerGroup.blocksRaycasts = false;
+
+            // Table read-out, pinned to the middle of the felt.
+            readout = Ui.Rect("Table Readout", tableLayer);
+            readout.sizeDelta = new Vector2(480, 136);
+            WorldAnchor.Attach(readout, () => tableCenter, new Vector2(0, -4));
+            readoutTitle = Ui.Label(readout, "Title", "", 17, PlaceholderArt.Brass, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+            readoutTitle.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(480, 24));
+            readoutRow = Ui.Rect("Cards", readout);
+            readoutRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 1), new Vector2(480, 84));
+            Ui.Row(readoutRow, 8f);
+            for (int i = 0; i < 5; i++) readoutCards.Add(CardWidget.Create(readoutRow, 56f));
+            pileLabel = Ui.Label(readoutRow, "Pile", "", 18, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+            pileLabel.rectTransform.sizeDelta = new Vector2(120, 80);
+            readoutClaim = Ui.Label(readout, "Claim", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
+            readoutClaim.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(650, 26));
+
+            // Name plates on the table edge, speech bubbles over heads.
+            for (int i = 0; i < 4; i++)
+            {
+                var ch = chars[i];
+                var plate = new Plate { Bg = Ui.Panel(tableLayer, "Plate " + i, Color.clear) };
+                plate.Root = plate.Bg.rectTransform;
+                plate.Root.sizeDelta = new Vector2(228, 52);
+                WorldAnchor.Attach(plate.Root, () => ch.TableSpot, Vector2.zero);
+                plate.Active = Ui.Panel(plate.Root, "Active", PlaceholderArt.Brass);
+                plate.Active.sprite = PlaceholderArt.Circle;
+                plate.Active.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(-112, -13), new Vector2(7, 7));
+                plate.Name = Ui.Label(plate.Root, "Name", "", 21, PlaceholderArt.Bone, TextAnchor.UpperCenter, FontStyle.Bold, true);
+                plate.Name.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(214, 28));
+                plate.Meta = Ui.Label(plate.Root, "Meta", "", 15, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+                plate.Meta.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-55, 2), new Vector2(110, 22));
+                plate.Odds = Ui.Label(plate.Root, "Odds", "", 16, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
+                plate.Odds.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(55, 2), new Vector2(120, 22));
+                plates[i] = plate;
+
+                var anchor = Ui.Rect("Bubble " + i, worldLayer);
+                anchor.sizeDelta = new Vector2(250, 10);
+                WorldAnchor.Attach(anchor, () => ch.Head, new Vector2(0, 96));
+                var panel = Ui.Panel(anchor, "Panel", PlaceholderArt.Bone);
+                panel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(250, 48));
+                var v = Ui.Column(panel.rectTransform, 0f, TextAnchor.MiddleCenter);
+                v.padding = new RectOffset(14, 14, 10, 10);
+                v.childControlWidth = v.childControlHeight = true;
+                v.childForceExpandWidth = true;
+                panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+                var text = Ui.Label(panel.transform, "Text", "", 20, PlaceholderArt.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                var group = panel.gameObject.AddComponent<CanvasGroup>();
+                group.alpha = 0f;
+                bubbles[i] = new SpeechBubble { Group = group, Text = text };
+            }
+
+            // BANG! flag out of the barrel.
+            bangRoot = Ui.Rect("Bang Flag", worldLayer);
+            bangRoot.sizeDelta = new Vector2(300, 120);
+            WorldAnchor.Attach(bangRoot, () => gun.Muzzle, new Vector2(40, 60));
+            var flag = Ui.Panel(bangRoot, "Flag", PlaceholderArt.Bone);
+            flag.rectTransform.Fill();
+            var flagOutline = flag.gameObject.AddComponent<Outline>();
+            flagOutline.effectColor = PlaceholderArt.HellRed;
+            flagOutline.effectDistance = new Vector2(5, -5);
+            var bangText = Ui.Label(flag.transform, "Text", "BANG!", 72, PlaceholderArt.HellRed, TextAnchor.MiddleCenter, FontStyle.Bold);
+            bangText.rectTransform.Fill();
+            bangGroup = flag.gameObject.AddComponent<CanvasGroup>();
+            bangGroup.alpha = 0f;
+
+            // Fixed HUD: the House at top-left, buttons top-right, message line above the controls.
+            house = Ui.Label(root, "House", "", 20, PlaceholderArt.Brass, TextAnchor.UpperLeft, FontStyle.Italic, true);
+            house.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -22), new Vector2(1200, 40));
+            room = Ui.Label(root, "Room", "", 18, PlaceholderArt.Bone, TextAnchor.UpperLeft, FontStyle.Bold, true);
+            room.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -62), new Vector2(1250, 38));
+            var lookHint = Ui.Label(root, "Look Hint", "Right-drag to look  ·  Home to center", 16, new Color(.8f,.78f,.68f,.75f), TextAnchor.UpperRight);
+            lookHint.rectTransform.Place(new Vector2(1,1),new Vector2(1,1),new Vector2(-26,-60),new Vector2(460,26));
+            var leave = Ui.Button(root, "Leave", "Leave", PlaceholderArt.Panel, PlaceholderArt.Bone, () => OnLeave?.Invoke(), 22);
+            ((RectTransform)leave.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -18), new Vector2(120, 48));
+            muteButton = Ui.Button(root, "Mute", "Sound: on", PlaceholderArt.Panel, PlaceholderArt.Bone, ToggleMute, 22);
+            ((RectTransform)muteButton.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-156, -18), new Vector2(160, 48));
+            message = Ui.Label(root, "Message", "", 21, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
+            message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 186), new Vector2(1400, 30));
+
+            var toast = Ui.Panel(root, "Toast", PlaceholderArt.HellRed);
+            toast.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 224), new Vector2(720, 48));
+            toastText = Ui.Label(toast.transform, "Text", "", 26, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            toastText.rectTransform.Fill(8);
+            toastGroup = toast.gameObject.AddComponent<CanvasGroup>();
+            toastGroup.alpha = 0f;
+            toastGroup.blocksRaycasts = false;
+
+            flash = Ui.Panel(root, "Flash", new Color(1, 1, 1, 0), false);
+            flash.rectTransform.Fill();
+            flash.raycastTarget = false;
+        }
+
+        bool muted;
+
+        void ToggleMute()
+        {
+            muted = !muted;
+            Ui.SetButton(muteButton, muted ? "Sound: off" : "Sound: on", true);
+            OnMute?.Invoke(muted);
+        }
+
+        public void SetVisible(bool on)
+        {
+            root.gameObject.SetActive(on);
+            focus = false;
+            if (!on)
+                foreach (var b in bubbles) { b.Timer = 0; b.Group.alpha = 0; }
+        }
+
+        public void SetRoom(string code, string url, bool tvOnly)
+        {
+            room.text = string.IsNullOrEmpty(code) ? "" : "Room " + Ui.Esc(code) + "  ·  " + Ui.Esc(url) + "  ·  Join to watch";
+            room.gameObject.SetActive(!string.IsNullOrEmpty(code));
+            message.rectTransform.anchoredPosition = new Vector2(0, tvOnly ? 24 : 186);
+        }
+
+        public void Render(GameView v)
+        {
+            house.text = $"The House: “{Ui.Esc(v.House)}”";
+            message.text = Ui.FixYou(Ui.Esc(v.Message));
+            message.enabled = v.Me < 0 && v.Scene == null && !v.Over && (v.Mode == GameMode.Poker || v.Deck?.Last == null);
+            RenderPlates(v);
+            RenderReadout(v);
+        }
+
+        void RenderPlates(GameView v)
+        {
+            for (int i = 0; i < 4 && i < v.Players.Length; i++)
+            {
+                var p = v.Players[i];
+                var pl = plates[i];
+                bool active = v.Turn == p.Pid && p.Alive && !v.Over && v.Phase == Phase.Turn;
+                pl.Bg.color = Color.clear;
+                pl.Active.enabled = active;
+                pl.Name.color = active || p.Pid == v.Me ? PlaceholderArt.Brass : p.Alive ? PlaceholderArt.Bone : new Color(.66f,.77f,.82f);
+                pl.Name.text = Ui.Esc(p.Name) + (p.Pid == v.Me && p.Name != "You" ? " (you)" : "");
+                pl.Meta.color = !p.Alive ? new Color(.66f,.77f,.82f) : p.Coward ? PlaceholderArt.Good : PlaceholderArt.Bone;
+                pl.Odds.color = PlaceholderArt.Bone;
+                string state = "", risk = "";
+                if (!p.Alive) state = "GHOST";
+                else if (v.Mode == GameMode.Poker && v.Poker != null)
+                {
+                    state = p.Coward ? "SAFE FOLD" : p.Folded ? "FOLDED" : p.AllIn ? "ALL IN" : "";
+                    risk = p.Coward ? "" : p.Bet + "/8 loaded";
+                }
+                else risk = "1/" + (6 - p.Shots) + " risk";
+                pl.Meta.text = state;
+                pl.Odds.text = risk;
+                bool both = state.Length > 0 && risk.Length > 0;
+                pl.Meta.rectTransform.anchoredPosition = new Vector2(both ? -58 : 0, 2);
+                pl.Odds.rectTransform.anchoredPosition = new Vector2(both ? 58 : 0, 2);
+            }
+        }
+
+        void RenderReadout(GameView v)
+        {
+            foreach (var c in readoutCards) c.gameObject.SetActive(false);
+            pileLabel.gameObject.SetActive(false);
+            if (v.Mode == GameMode.Deck)
+            {
+                var d = v.Deck;
+                if (d == null)
+                {
+                    readoutTitle.text = "Shuffling…";
+                    readoutClaim.text = "";
+                    return;
+                }
+                readoutTitle.text = "TABLE CARD";
+                readoutCards[0].gameObject.SetActive(true);
+                readoutCards[0].ShowFace(d.Table);
+                pileLabel.gameObject.SetActive(true);
+                pileLabel.text = $"PILE  {d.Pile}";
+                if (d.Last != null)
+                {
+                    string claim = d.Last.N == 1 ? Names.DeckSingular(d.Table) : Names.DeckPlural(d.Table);
+                    string who = d.Last.Pid == v.Me ? "You claim" : $"{Ui.Esc(v.Players[d.Last.Pid].Name)} claims";
+                    readoutClaim.text = $"{who} <b>{d.Last.N} {claim}</b>";
+                }
+                else readoutClaim.text = "";
+            }
+            else
+            {
+                var P = v.Poker;
+                if (P == null)
+                {
+                    readoutTitle.text = "Shuffling…";
+                    readoutClaim.text = "";
+                    return;
+                }
+                readoutTitle.text = Content.Stages[Mathf.Clamp(P.Stage, 0, 3)].ToUpperInvariant();
+                for (int i = 0; i < 5; i++)
+                {
+                    readoutCards[i].gameObject.SetActive(true);
+                    if (i < P.Board.Count) readoutCards[i].ShowFace(P.Board[i]);
+                    else readoutCards[i].ShowBack();
+                }
+                readoutClaim.text = P.AllIn >= 0
+                    ? $"<b>{Ui.Esc(v.Players[P.AllIn].Name)}</b> · ALL IN"
+                    : $"POT  {P.Pot} bullets";
+            }
+        }
+
+        public void ShowBubble(int seat, string text)
+        {
+            if (seat < 0 || seat >= 4) return;
+            bubbles[seat].Text.text = Ui.Esc(text);
+            bubbles[seat].Timer = 2.4f;
+        }
+
+        public void Toast(string text)
+        {
+            toastText.text = Ui.Esc(text);
+            toastT = 2.6f;
+        }
+
+        public void Flash() => flashA = 0.85f;
+
+        /// <summary>Revolver close-up: fade out the name plates and the table read-out.</summary>
+        public void SetFocus(bool on) => focus = on;
+
+        public void Bang() => bangT = 1.9f;
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (tableLayerGroup) tableLayerGroup.alpha = Mathf.MoveTowards(tableLayerGroup.alpha, focus ? 0f : 1f, dt * 4f);
+            foreach (var b in bubbles)
+            {
+                if (b == null) continue;
+                b.Timer = Mathf.Max(0f, b.Timer - dt);
+                b.Group.alpha = Mathf.Clamp01(b.Timer / 0.25f);
+                float age = 2.4f - b.Timer;
+                b.Group.transform.localScale = Vector3.one * (b.Timer > 0f ? 1f + Mathf.Sin(Mathf.Clamp01(age / .24f) * Mathf.PI) * .1f : 1f);
+            }
+            if (toastGroup)
+            {
+                toastT = Mathf.Max(0f, toastT - dt);
+                toastGroup.alpha = Mathf.Clamp01(toastT / 0.3f);
+            }
+            if (flash)
+            {
+                flashA = Mathf.MoveTowards(flashA, 0f, dt * 2.5f);
+                flash.color = new Color(1f, 0.97f, 0.9f, flashA);
+            }
+            if (bangGroup)
+            {
+                bangT = Mathf.Max(0f, bangT - dt);
+                bangGroup.alpha = Mathf.Clamp01(bangT / 0.3f);
+                float age = 1.9f - bangT;
+                float pop = age < 0.18f ? Mathf.Lerp(0.2f, 1.25f, age / 0.18f) : Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((age - 0.18f) / 0.12f));
+                bangRoot.localScale = Vector3.one * (bangT > 0f ? pop : 1f);
+            }
+        }
+    }
+}

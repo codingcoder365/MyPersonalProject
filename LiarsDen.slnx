@@ -1,0 +1,10 @@
+﻿<Solution>
+  <Project Path="LiarsDen.Core.Tests.csproj" />
+  <Project Path="LiarsDen.Presentation.csproj" />
+  <Project Path="LiarsDen.Core.csproj" />
+  <Project Path="LiarsDen.Presentation.Tests.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="LiarsDen.Net.csproj" />
+  <Project Path="LiarsDen.Net.Tests.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+</Solution>

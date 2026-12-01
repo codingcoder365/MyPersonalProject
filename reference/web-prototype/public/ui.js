@@ -1,0 +1,221 @@
+/* Liar's Den table UI. Renders any view from the engine; used for solo, host screen, and phone/PC players. */
+(function(root){
+'use strict';
+const E = root.LD_ENGINE;
+let AC=null, muted=false;
+function ac(){ if(!AC){ try{ AC=new (root.AudioContext||root.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function tone(f,d,type,v,slide,delay){ const a=ac(); if(!a) return; const t=a.currentTime+(delay||0); const o=a.createOscillator(), g=a.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d); g.gain.setValueAtTime(v||.08,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02); }
+function noise(d,v,delay,lp){ const a=ac(); if(!a) return; const t=a.currentTime+(delay||0); const b=a.createBuffer(1,Math.floor(a.sampleRate*d),a.sampleRate), ch=b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,2); const s=a.createBufferSource(), f=a.createBiquadFilter(), g=a.createGain(); f.type='lowpass'; f.frequency.value=lp||4000; s.buffer=b; g.gain.value=v||.2; s.connect(f).connect(g).connect(a.destination); s.start(t); }
+function sfx(n){
+  if(muted) return;
+  switch(n){
+    case 'card': noise(.07,.25,0,3000); break;
+    case 'deal': for(let i=0;i<5;i++) noise(.05,.18,i*.07,3000); break;
+    case 'bid': tone(523,.09,'triangle',.1); tone(784,.12,'triangle',.1,0,.08); break;
+    case 'call': tone(330,.3,'sawtooth',.09,-180); tone(247,.3,'square',.05,-120,.05); break;
+    case 'spin': for(let i=0;i<9;i++) noise(.025,.35,i*.09,6000); break;
+    case 'click': noise(.03,.6,0,8000); tone(1900,.03,'square',.05); break;
+    case 'bang': noise(.9,1,0,1600); tone(110,.5,'sine',.5,-70); tone(523,.1,'square',.06,0,.25); tone(659,.1,'square',.06,0,.35); break;
+    case 'lie': tone(392,.12,'square',.07); tone(311,.25,'square',.07,0,.12); break;
+    case 'truth': tone(523,.1,'triangle',.1); tone(659,.1,'triangle',.1,0,.1); tone(784,.2,'triangle',.1,0,.2); break;
+    case 'end': [523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.11,0,i*.12)); break;
+  }
+}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GUN=`<svg class="gun" viewBox="0 0 380 130" aria-hidden="true">
+  <g class="flag"><line x1="232" y1="46" x2="276" y2="46" stroke="#cfd6dd" stroke-width="4"/>
+  <path d="M272 16 h96 l-10 30 l10 30 h-96 z" fill="#fff3dc" stroke="#e0342b" stroke-width="4"/>
+  <text x="318" y="56" text-anchor="middle" font-family="Lilita One, Arial Black, sans-serif" font-size="28" fill="#e0342b">BANG!</text></g>
+  <rect x="122" y="36" width="112" height="20" rx="5" fill="#9aa6b2" stroke="#2b2f36" stroke-width="4"/>
+  <rect x="222" y="27" width="7" height="11" rx="2" fill="#2b2f36"/>
+  <path d="M68 70 L40 116 Q36 124 46 124 L76 124 Q82 124 84 117 L98 72 Z" fill="#8a4a24" stroke="#2b1a10" stroke-width="4"/>
+  <circle cx="60" cy="108" r="3" fill="#f2b632"/>
+  <path d="M98 72 q2 24 28 20" fill="none" stroke="#2b2f36" stroke-width="4"/>
+  <line x1="108" y1="72" x2="104" y2="86" stroke="#2b2f36" stroke-width="4" stroke-linecap="round"/>
+  <rect x="62" y="28" width="66" height="46" rx="9" fill="#6f7c8a" stroke="#2b2f36" stroke-width="4"/>
+  <rect x="80" y="30" width="50" height="40" rx="11" fill="#b6c0ca" stroke="#2b2f36" stroke-width="4"/>
+  <line x1="94" y1="34" x2="94" y2="66" stroke="#7b8794" stroke-width="3"/><line x1="106" y1="34" x2="106" y2="66" stroke="#7b8794" stroke-width="3"/><line x1="118" y1="34" x2="118" y2="66" stroke="#7b8794" stroke-width="3"/>
+  <path d="M64 30 L48 14 L56 8 L74 28 Z" fill="#4a525c" stroke="#2b2f36" stroke-width="3"/></svg>`;
+function dCard(c,extra,attrs,tag){ tag=tag||'div'; extra=extra||''; attrs=attrs||'';
+  if(c==='?') return `<${tag} class="card back ${extra}" ${attrs}></${tag}>`;
+  return `<${tag} class="card ${c==='J'?'joker':''} ${extra}" ${attrs}><span class="r">${c==='J'?'★':c}</span><span class="s">${E.ICON[c]}</span>${c==='J'?'<span class="w">WILD</span>':''}</${tag}>`; }
+function pCard(c,extra,attrs,tag){ tag=tag||'div'; return `<${tag} class="card ${c.s===1||c.s===2?'redsuit':''} ${extra||''}" ${attrs||''}><span class="r">${E.rl(c.r)}</span><span class="s">${E.SUITS[c.s]}</span></${tag}>`; }
+
+function create(host, opts){
+  const role=opts.role;
+  host.innerHTML=`<div class="g ${role==='host'?'g-host':''}">
+    <div class="top"><div class="house"><span aria-hidden="true">😈</span><span class="htxt"></span></div>
+      ${opts.banner?`<div class="banner">${esc(opts.banner)}</div>`:''}
+      <button class="icon-btn" data-act="mute" aria-label="Toggle sound">${muted?'🔇':'🔊'}</button>
+      <button class="icon-btn" data-act="leave">Leave</button></div>
+    <div class="seats"></div><div class="table"></div><div class="msg" aria-live="polite"></div>
+    ${role==='player'?'<div class="controls"></div>':''}
+  </div><div class="ov" role="dialog"><div class="ovbox"></div></div><div class="toast" role="status"></div>`;
+  const q=s=>host.querySelector(s);
+  let V=null, built=false, seenB={}, lastFx=null, ovKey='', ovScene=-1, sel=new Set(), picking=false, pending=false, pendT=null, prevBoard=0, lastV=-1, bubT={};
+
+  function buildSeats(){
+    q('.seats').innerHTML=V.players.map(p=>`<div class="seat" data-pid="${p.pid}"><div class="ava" aria-hidden="true"></div><div class="nm"></div><div class="meta"></div><div class="cyl"></div><div class="odds"></div><div class="bubble"></div></div>`).join('');
+  }
+  function updateSeats(){
+    const v=V;
+    v.players.forEach(p=>{
+      const el=q(`.seat[data-pid="${p.pid}"]`); if(!el) return;
+      el.classList.toggle('active', v.turn===p.pid && p.alive && !v.over && v.phase==='turn');
+      el.classList.toggle('dead', !p.alive);
+      el.classList.toggle('me', p.pid===v.me);
+      el.querySelector('.ava').textContent = p.alive ? p.emoji : '👻';
+      el.querySelector('.nm').textContent = p.name + (p.pid===v.me && p.name!=='You' ? ' (you)' : '');
+      let meta, cyl, odds;
+      if(!p.alive){ meta='haunting the bar'; cyl=''; odds='R.I.P.'; }
+      else if(v.mode==='poker' && v.poker){
+        meta = p.coward ? 'coward-folded' : p.folded ? 'folded' : p.allin ? 'ALL IN' : 'in the hand';
+        cyl = Array.from({length:8},(_,k)=>`<i class="${k<p.bet?'':'spent'}"></i>`).join('');
+        odds = p.coward ? 'safe this hand' : `${p.bet} of 8 loaded`;
+      } else {
+        meta = `${p.cards} card${p.cards===1?'':'s'}`;
+        cyl = Array.from({length:6},(_,k)=>`<i class="${k<p.shots?'spent':''}"></i>`).join('');
+        odds = `1 in ${6-p.shots} to die`;
+      }
+      el.querySelector('.meta').textContent=meta; el.querySelector('.cyl').innerHTML=cyl; el.querySelector('.odds').textContent=odds;
+    });
+  }
+  function renderTable(){
+    const v=V, t=q('.table');
+    if(v.mode==='deck'){
+      const d=v.deck; if(!d){ t.innerHTML='<div class="lbl">Shuffling…</div>'; return; }
+      const pile=Array.from({length:Math.min(d.pile,7)},(_,i)=>dCard('?','','style="transform:translate('+(i*2)+'px,'+(-i*2)+'px) rotate('+((i*37%15)-7)+'deg)"')).join('');
+      const last=d.last, nm=last ? v.players[last.pid].name : '';
+      t.innerHTML=`<div class="row"><div><div class="lbl">Table card</div>${dCard(d.table,'big')}</div>
+        <div><div class="lbl">The pile (${d.pile})</div><div class="stack">${pile}</div></div></div>
+        <div class="claim">${last ? `${esc(nm)} claims <b>${last.n} ${last.n===1?E.D1[d.table]:E.DK[d.table]}</b>` : 'Waiting for the first lie…'}</div>`;
+    } else {
+      const P=v.poker; if(!P){ t.innerHTML='<div class="lbl">Shuffling…</div>'; return; }
+      const len=P.board.length, from = len>prevBoard ? prevBoard : 99; prevBoard=len;
+      const board=[0,1,2,3,4].map(i=> i<len ? pCard(P.board[i], i>=from?'flip':'', i>=from?`style="animation-delay:${(i-from)*.15}s"`:'') : dCard('?')).join('');
+      t.innerHTML=`<div class="lbl">${E.STAGES[P.stage]}</div><div class="board">${board}</div>
+        <div class="claim">${P.allin>=0 ? `<b>${esc(v.players[P.allin].name)} went all in.</b> Match with 8 bullets or fold.` : `Bullets on the table: <b>${P.pot}</b>`}</div>`;
+    }
+  }
+  function renderControls(){
+    const v=V, c=q('.controls'); if(!c) return;
+    const me=v.players[v.me]; if(!me){ c.innerHTML=''; return; }
+    const my=v.myTurn && !pending, dis=my?'':'disabled';
+    if(!v.myTurn){ sel.clear(); picking=false; }
+    if(!me.alive){ c.innerHTML='<div class="turnflag">You’re a ghost now. Enjoy the show.</div>'; return; }
+    const waitTxt = v.phase==='turn' ? `Waiting on ${esc(v.players[v.turn].name)}…` : '…';
+    if(v.mode==='deck'){
+      const d=v.deck; if(!d){ c.innerHTML=''; return; }
+      const forced=v.myTurn && !v.hand.length, canCall=my && d.last && d.last.pid!==v.me, n=sel.size;
+      const flag = v.myTurn ? (forced ? 'You’re out of cards. You have to call it.' : 'Your turn. Pick 1–3 cards, or call liar.') : waitTxt;
+      c.innerHTML=`<div class="turnflag ${v.myTurn?'you':''}">${flag}</div>
+        <div class="hand">${v.hand.map((x,i)=>dCard(x, sel.has(i)?'sel':'', `data-act="sel" data-i="${i}" aria-pressed="${sel.has(i)}" ${dis}`,'button')).join('') || '<span class="lbl">No cards left</span>'}</div>
+        <div class="btns"><button class="btn brass" data-act="play" ${my&&n>0&&!forced?'':'disabled'}>Play ${n||''} as ${n===1?E.D1[d.table]:E.DK[d.table]}</button>
+        <button class="btn red" data-act="liar" ${canCall?'':'disabled'}>Liar!</button></div>`;
+    } else {
+      const P=v.poker; if(!P){ c.innerHTML=''; return; }
+      const meP=me, n=meP.bet;
+      let flag;
+      if(meP.folded) flag = meP.coward ? 'You coward-folded. Safe this hand.' : `You folded. You’ll pull with ${n} bullet${n===1?'':'s'}.`;
+      else if(v.myTurn) flag = P.allin>=0 ? 'Someone’s all in. Match or fold.' : picking ? 'Tap the card you want to swap.' : 'Your turn. Call or fold.';
+      else flag=waitTxt;
+      const canSwitch = my && P.allin<0 && P.stage<=1 && !v.switched;
+      const cards=v.hand.map((x,i)=> picking&&my ? pCard(x,'pickable',`data-act="swap" data-i="${i}"`,'button') : pCard(x)).join('');
+      const btns = P.allin>=0 && P.allin!==v.me
+        ? `<button class="btn red" data-act="match" ${dis}>Match: 8 bullets</button><button class="btn ghost" data-act="fold" ${dis}>Fold, pull with ${n}</button>`
+        : `<button class="btn brass" data-act="call" ${dis}>Call: ${n} → ${Math.min(8,n+1)}</button><button class="btn ghost" data-act="fold" ${dis}>Fold, pull with ${n}</button><button class="btn red" data-act="allin" ${dis}>All in</button>`;
+      c.innerHTML=`<div class="turnflag ${v.myTurn?'you':''}">${flag}</div>
+        <div class="hand">${cards}</div>
+        <div class="hint">${v.hand.length ? `Your best hand: ${E.handName(E.bestHand([...v.hand,...P.board]))}` : ''}</div>
+        <div class="btns">${btns}</div>
+        <div class="cats"><button class="chip" data-act="coward" ${my&&!v.cowardUsed?'':'disabled'}>Coward’s fold ${v.cowardUsed?'(used)':'(once per game)'}</button>
+        <button class="chip ${picking?'on':''}" data-act="pick" ${canSwitch?'':'disabled'}>Switch a card ${v.switched?'(used)':'(once per hand)'}</button></div>`;
+    }
+  }
+  function overHTML(v){
+    const r=v.result, iWon = v.me>=0 && r.winner===v.me;
+    const title = iWon ? 'You win' : r.winner<0 ? 'The House wins' : `${esc(r.name)} wins`;
+    const sub = iWon ? 'The Devil tips his hat. <b>For now.</b>' : (v.me>=0 && !v.players[v.me].alive) ? 'The House collects your soul. <b>It was a pretty small soul.</b>' : 'Another night at the Devil’s table.';
+    return `<div class="ovtitle disp ${iWon?'brass':'red'}">${title}</div><div class="bigemoji">${iWon?'🏆':esc(r.emoji)}</div><p>${sub}</p>
+      <div class="btns" style="margin-top:14px">${opts.onAgain?'<button class="btn brass" data-act="again">Play again</button>':'<p>Waiting for the host to start another game…</p>'}
+      <button class="btn ghost" data-act="leave">Leave</button></div>`;
+  }
+  function renderOverlay(){
+    const v=V, s=v.scene, key = v.over ? 'over' : s ? s.id+':'+(s.stage||'') : '';
+    if(key===ovKey) return; ovKey=key;
+    const ov=q('.ov'), box=q('.ovbox');
+    if(!key){ ov.classList.remove('show'); ovScene=-1; return; }
+    let h='';
+    const P=pid=>v.players[pid];
+    if(v.over) h=overHTML(v);
+    else if(s.kind==='deckReveal'){
+      const a=P(s.accused), cl=P(s.caller);
+      h=`<div class="ovtitle disp ${s.lied?'red':'green'}">${s.lied?'Liar!':'Truth!'}</div>
+        <p><b>${esc(a.name)}</b> claimed ${s.cards.length} ${s.cards.length===1?E.D1[s.table]:E.DK[s.table]}:</p>
+        <div class="hand">${s.cards.map((c,i)=>dCard(c, 'flip '+(s.truth[i]?'good':'bad'), `style="animation-delay:${i*.18}s"`)).join('')}</div>
+        <p style="margin-top:12px">${s.lied ? `<b>${esc(a.name)}</b> takes the gun.` : `<b>${esc(cl.name)}</b> was wrong and takes the gun.`}</p>`;
+    } else if(s.kind==='showdown'){
+      h=`<div class="ovtitle disp brass">Showdown</div><div class="revealrow">${s.board.map(c=>pCard(c,'sm')).join('')}</div>
+        ${s.rows.map((r,k)=>`<div class="revealrow flip" style="animation-delay:${k*.25}s"><span class="e">${esc(P(r.pid).emoji)}</span>${r.hand.map(c=>pCard(c,'sm '+(r.win?'good':'bad'))).join('')}<span class="hn ${r.win?'win':''}">${esc(r.name)}</span></div>`).join('')}
+        <p><b>${s.winners.map(id=>esc(P(id).name)).join(' & ')}</b> ${s.winners.length>1?'split the hand':'takes the hand'}.</p>`;
+    } else if(s.kind==='pull'){
+      const p=P(s.pid), you=s.pid===v.me, res=s.stage==='result';
+      const who = you ? `You ${esc(s.why)}.` : `<b>${esc(p.name)}</b> ${esc(s.why)}.`;
+      const out = !res ? '' : s.dead ? `<span style="color:var(--red)">${esc(s.line)}</span>` : `<span style="color:var(--green)">${s.jam?'It JAMMED!':'*click*'}</span>`;
+      h=`<p>${who} Odds: <b>${esc(s.odds)}</b></p>
+        <div class="scene ${res&&s.dead?'banged':''}">${GUN.replace('class="gun"', `class="gun ${res?'':'shaking'}"`)}<div class="victim ${res?(s.dead?'ghosted':''):'shaking'}">${res&&s.dead?'👻':esc(p.emoji)}</div></div>
+        <div class="result disp ${res?'':'dots'}">${out}</div>`;
+      if(res && s.dead && you && root.navigator && navigator.vibrate) try{ navigator.vibrate([200,80,400]); }catch(e){}
+    }
+    box.innerHTML=h; ov.classList.add('show');
+    box.classList.toggle('flash', !!(s && s.kind==='pull' && s.stage==='result' && s.dead));
+    const sid = s ? s.id : 'over';
+    if(sid!==ovScene){ box.style.animation='none'; void box.offsetWidth; box.style.animation=''; ovScene=sid; }
+  }
+  function doFx(){ const f=V.fx; if(!f) return; if(lastFx===null){ lastFx=f.n; return; } if(f.n!==lastFx){ lastFx=f.n; sfx(f.name); } }
+  function doBubbles(){
+    const b=V.bubbles||{};
+    Object.keys(b).forEach(pid=>{
+      const x=b[pid]; if(seenB[pid]===undefined && lastV<0){ seenB[pid]=x.n; return; }
+      if(seenB[pid]===x.n) return; seenB[pid]=x.n;
+      const el=q(`.seat[data-pid="${pid}"] .bubble`); if(!el) return;
+      el.textContent=x.t; el.classList.add('show'); clearTimeout(bubT[pid]); bubT[pid]=setTimeout(()=>el.classList.remove('show'),2400);
+    });
+  }
+  function render(v){
+    if(!v) return;
+    const first=lastV<0;
+    if(v.v!==lastV){ pending=false; clearTimeout(pendT); }
+    V=v;
+    if(!built){ buildSeats(); built=true; }
+    q('.htxt').innerHTML=`<b>The House:</b> “${esc(v.house)}”`;
+    q('.msg').textContent=v.msg;
+    updateSeats(); renderTable(); if(role==='player') renderControls(); renderOverlay(); doFx();
+    if(first){ Object.keys(v.bubbles||{}).forEach(k=>seenB[k]=v.bubbles[k].n); }
+    doBubbles(); lastV=v.v;
+  }
+  function send(a){
+    if(pending) return; pending=true; renderControls();
+    clearTimeout(pendT); pendT=setTimeout(()=>{ pending=false; if(V) renderControls(); }, 3000);
+    opts.send(a);
+  }
+  function toast(m){ const t=q('.toast'); if(!t) return; t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600); }
+  function error(m){ pending=false; toast(m); if(V) renderControls(); }
+  host.onclick=e=>{
+    const b=e.target.closest('[data-act]'); if(!b || b.disabled) return;
+    const a=b.dataset.act, i=+b.dataset.i; ac();
+    switch(a){
+      case 'mute': muted=!muted; b.textContent=muted?'🔇':'🔊'; return;
+      case 'leave': return opts.onLeave && opts.onLeave();
+      case 'again': return opts.onAgain && opts.onAgain();
+      case 'sel': if(sel.has(i)) sel.delete(i); else if(sel.size<3) sel.add(i); sfx('card'); return renderControls();
+      case 'play': if(!sel.size) return; { const idx=[...sel]; sel.clear(); return send({type:'play', idx}); }
+      case 'pick': picking=!picking; return renderControls();
+      case 'swap': picking=false; return send({type:'switch', idx:i});
+      default: return send({type:a});
+    }
+  };
+  return {role, render, toast, error};
+}
+root.LD_UI={create, sfx, unlock:ac};
+})(window);

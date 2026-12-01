@@ -1,0 +1,189 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'../Assets/StreamingAssets/phone/ui.js'),'utf8');
+const phoneRoot=path.join(__dirname,'../Assets/StreamingAssets/phone');
+const packs=['classic','house','moonshine','gilded'];
+
+function classes(){
+  const values=new Set();
+  return {add:value=>values.add(value),remove:value=>values.delete(value),contains:value=>values.has(value),
+    toggle:(value,on)=>on?values.add(value):values.delete(value)};
+}
+
+function cardImage(src,code){
+  const img={hidden:false,dataset:{cardCode:code},classList:classes(),parentElement:{classList:classes()},
+    getAttribute:name=>name==='src'?src:null,setAttribute:(name,value)=>{if(name==='src') src=value;}};
+  img.classList.add('classic-face');return img;
+}
+
+function imagePaths(html){return [...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map(match=>match[1]);}
+function packPath(pack,code){return 'art/cards/'+(pack==='classic'?'':pack+'/')+code+'.png';}
+
+function setup(mode='deck',storedPack){
+  const nodes=new Map(),counts=[],actions=[],storage=new Map(),listeners=new Map();
+  if(storedPack) storage.set('liarsden-card-pack',storedPack);
+  function node(key){if(!nodes.has(key)) nodes.set(key,{innerHTML:'',textContent:'',style:{},offsetWidth:1,classList:classes(),querySelector:s=>node(key+' '+s)});return nodes.get(key);}
+  const host=node('host');host.querySelector=node;
+  host.addEventListener=(type,handler)=>listeners.set(type,handler);
+  host.removeEventListener=(type,handler)=>{if(listeners.get(type)===handler) listeners.delete(type);};
+  const E={ICON:{K:'♚',Q:'♛',A:'♠',J:'★'},D1:{K:'King'},DK:{K:'Kings'},STAGES:['Pre-flop'],SUITS:['♣','♦','♥','♠'],rl:r=>({11:'J',12:'Q',13:'K',14:'A'}[r]||String(r)),bestHand:()=>0,handName:()=> 'High card'};
+  const context={window:{LD_ENGINE:E,localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)}},setTimeout:()=>1,clearTimeout(){}};
+  vm.runInNewContext(source,context,{filename:'ui.js'});
+  const ui=context.window.LD_UI.create(host,{role:'player',onSelection:n=>counts.push(n),send:a=>actions.push(JSON.parse(JSON.stringify(a)))});
+  let view={v:1,mode,me:0,turn:0,phase:'turn',over:false,myTurn:true,house:'',msg:'',bubbles:{},fx:null,scene:null,switched:false,
+    players:[0,1,2,3].map(pid=>({pid,name:'Player'+pid,emoji:'x',alive:true,cards:4,shots:0,bet:1,folded:false})),
+    hand:mode==='deck'?['K','Q','A','J']:[{r:13,s:0},{r:12,s:1}],deck:{table:'K',pile:0,last:null},poker:{stage:0,board:[],pot:0,allin:-1}};
+  ui.render(view);
+  const click=(act,i)=>{const button=node('[data-act="'+act+'"]');button.disabled=false;button.dataset={act,i:String(i)};host.onclick({target:{closest:()=>button}});};
+  const render=change=>{view={...view,...change};ui.render(view);};
+  return {ui,counts,actions,click,render,node,host,storage,listeners};
+}
+
+test('deck selection emits counts only, caps at three and preserves intent over keepalives',()=>{
+  const p=setup();p.click('sel',0);p.click('sel',1);p.click('sel',2);p.click('sel',3);p.render({});
+  assert.deepEqual(p.counts,[1,2,3]);
+  p.click('sel',0);assert.deepEqual(p.counts,[1,2,3,2]);
+  assert.ok(p.counts.every(Number.isInteger));assert.equal(p.actions.length,0);
+  p.click('play');assert.equal(p.counts.at(-1),0);assert.deepEqual(p.actions,[{type:'play',idx:[1,2]}]);
+});
+
+test('hand replacement and turn/phase changes clear UI cosmetic intent',()=>{
+  const p=setup();p.click('sel',0);p.render({hand:['Q','Q','A','J']});assert.equal(p.counts.at(-1),0);
+  p.click('sel',1);p.render({phase:'busy',myTurn:false});assert.equal(p.counts.at(-1),0);
+  p.render({phase:'turn',myTurn:true,v:2});p.click('sel',0);p.render({turn:1,myTurn:false});assert.equal(p.counts.at(-1),0);
+});
+
+test('poker switch picker raises one back then clears on cancel or switch',()=>{
+  const p=setup('poker');p.click('pick');p.click('pick');p.click('pick');p.click('swap',1);
+  assert.deepEqual(p.counts,[1,0,1,0]);assert.deepEqual(p.actions,[{type:'switch',idx:1}]);
+});
+
+test('disposing selection clears the host pose and leaves no click handler',()=>{
+  const p=setup();p.click('sel',2);p.ui.dispose();assert.deepEqual(p.counts,[1,0]);assert.equal(p.host.onclick,null);
+});
+
+test('optional House cards retain readable ranks and use the agreed local cast assets',()=>{
+  const p=setup('deck','house');const html=p.node('.controls').innerHTML;
+  for(const id of ['LuckyLou','MadameVex','Rook','Devil']) assert.ok(html.includes('art/'+id+'.png'));
+  assert.ok(html.includes('class="r">K'));assert.ok(html.includes('class="w">WILD'));
+});
+
+test('Classic is the default and uses conventional card assets with readable fallback faces',()=>{
+  const p=setup();const html=p.node('.controls').innerHTML;
+  for(const face of ['KS','QS','AS','Joker']) assert.ok(html.includes('art/cards/'+face+'.png'));
+  assert.ok(!html.includes('portrait-window'));assert.ok(html.includes('class="s">♠'));
+  assert.ok(p.host.innerHTML.includes('Cards: Classic'));
+  const q=setup('poker');assert.ok(q.node('.controls').innerHTML.includes('art/cards/KC.png'));
+  assert.ok(q.node('.controls').innerHTML.includes('art/cards/QD.png'));
+});
+
+test('all four packs cycle in order, preserving selected cards and sending exactly one play',()=>{
+  const p=setup();p.click('sel',0);p.click('sel',2);
+  for(const pack of ['house','moonshine','gilded','classic']){
+    p.click('pack');p.render({});
+    assert.equal(p.storage.get('liarsden-card-pack'),pack);
+    assert.equal(p.node('[data-act="pack"]').textContent,'Cards: '+pack[0].toUpperCase()+pack.slice(1));
+    const html=p.node('.controls').innerHTML;
+    assert.ok(html.includes(pack==='house'?'art/LuckyLou.png':packPath(pack,'KS')));
+    assert.equal((html.match(/aria-pressed="true"/g)||[]).length,2);
+    assert.deepEqual(p.counts,[1,2]);assert.equal(p.actions.length,0);
+  }
+  p.click('play');p.click('pack');p.click('play');
+  assert.deepEqual(p.counts,[1,2,0]);assert.deepEqual(p.actions,[{type:'play',idx:[0,2]}]);
+});
+
+test('poker picker survives every pack and resets correctly on cancel, switch and new hand',()=>{
+  const p=setup('poker');p.click('pick');
+  for(let i=0;i<4;i++){
+    p.click('pack');p.render({});
+    assert.equal((p.node('.controls').innerHTML.match(/data-act="swap"/g)||[]).length,2);
+    assert.deepEqual(p.counts,[1]);assert.equal(p.actions.length,0);
+  }
+  p.click('pick');assert.deepEqual(p.counts,[1,0]);
+  p.click('pick');p.click('swap',1);p.click('pack');
+  assert.deepEqual(p.counts,[1,0,1,0]);assert.deepEqual(p.actions,[{type:'switch',idx:1}]);
+  assert.ok(!p.node('.controls').innerHTML.includes('data-act="swap"'));
+  p.render({v:2,hand:[{r:2,s:2},{r:3,s:3}]});p.click('pick');
+  p.render({v:3,hand:[{r:14,s:2},{r:10,s:3}]});
+  assert.deepEqual(p.counts,[1,0,1,0,1,0]);
+  assert.ok(p.node('.controls').innerHTML.includes('art/Rook.png'));
+  assert.ok(!p.node('.controls').innerHTML.includes('data-act="swap"'));
+});
+
+test('valid pack preferences survive recreation; unknown preferences fall back to Classic',()=>{
+  for(const pack of packs){
+    const p=setup('deck',pack);
+    assert.ok(p.host.innerHTML.includes('Cards: '+pack[0].toUpperCase()+pack.slice(1)));
+    assert.ok(p.node('.controls').innerHTML.includes(pack==='house'?'art/LuckyLou.png':packPath(pack,'KS')));
+    p.click('pack');const saved=p.storage.get('liarsden-card-pack');p.ui.dispose();
+    const next=setup('deck',saved);
+    assert.ok(next.host.innerHTML.includes('Cards: '+saved[0].toUpperCase()+saved.slice(1)));
+  }
+  for(const invalid of ['unknown','Gilded','../../other','3','null']){
+    const p=setup('deck',invalid);
+    assert.ok(p.host.innerHTML.includes('Cards: Classic'));
+    assert.ok(p.node('.controls').innerHTML.includes('art/cards/KS.png'));
+  }
+});
+
+test('all traditional packs map 52 ranks and suits, Joker and Back to real distinct artwork',()=>{
+  const hand=[];for(let suit=0;suit<4;suit++) for(let rank=2;rank<=14;rank++) hand.push({r:rank,s:suit});
+  for(const pack of ['classic','moonshine','gilded']){
+    const p=setup('poker',pack);p.render({hand});
+    const faces=imagePaths(p.node('.controls').innerHTML);
+    const codes=hand.map(c=>({11:'J',12:'Q',13:'K',14:'A'}[c.r]||String(c.r))+'CDHS'[c.s]);
+    assert.deepEqual(faces,codes.map(code=>packPath(pack,code)));
+    for(const code of [...codes,'Joker','Back']){
+      const png=fs.readFileSync(path.join(phoneRoot,packPath(pack,code)));
+      assert.equal(png.subarray(1,4).toString(),'PNG');
+      assert.equal(png.readUInt32BE(16),512);assert.equal(png.readUInt32BE(20),712);
+      if(pack!=='classic') assert.notDeepEqual(png,fs.readFileSync(path.join(phoneRoot,packPath('classic',code))));
+    }
+    const deck=setup('deck',pack);assert.ok(imagePaths(deck.node('.controls').innerHTML).includes(packPath(pack,'Joker')));
+  }
+});
+
+test('unrevealed table cards remain backs through all packs and hand resets',()=>{
+  const p=setup('poker');
+  for(const pack of packs){
+    if(pack!=='classic') p.click('pack');
+    const paths=imagePaths(p.node('.table').innerHTML);
+    assert.deepEqual(paths,pack==='house'?[]:Array(5).fill(packPath(pack,'Back')));
+    assert.ok(!p.node('.table').innerHTML.includes('KC.png'));
+  }
+  p.render({v:2,hand:[],myTurn:false,phase:'busy'});p.click('pack');
+  assert.equal(imagePaths(p.node('.controls').innerHTML).length,0);
+  assert.deepEqual(imagePaths(p.node('.table').innerHTML),Array(5).fill(packPath('classic','Back')));
+  assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[]);
+});
+
+test('public reveal artwork updates with the pack without restoring a previous reveal',()=>{
+  const p=setup();
+  p.render({v:2,myTurn:false,phase:'busy',scene:{id:7,kind:'deckReveal',accused:1,caller:0,lied:true,cards:['Q','J'],truth:[false,true],table:'K'}});
+  for(const pack of packs){
+    if(pack!=='classic') p.click('pack');
+    assert.deepEqual(imagePaths(p.node('.ovbox').innerHTML),pack==='house'?['art/MadameVex.png','art/Devil.png']:[packPath(pack,'QS'),packPath(pack,'Joker')]);
+  }
+  p.render({v:3,scene:null});p.click('pack');
+  assert.equal(p.node('.ov').classList.contains('show'),false);
+  assert.deepEqual(p.actions,[]);
+});
+
+test('loaded art owns its silhouette; failed themes use the same Classic face then readable fallback',()=>{
+  const p=setup('deck','moonshine');
+  const image=cardImage('art/cards/moonshine/QS.png','QS');
+  p.listeners.get('load')({target:image});assert.equal(image.parentElement.classList.contains('art-loaded'),true);
+  p.listeners.get('error')({target:image});
+  assert.equal(image.getAttribute('src'),'art/cards/QS.png');assert.equal(image.hidden,false);
+  assert.equal(image.parentElement.classList.contains('art-loaded'),false);
+  p.listeners.get('error')({target:image});assert.equal(image.hidden,true);
+  assert.ok(p.node('.controls').innerHTML.includes('class="r">Q'));
+  const back=cardImage('art/cards/gilded/Back.png','Back');p.listeners.get('error')({target:back});
+  assert.equal(back.getAttribute('src'),'art/cards/Back.png');
+  p.listeners.get('error')({target:back});assert.equal(back.hidden,true);
+  assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[]);
+  p.ui.dispose();assert.equal(p.listeners.size,0);
+});

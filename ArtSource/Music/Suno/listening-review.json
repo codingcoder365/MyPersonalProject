@@ -1,0 +1,12 @@
+{
+  "method": "Suno music-listening model, not a human listening session",
+  "reviewed_utc": "2026-12-01",
+  "loop_upload_ids": ["69881cd7-13c6-4a8b-9dae-599b0fbefd9c", "c3f44d02-3f1e-4980-98d1-255cb1e92201", "797a3dde-c67b-4c26-8987-264c877d9477"],
+  "vocals": "All three edited loops assessed as instruments only, no audible singing/humming/speech.",
+  "mood": "AfterHours: warm shady cozy acoustic jazz. CheapSuits: unobtrusive piano/bass/brush jazz. HeldBreath: sparse and quieter, but still warm/playful rather than intrinsically frightening.",
+  "wrap_test_audio_id": "71411650-6c78-4665-83a4-fd58775b4b87",
+  "wrap_test_listen_id": "113114fb-95af-4ace-87c4-d5920b2aa2fc",
+  "wrap_test_design": "For each track, final8s followed directly by first8s, with1s separators between tracks. Actual wraps at8,25,42s.",
+  "wrap_test_result": "All three actual joins assessed as musically continuous; severity0/3; no evident beat stumble, chord clash, abrupt arrangement shift, gap or click. Reviewer expressed some uncertainty.",
+  "limitations": "Earlier model assessments comparing full-loop endings without repeated playback predicted seams; the actual wrap test did not find them. Source beat-map meter labels are inconsistent, so do not claim exact bar alignment from them. Human taste/listening review remains useful. Numeric source loudness and peak measurements take precedence over model guesses."
+}

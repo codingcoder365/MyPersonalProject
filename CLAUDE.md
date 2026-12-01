@@ -1,0 +1,99 @@
+# CLAUDE.md — The Racket
+
+You're picking up a project that already has a working, tested web prototype. Read this file first, then `docs/GAME_DESIGN.md` (rules), `docs/ART_DIRECTION.md` (look), and `docs/DECISIONS.md` (why things are the way they are).
+
+## What this game is
+
+**The Racket** (formerly Liar's Den) is a bluffing party game set in **The Racket**, a dilapidated barn converted into a sleazy cartoon casino run by the Devil. Four degenerates are trying to look classy in a building that is falling apart. Four seats at a table; empty seats are filled by bots. Lose a bluff and you take a turn with the Devil's revolver. Last one alive wins. The existing `LiarsDen` project folder, namespaces and protocol identifiers remain internal names.
+
+- **Two modes:** *Liar's Deck* (play cards face down and lie about them) and *Liar's Poker* (Texas Hold'em where you bet bullets instead of chips).
+- **Three ways to play:** solo against bots; **couch/stream** (PC or TV shows the table, everyone plays from their phone's browser with a 4-letter room code, Jackbox style); and **online PC** (everyone on their own PC, via Steam).
+- **Tone:** dark cartoon humor. Death is a gag (a "BANG!" flag pops out, you become a ghost), never gore. It must stay stream-safe.
+- **Inspiration and legal line:** inspired by Liar's Bar (Curve Animation). The card-game mechanics are generic, but never use Liar's Bar's name, characters, art, or bar setting.
+
+## Current status
+
+- `reference/web-prototype/` is a complete, working version in plain JavaScript: both modes, bots, the revolver, solo, host-and-join with phones, a Node relay server. It was tested with 600 simulated games plus browser tests of a TV host with a phone and a host with a remote PC. Run it with `npm install && npm start` inside that folder.
+- `reference/web-prototype/public/engine.js` is the **source of truth for the rules**. When this file and the docs disagree, the engine wins (and the docs should be fixed).
+- `reference/web-prototype/tests/simulate.js` is the test harness to port.
+- `reference/liars-den-single-file.html` is the same game as one HTML file (the claude.ai prototype).
+- **Unity build order step 1 is done:** `Assets/LiarsDen/Core/` is the C# port of `engine.js` (`GameEngine.Create/Act/Tick/View/Botify`, seeded `System.Random`), and `Assets/LiarsDen/Core.Tests/` holds 46 EditMode tests (the `simulate.js` port plus rule, hand-ranking and view-privacy tests). 
+- **Step 2 is done (placeholder art):** `Assets/LiarsDen/Scenes/Solo.unity` (first scene in Build Settings) plays solo Deck and Poker against the bots. The room, table, lamp and revolver prop are scene objects; `Assets/LiarsDen/Presentation/` draws everything else in code (procedural 2D characters and card backs, uGUI HUD, reveal/showdown/revolver overlays, camera push-in and shake, synthesized SFX). `TableController` (formerly `SoloGameController`, original scene GUID retained) has testing aids: `AutoPlay` (a simple policy plays the local host seat) and `CaptureMoments` (screenshots to `<project>/Captures/` after each reveal, showdown, pull stage and game over). Player setting "Run In Background" is on so the game keeps running when OBS or another window has focus.
+- **Step 3 is implemented and locally tested (2026-11-30):** `Assets/LiarsDen/Net/` contains pure-C# JSON/protocol/session code and an embedded HTTP/WebSocket phone server. **Host a game** opens `LobbyScreen`: room code, actual LAN URL, four seats, mode choice, host-name input and the host-playing toggle. TV mode renders the public view without hand controls; host-playing uses seat 0. Each phone receives only its own hand. Empty seats become bots; extra and late guests watch. A disconnected player has a ten-second grace period, then a bot takes over. Rematch returns connected guests to the same lobby. Leave/scene destruction closes the server.
+- **Validation:** latest presentation pass (2026-12-01): 23 Presentation PlayMode tests passed after Suno integration; the unchanged phone UI previously passed 23 Node tests. The unchanged network layer previously passed all 65 Net EditMode tests. The unchanged Core's 46 tests passed at the base milestone. Presentation tests cover four real WebSocket phones, remote play and selection → Unity held cards, privacy, solo/Poker, rematch, shutdown, card flip cancellation, pooled throws, raised-card motion, the complete cast browser, Classic/House switching, imported prop scale, storm settling, mute and stable outer-seat facing through idle/shake/focus/orbit. Earlier live browser checks passed Deck play/rejoin and Poker at 390×844 including the LAN IP. Physical phones across Wi-Fi and exported player builds remain untested. Unity Mono's listener shutdown probe filters `TcpState.Listen` and verifies the live listener first.
+- **Matching cast implemented at the user's request:** all 14 characters now have original editable Blender models and eight camera directions × five expressions (neutral, blink, worried, smug, shocked): 560 transparent sprites. The menu's **Meet the cast / choose avatar** opens the direction/expression viewer; all ten player avatars can be chosen for solo. `CharacterView` and `CastReactions` combine distinct idle rhythms with public-event play, accusation, recoil, relief, win and ghost reactions. Reactions consume `GameView` only and never read hidden hands. Cards have staggered deals, hover/selection motion, midpoint reveals and physical throws that remain face down. Sources: `ArtSource/`, builders in `tools/art/`, runtime sprites in `Resources/Characters/`.
+- **Current environment direction:** the user replaced the earlier polished lounge with a dilapidated barn used as a makeshift casino. `CasinoAtmosphere` builds weathered timber, rafters, patched cloth, mismatched seating, moonlit gaps, a moving warm pendant light, a localized distant storm and a clickable service bell. Original Blender prop modules in `Resources/Environment/CasinoProps.fbx` add salvaged furniture and barn clutter. Hold right mouse to orbit; Home recenters. Character/environment art is original AI-assisted work. Licensed cards and fonts are documented in `CONTENT_SOURCES.md`. Steam online networking remains a separate milestone.
+- **Latest UI/card identity:** display title and Unity productName are **The Racket**. Alfa Slab One is the title/sign font, Barlow Semi Condensed the UI font; both are bundled offline with OFL licenses. Opaque seat boxes are gone, private controls are smaller, and held card fans lift on local/phone selection. **Classic** is the default card pack, using a CC0 conventional 52-card deck plus historical Joker and patterned backs. **House** preserves the cast-art pack; **Moonshine** and **Gilded** add navy/silver and ink/gold traditional themes. All traditional textures retain their 512x712 proportions, with one matching card silhouette. Both Unity and phones cycle and remember all four cosmetic packs. `CardArtwork` controls the Unity choice; the phone stores its own local choice. The count-only `choice` message never contains card indices/faces and never changes rules state.
+
+- **Stakes polish and audio (2026-12-01):** `PublicStakes` derives tension from public odds, bets and scenes only. Cast motion quiets during danger, witnesses react in staggered beats, reveals flip before verdicts, and room fill yields to the warm table light during a spin. `AdaptiveMusic` crossfades three officially downloaded Suno Pro loop edits on two AudioSources: Cheap Suits/menu, After Hours/gameplay, and a sparse voice-free Everyone Is Watching excerpt/high stakes. Public-risk hysteresis and dwell avoid track thrashing; one envelope ducks both decks during a spin. Original synchronized 48-second stems remain a missing-asset fallback; original result cues remain active. Master sound covers music/effects/weather; clicking the jukebox toggles music alone. Decorative lucky dice can be tossed without changing game rules. Offline fallback source is `tools/audio/build_racket_music.py`; licensed edits are reproducible with `tools/audio/prepare_suno_loops.py` and traced in `ArtSource/Music/Suno/`. Three official paid downloads used,17 remain. Numerical loop/loudness checks and model listening of actual wraps pass; human taste review remains. PlayMode tests cover public-only mood, two-track transitions/hysteresis, ducking during crossfades, result deduplication/cancellation, music mute/cleanup, lighting recovery and cosmetic interactions.
+
+## Target stack
+
+- **Unity 6**, URP.
+- **Look:** a barn casino built in 3D with **2D characters, cards, and UI**. Characters currently use eight-direction Blender renders, five expressions and Unity-composed motion. Skeletal acting is an optional later improvement. See `docs/ART_DIRECTION.md`.
+- **Steam:** Facepunch.Steamworks (or Steamworks.NET) for lobbies, invites, and Steam's relay networking. Online PC play should need no game servers of our own.
+- **Phones stay web.** Phones never install anything. The Unity host serves the phone controller page over HTTP and talks to it over WebSocket on the local network.
+- **Version control:** Git with Git LFS from the first commit (art, audio, and binary Unity files).
+
+## Architecture
+
+```
+Assets/
+  LiarsDen/
+    Core/            Pure C#. NO UnityEngine references. Port of engine.js.
+                     Own asmdef (noEngineReferences: true). Game state, rules, bots, hand evaluation, views.
+    Core.Tests/      NUnit EditMode tests. Port of tests/simulate.js plus rule tests.
+    Net.Tests/       Protocol/privacy/room tests and real-socket HTTP/WebSocket regressions.
+    Presentation.Tests/ PlayMode tests using Solo.unity and actual phone sockets.
+    Presentation/    MonoBehaviours that render a View: seats, table, cards, revolver scene, UI.
+    Net/
+      PhoneServer/   Embedded HTTP + WebSocket server on the host PC for phone controllers (LAN).
+      Steam/         Steam lobbies + P2P for online PC play.
+    Bots/            (optional) if bot logic grows, split it out of Core; keep it engine-agnostic.
+  StreamingAssets/
+    phone/           The phone controller web page (adapted from the web prototype's public/).
+```
+
+### The engine contract (keep it exactly this shape)
+
+The JS engine is a pure state machine. Port it 1:1 first, then improve.
+
+- `Create(mode, humans, now)` → game. `humans` is 1–4 seats with name, emoji/avatar, and a network key. Bots fill to 4.
+- `Act(game, seat, action, now)` → `null` on success or an error string. Actions: Deck `{play, idx[]}`, `{liar}`. Poker `{call}`, `{fold}`, `{coward}`, `{allin}`, `{match}`, `{switch, idx}`.
+- `Tick(game, now)` → `bool` (did anything change). All timing (bot thinking, reveals, the revolver spin) is a scheduled `wait` that `Tick` advances. Call it every frame or every 100 ms.
+- `View(game, seat)` → only what that seat may see. Seat `-1` is a spectator / TV view. **Never** include another player's hand except inside a reveal or showdown scene.
+- `Botify(game, seat, now)` → a disconnected human's seat becomes a bot so the game never stalls.
+- The game exposes a `scene` (deck reveal, showdown, revolver pull with `spin` then `result` stage) and `fx` / `bubbles` with increasing counters so every client plays each sound and speech bubble once.
+
+Make the RNG injectable (`System.Random` with a seed) so tests are deterministic. The JS version uses `Math.random`.
+
+### Authority and networking
+
+- **The host is authoritative.** Only the host runs `Core`. Clients send actions and receive their own `View`.
+- **Never broadcast private views.** Each player's view goes only to that player. (The web prototype's relay already does targeted delivery; keep that property.)
+- Couch/stream: host = Unity on the PC/TV, phones = web page served by the host. Room code = 4 letters from `ABCDEFGHJKMNPQRSTUVWXYZ`.
+- Online PC: Steam lobby owner hosts; other PCs are Unity clients rendering the same Presentation layer with their own hand.
+- Known weakness inherited from the prototype: whoever hosts can technically see every hand in memory. Acceptable for couch play. For online, consider a dedicated authoritative server later.
+
+## Build order (do these in order, and keep each step working before the next)
+
+1. **Port `engine.js` to `Core/` in C#** and port `tests/simulate.js` to NUnit: hundreds of full games per mode with random legal actions must always finish, with no stalls and no exceptions, and views must never leak other hands. Add focused rule tests (hand rankings including the A-2-3-4-5 straight, forced call when out of cards, all-in flow, coward's fold once per game, revolver odds).
+2. **Unity solo mode with placeholder art:** 3D table and camera, 2D placeholder characters, cards, bubbles, the revolver scene. Match the web prototype's flow and timing.
+3. **Phone controllers on LAN:** embedded HTTP/WebSocket server, serve `StreamingAssets/phone/`, room codes, lobby, TV mode vs "host plays too". Disconnect → `Botify`.
+4. **Steam:** lobbies, invites, P2P relay; online PC play with private views.
+5. **Real art and audio** once the artist delivers; juice the revolver moment (camera push-in, shake, slow-mo, punchline).
+6. **Playtest loop:** bot telemetry (round length, deaths per round, wait times, win rate per move), recorded sessions reviewed by AI, then human judgment.
+7. Steam page, trailer clips, wishlists, then an itch.io or Steam playtest.
+
+## Working agreements
+
+- Keep `Core` free of Unity types so it stays testable and portable.
+- Run the Core tests after every rules change.
+- Don't add paid Asset Store packages without asking. Tools and effects packs (tweening, "game feel", SFX, UI scaffolding) are fine to propose; **characters must be custom art, never store-bought**.
+- Steam requires disclosing AI-generated content. Keep a running list in `docs/CONTENT_SOURCES.md` of any AI-generated or third-party assets and their licenses.
+- Prefer small, reviewable changes. Explain trade-offs before big refactors.
+
+## AI tooling notes (verify; these move fast)
+
+- Unity's official MCP server shipped in the Unity AI open beta (May 2026). It needed Unity 6+, the AI Assistant package, a project connected to Unity Cloud, and an AI tools trial or subscription. Later Unity docs mark the MCP server as deprecated in favor of a **Unity CLI**. Check what's current before setting up. Community open-source Unity MCP servers also exist.
+- For "watching" gameplay: screenshot the Game view through MCP/CLI tools, or record clips (OBS) for review. Gemini accepts video directly; Claude works from images/frames. AI is good at spotting readability, dead time, and UI problems; it can't judge whether the tension and comedy land. People do that.
