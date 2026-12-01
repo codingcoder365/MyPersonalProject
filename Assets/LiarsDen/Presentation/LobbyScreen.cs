@@ -12,7 +12,9 @@ namespace LiarsDen.Presentation
         RectTransform root;
         Text code, address, networkHint, screenHint, watching, startHint;
         readonly Text[] seats = new Text[4];
-        Button deckButton, pokerButton, startButton;
+        Button deckButton, pokerButton, startButton, punishmentButton;
+        string shownPunishment = "moonshine";
+        Text modeDescription;
         Toggle hostPlays;
         InputField hostName;
         Text hostNameLabel;
@@ -20,6 +22,7 @@ namespace LiarsDen.Presentation
         public Action<GameMode> OnModeChanged;
         public Action<bool> OnHostPlaysChanged;
         public Action<string> OnHostNameChanged;
+        public Action<string> OnPunishmentChanged;
         public Action OnStart, OnBack;
 
         public void Build(RectTransform canvasRoot)
@@ -56,7 +59,10 @@ namespace LiarsDen.Presentation
             Place(deckButton, 296, 206, 270, 68);
             pokerButton = Ui.Button(body, "Poker", "Liar's Poker", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnModeChanged?.Invoke(GameMode.Poker), 28);
             Place(pokerButton, 584, 206, 270, 68);
-            Label(body, "ModeDescription", "Deck: play face down and call bluffs.\nPoker: Hold'em with bullets as your bet.", 23, PlaceholderArt.Bone, 440, 139, 560, 66);
+            modeDescription = Label(body, "ModeDescription", "", 21, PlaceholderArt.Bone, 440, 150, 560, 42);
+            punishmentButton = Ui.Button(body, "Punishment", "", new Color(1, 1, 1, .1f), PlaceholderArt.Bone,
+                () => OnPunishmentChanged?.Invoke(shownPunishment == "moonshine" ? "revolver" : "moonshine"), 21);
+            Place(punishmentButton, 440, 103, 560, 37);
 
             var togglePanel = Ui.Panel(body, "HostPlays", new Color(1, 1, 1, 0.10f));
             togglePanel.raycastTarget = true;
@@ -118,6 +124,11 @@ namespace LiarsDen.Presentation
                 : "Use the same Wi-Fi as this computer. No app needed.";
             Highlight(deckButton, session.Mode == GameMode.Deck);
             Highlight(pokerButton, session.Mode == GameMode.Poker);
+            shownPunishment = session.Punishment;
+            bool moonshine = shownPunishment == "moonshine";
+            Ui.SetButton(punishmentButton, "House rules: " + (moonshine ? "Moonshine" : "Revolver") + "  ›", !session.InGame);
+            modeDescription.text = session.Mode == GameMode.Deck ? "Play face down. Call bluffs. Survive the house." :
+                moonshine ? "Hold'em with tainted measures as your bet." : "Hold'em with bullets as your bet.";
             hostPlays.SetIsOnWithoutNotify(session.HostPlays);
             hostName.interactable = session.HostPlays;
             hostNameLabel.color = session.HostPlays ? PlaceholderArt.Brass : new Color(1, 1, 1, 0.35f);

@@ -31,6 +31,8 @@ namespace LiarsDen.Presentation
         GameMode mode;
         readonly CharacterView[] chars = new CharacterView[4];
         RevolverView gun;
+        MoonshineView moonshine;
+        bool moonshineGame;
         CameraDirector director;
         TableCards tableCards;
         Sfx sfx;
@@ -113,6 +115,7 @@ namespace LiarsDen.Presentation
                 gunGo.transform.position = tableCenter + new Vector3(0, 0.05f, -0.6f);
             }
             if (!gunGo.TryGetComponent(out gun)) gun = gunGo.AddComponent<RevolverView>();
+            moonshine = MoonshineView.Create(tableCenter + new Vector3(.08f, .015f, -.55f));
 
             // The pile sits behind the middle of the felt; the UI read-out (table card / board) sits in front of it.
             tableCards = new GameObject("Table Cards").AddComponent<TableCards>();
@@ -156,6 +159,13 @@ namespace LiarsDen.Presentation
             lobby.OnModeChanged = m => { if (session != null && !session.InGame) session.Mode = m; };
             lobby.OnHostPlaysChanged = plays => { if (session != null && !session.InGame) session.HostPlays = plays; };
             lobby.OnHostNameChanged = name => { if (session != null && !session.InGame) session.HostName = name; };
+            lobby.OnPunishmentChanged = value =>
+            {
+                if (session == null || session.InGame) return;
+                session.Punishment = value;
+                PunishmentSettings.SetWireName(session.Punishment);
+                UpdatePunishmentProps();
+            };
             lobby.OnStart = () => StartHostedGame();
             lobby.OnBack = Leave;
             characterPreview = canvasGo.AddComponent<CharacterPreview>();
@@ -179,6 +189,8 @@ namespace LiarsDen.Presentation
             tableCards.Clear();
             gun.Shaking = false;
             gun.GoHome();
+            moonshine.GoHome();
+            UpdatePunishmentProps();
             director.Release();
             hud.SetVisible(false);
             controls.SetVisible(false);
@@ -209,7 +221,7 @@ namespace LiarsDen.Presentation
                     throw new IOException("The phone controller page is missing from StreamingAssets/phone.");
                 server = new PhoneServer(webRoot);
                 server.Start();
-                session = new HostSession(server) { Mode = m };
+                session = new HostSession(server) { Mode = m, Punishment = PunishmentSettings.WireName };
                 phoneUrl = "http://" + LanAddress.Best() + ":" + server.Port;
                 mode = m;
                 lastLobbyVersion = -1;
@@ -229,6 +241,7 @@ namespace LiarsDen.Presentation
             if (session == null || !session.Start(NowMs(), seed != 0 ? new System.Random(seed) : null)) return false;
             game = session.Game;
             mode = session.Mode;
+            PunishmentSettings.SetWireName(session.Punishment);
             BeginTable();
             return true;
         }
@@ -243,6 +256,8 @@ namespace LiarsDen.Presentation
             tableCards.Clear();
             gun.Shaking = false;
             gun.GoHome();
+            moonshine.GoHome();
+            UpdatePunishmentProps();
             director.Release();
             hud.SetVisible(false);
             controls.SetVisible(false);
@@ -277,6 +292,9 @@ namespace LiarsDen.Presentation
 
         void BeginTable()
         {
+            moonshineGame = PunishmentSettings.Style == PunishmentStyle.Moonshine;
+            UpdatePunishmentProps();
+            moonshine.GoHome();
             castReactions.Reset();
             director.Interactive = true;
             characterPreview.Hide();
@@ -384,6 +402,7 @@ namespace LiarsDen.Presentation
 
             music.Apply(v);
             atmosphere.Apply(v);
+            if (moonshineGame) moonshine.Apply(v, chars);
             castReactions.Apply(v);
             hud.Render(v);
             if (Seat >= 0) controls.Render(v);
@@ -456,14 +475,19 @@ namespace LiarsDen.Presentation
 
         void OnFx(GameView v)
         {
-            sfx.Play(v.Fx.Kind);
+            sfx.Play(v.Fx.Kind, moonshineGame);
+            if (v.Fx.Kind == FxKind.Call || v.Fx.Kind == FxKind.Truth || v.Fx.Kind == FxKind.Lie || v.Fx.Kind == FxKind.End)
+                sfx.CharacterGag(v.Fx.Kind, v.Scene != null ? Mathf.Clamp(v.Scene.Pid, 0, 3) : Mathf.Clamp(v.Turn, 0, 3));
             switch (v.Fx.Kind)
             {
                 case FxKind.Bang:
-                    director.Shake(1f);
-                    hud.Flash();
-                    hud.Bang();
-                    gun.Kick();
+                    director.Shake(moonshineGame ? .28f : .65f);
+                    if (!moonshineGame)
+                    {
+                        hud.Flash();
+                        hud.Bang();
+                        gun.Kick();
+                    }
                     break;
             }
         }
@@ -473,16 +497,21 @@ namespace LiarsDen.Presentation
             var s = v.Scene;
             foreach (var c in chars) c.Shaking = false;
             hud.SetFocus(s != null && s.Kind == SceneKind.Pull);
+            controls.SetFocus(s != null && s.Kind == SceneKind.Pull);
             if (s != null && s.Kind == SceneKind.Pull)
             {
                 var victim = chars[s.Pid];
                 bool spinning = s.Stage == PullStage.Spin;
                 victim.Shaking = spinning;
-                gun.Shaking = spinning;
+                gun.Shaking = spinning && !moonshineGame;
                 if (spinning)
                 {
-                    gun.Present(victim.Head);
-                    director.Focus(victim.Head);
+                    if (!moonshineGame)
+                    {
+                        gun.Present(victim.Head);
+                        director.Focus(gun.FramingPoint(victim.Head), RevolverView.FocusPush, RevolverView.FocusZoom);
+                    }
+                    else director.Focus(victim.Head);
                 }
             }
             else
@@ -490,6 +519,13 @@ namespace LiarsDen.Presentation
                 gun.GoHome();
                 director.Release();
             }
+        }
+
+        void UpdatePunishmentProps()
+        {
+            bool useMoonshine = PunishmentSettings.Style == PunishmentStyle.Moonshine;
+            gun.gameObject.SetActive(!useMoonshine);
+            moonshine.SetVisible(useMoonshine);
         }
     }
 }

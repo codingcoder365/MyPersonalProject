@@ -6,9 +6,11 @@ The menu's **Cards** button cycles Classic, House illustrated, Moonshine and Gil
 
 The Suno soundtrack, character acting and room lighting follow public stakes. Three edited instrumental loops cover the lobby, normal play and sustained danger, with smooth track changes. The room holds its breath during a revolver spin and releases after the result. The sound button controls music, effects and thunder together; the jukebox controls music independently. Cosmetic reactions never inspect hidden hands or advance the rules.
 
+The default **Moonshine** punishment uses the same odds as the revolver: take the house pour, survive with a cough, or become a ghost in a green skull cloud. The host can choose **Revolver** instead before a match. Phones follow that choice. Thunder and effects have conservative levels, overlap limits and mute cleanup.
+
 ## Play in Unity
 
-1. Open this project and `Assets/LiarsDen/Scenes/Solo.unity`, then enter Play mode.
+1. Open this project (or run `tools/open-unity.ps1` to explicitly use Direct3D11 after a graphics-driver crash) and `Assets/LiarsDen/Scenes/Solo.unity`, then enter Play mode.
 2. Choose a mode and **Play solo**, or choose **Host a game**.
 3. For hosted play, connect phones to the same Wi-Fi/network, open the address shown in the Unity lobby, enter its room code and a name, and tap **Join**.
 4. Leave **I'm playing on this screen too** off for a public TV view. Turn it on to play seat 0 from the PC; that screen will show the host's own hand.

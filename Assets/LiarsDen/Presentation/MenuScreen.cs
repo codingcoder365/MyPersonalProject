@@ -9,7 +9,7 @@ namespace LiarsDen.Presentation
     public sealed class MenuScreen : MonoBehaviour
     {
         RectTransform root;
-        Button deckButton, pokerButton, cardPackButton;
+        Button deckButton, pokerButton, cardPackButton, punishmentButton;
         Text blurb, error, soloHint;
         GameMode mode;
         public Action<GameMode> OnPlay;
@@ -47,6 +47,12 @@ namespace LiarsDen.Presentation
             pokerButton = Ui.Button(root, "Poker", "LIAR'S POKER", PlaceholderArt.Brass, PlaceholderArt.Ink, () => Select(GameMode.Poker), 29);
             Place(pokerButton, -205, -24, 375, 76);
             blurb = Label("Blurb", "", 24, PlaceholderArt.Bone, -410, -110, 850, 80);
+            punishmentButton = Ui.Button(root, "Punishment", "", new Color(.15f,.19f,.17f,.92f), PlaceholderArt.Bone, () =>
+            {
+                PunishmentSettings.SetStyle(PunishmentSettings.Style == PunishmentStyle.Moonshine ? PunishmentStyle.Revolver : PunishmentStyle.Moonshine);
+                Select(mode);
+            }, 21);
+            Place(punishmentButton, -410, -171, 500, 38);
 
             var play = Ui.Button(root, "Play", "Play solo", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnPlay?.Invoke(mode), 35);
             Place(play, -615, -230, 375, 86);
@@ -106,9 +112,11 @@ namespace LiarsDen.Presentation
             mode = m;
             Highlight(deckButton, m == GameMode.Deck);
             Highlight(pokerButton, m == GameMode.Poker);
+            bool moonshine = PunishmentSettings.Style == PunishmentStyle.Moonshine;
             blurb.text = m == GameMode.Deck
-                ? "Play 1–3 cards face down. Tell a convincing lie.\nCall the bluff — somebody takes the revolver."
-                : "Texas Hold'em with bullets instead of chips.\nCall, fold, or go all in. Keep your nerve.";
+                ? "Play 1–3 cards face down. Tell a convincing lie.\nCall the bluff — somebody " + (moonshine ? "takes the house pour." : "takes the revolver.")
+                : (moonshine ? "Texas Hold'em. Bet tainted measures, not chips." : "Texas Hold'em with bullets instead of chips.") + "\nCall, fold, or go all in. Keep your nerve.";
+            Ui.SetButton(punishmentButton, "House rules: " + PunishmentSettings.Label + "  ›", true);
         }
         static void Highlight(Button b, bool on)
         {
@@ -116,7 +124,7 @@ namespace LiarsDen.Presentation
             var label = b.GetComponentInChildren<Text>();
             if (label) label.color = on ? PlaceholderArt.Ink : PlaceholderArt.Bone;
         }
-        public void SetVisible(bool on) => root.gameObject.SetActive(on);
+        public void SetVisible(bool on) { root.gameObject.SetActive(on); if (on) Select(mode); }
         void UpdateCardPackLabel() => Ui.SetButton(cardPackButton, "Cards: " + CardArtwork.StyleLabel + "  ›", true);
         public void SetAvatar(string name) => soloHint.text = Ui.Esc(name.ToUpperInvariant()) + " + THREE SHADY BOTS";
         public void ShowError(string message) => error.text = Ui.Esc(message);

@@ -81,8 +81,30 @@ namespace LiarsDen.Presentation
             }
         }
 
+        CanvasGroup focusGroup;
+        bool focusHidden;
+
+        /// <summary>The revolver/moonshine close-up: fade the bar out of the shot, then bring it back.</summary>
+        public void SetFocus(bool hidden)
+        {
+            focusHidden = hidden;
+            // TryGetComponent, not ??: Unity's fake-null components defeat the null-coalescing operator.
+            if (!focusGroup && root && !root.TryGetComponent(out focusGroup)) focusGroup = root.gameObject.AddComponent<CanvasGroup>();
+            if (focusGroup) focusGroup.blocksRaycasts = !hidden;
+        }
+
+        void Update()
+        {
+            if (!focusGroup) return;
+            float target = focusHidden ? 0f : 1f;
+            if (!Mathf.Approximately(focusGroup.alpha, target))
+                focusGroup.alpha = Mathf.MoveTowards(focusGroup.alpha, target, Time.unscaledDeltaTime * 4f);
+        }
+
         public void SetVisible(bool on)
         {
+            SetFocus(false);
+            if (focusGroup) focusGroup.alpha = 1f;
             root.gameObject.SetActive(on);
             if (!on)
             {
@@ -175,7 +197,8 @@ namespace LiarsDen.Presentation
             var P = v.Poker;
             if (P == null) { HideActions(); flag.text = ""; return; }
             int n = me.Bet;
-            if (me.Folded) flag.text = me.Coward ? "Folded · Safe this hand." : $"Folded · {n}/8 loaded.";
+            bool moonshine = PunishmentSettings.Style == PunishmentStyle.Moonshine;
+            if (me.Folded) flag.text = me.Coward ? "Folded · Safe this hand." : $"Folded · {n}/8 " + (moonshine ? "tainted." : "loaded.");
             else if (v.MyTurn)
                 flag.text = Ui.Colored(P.AllIn >= 0 ? "All in · Match or fold."
                     : picking ? "Choose a card to swap." : "Your turn · Call or fold.", PlaceholderArt.Brass);
@@ -203,16 +226,16 @@ namespace LiarsDen.Presentation
             if (P.AllIn >= 0 && P.AllIn != v.Me)
             {
                 main[2].gameObject.SetActive(false);
-                Ui.SetButton(main[0], "Match: 8 bullets", my);
+                Ui.SetButton(main[0], moonshine ? "Match: 8 tainted" : "Match: 8 bullets", my);
                 Style(main[0], PlaceholderArt.HellRed, Color.white);
-                Ui.SetButton(main[1], $"Fold, pull with {n}", my);
+                Ui.SetButton(main[1], moonshine ? $"Fold, drink with {n}" : $"Fold, pull with {n}", my);
                 Style(main[1], new Color(1, 1, 1, 0.15f), PlaceholderArt.Bone);
             }
             else
             {
                 Ui.SetButton(main[0], $"Call: {n} → {Mathf.Min(8, n + 1)}", my);
                 Style(main[0], PlaceholderArt.Brass, PlaceholderArt.Ink);
-                Ui.SetButton(main[1], $"Fold, pull with {n}", my);
+                Ui.SetButton(main[1], moonshine ? $"Fold, drink with {n}" : $"Fold, pull with {n}", my);
                 Style(main[1], new Color(1, 1, 1, 0.15f), PlaceholderArt.Bone);
                 Ui.SetButton(main[2], "All in", my);
                 Style(main[2], PlaceholderArt.HellRed, Color.white);

@@ -6,17 +6,24 @@ using UnityEngine;
 namespace LiarsDen.Presentation
 {
     /// <summary>
-    /// Placeholder sound effects synthesized at startup, matching the web prototype's ui.js <c>sfx()</c>
-    /// recipes (oscillator tones and filtered noise). Swap for real SFX in step 5.
+    /// Small original procedural effects, with bounded voices and conservative gains.
+    /// Public event cues select the sounds; cosmetics never change game timing or randomness.
     /// </summary>
     public sealed class Sfx : MonoBehaviour
     {
         const int Rate = 44100;
-        AudioSource source, atmosphere;
+        const float EffectVolume = .55f, EffectPeak = .60f, ThunderVolume = .14f;
+        AudioSource source, atmosphere, voice;
+        AudioSource[] effects;
+        readonly float[] effectBusyUntil = new float[2];
+        readonly float[] cueReadyAt = new float[(int)FxKind.End + 1];
         readonly Dictionary<FxKind, AudioClip> clips = new Dictionary<FxKind, AudioClip>();
+        readonly Dictionary<FxKind, AudioClip> moonshineClips = new Dictionary<FxKind, AudioClip>();
+        readonly Dictionary<FxKind, AudioClip> vocals = new Dictionary<FxKind, AudioClip>();
         AudioClip tap, bell, thunder;
         bool muted;
         int thunderVariation;
+        float thunderReadyAt = -100, bellReadyAt = -100, voiceReadyAt = -100;
 
         public bool Muted
         {
@@ -24,8 +31,10 @@ namespace LiarsDen.Presentation
             set
             {
                 muted = value;
-                if (source) source.mute = value;
+                if (effects != null) foreach (var channel in effects) if (channel) channel.mute = value;
                 if (atmosphere) atmosphere.mute = value;
+                if (voice) voice.mute = value;
+                if (value) StopSounds(); // Unmuting must not resume an old thunder roll or gag.
                 var music = GetComponent<AdaptiveMusic>();
                 if (music) music.SetMuted(value);
             }
@@ -37,9 +46,16 @@ namespace LiarsDen.Presentation
             source.playOnAwake = false;
             source.spatialBlend = 0f;
             source.mute = muted;
+            source.volume = EffectVolume;
+            var second = gameObject.AddComponent<AudioSource>();
+            second.playOnAwake = false; second.spatialBlend = 0; second.mute = muted; second.volume = EffectVolume;
+            effects = new[] { source, second };
             atmosphere = gameObject.AddComponent<AudioSource>();
             atmosphere.playOnAwake = false; atmosphere.spatialBlend = 0;
-            atmosphere.priority = 240; atmosphere.mute = muted;
+            atmosphere.priority = 240; atmosphere.mute = muted; atmosphere.volume = ThunderVolume;
+            voice = gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake = false; voice.spatialBlend = 0; voice.priority = 220;
+            voice.mute = muted; voice.volume = .38f;
             var rng = new System.Random(7);
 
             clips[FxKind.Card] = Make("card", rng, m => m.Noise(.07f, .25f, 0, 3000));
@@ -74,30 +90,117 @@ namespace LiarsDen.Presentation
                 m.Tone(3550f, .22f, Wave.Sine, .015f);
             });
             thunder = MakeThunder();
+            atmosphere.clip = thunder;
+            BuildMoonshine(rng);
+            BuildVocals(rng);
         }
 
-        public void Play(FxKind kind)
+        public void Play(FxKind kind, bool moonshine = false)
         {
-            if (Muted || !source) return;
-            if (clips.TryGetValue(kind, out var clip)) source.PlayOneShot(clip);
+            if (Muted || !isActiveAndEnabled) return;
+            AudioClip clip = null;
+            if (!(moonshine && moonshineClips.TryGetValue(kind, out clip)) && !clips.TryGetValue(kind, out clip)) return;
+            int index = (int)kind;
+            float now = Time.unscaledTime;
+            if (now < cueReadyAt[index]) return;
+            float cooldown = kind == FxKind.Spin ? 1f : kind == FxKind.Bang ? .95f : kind == FxKind.Deal ? .3f : .08f;
+            if (TryEffect(clip, kind == FxKind.Bang ? .7f : 1f)) cueReadyAt[index] = now + cooldown;
         }
 
         public void Tap()
         {
-            if (!Muted && source) source.PlayOneShot(tap, 0.7f);
+            if (Muted || !isActiveAndEnabled || Time.unscaledTime < cueReadyAt[(int)FxKind.Card]) return;
+            if (TryEffect(tap, .7f)) cueReadyAt[(int)FxKind.Card] = Time.unscaledTime + .08f;
         }
 
         public void Bell()
         {
-            if (!Muted && source) source.PlayOneShot(bell);
+            if (Muted || !isActiveAndEnabled || Time.unscaledTime < bellReadyAt) return;
+            if (TryEffect(bell, .8f)) bellReadyAt = Time.unscaledTime + .4f;
+        }
+
+        bool TryEffect(AudioClip clip, float gain)
+        {
+            if (!clip || effects == null) return false;
+            float now = Time.unscaledTime;
+            // A fixed two-voice pool bounds bursts, even if a UI or external caller repeats a cue.
+            for (int i = 0; i < effects.Length; i++)
+            {
+                var channel = effects[i];
+                if (!channel || now < effectBusyUntil[i] || channel.isPlaying) continue;
+                channel.clip = clip; channel.volume = EffectVolume * Mathf.Clamp01(gain);
+                channel.Play();
+                effectBusyUntil[i] = now + clip.length + .025f;
+                return true;
+            }
+            return false;
+        }
+
+        public void MoonshineSwig() => Play(FxKind.Spin, true);
+        public void MoonshineCough() => Play(FxKind.Click, true);
+        public void MoonshinePoof() => Play(FxKind.Bang, true);
+
+        /// <summary>Short nonverbal cartoon reactions, selected from public cues only. No recorded or cloned voice.</summary>
+        public void CharacterGag(FxKind publicCue, int seat = 0)
+        {
+            if (Muted || !isActiveAndEnabled || !voice || voice.isPlaying || Time.unscaledTime < voiceReadyAt) return;
+            if (!vocals.TryGetValue(publicCue, out var clip)) return;
+            // Stable seat color, entirely separate from the game's RNG and concealed cards.
+            int color = ((seat % 4) + 4) % 4;
+            voice.pitch = color == 0 ? 1f : color == 1 ? 1.13f : color == 2 ? .84f : .94f;
+            voice.clip = clip; voice.Play();
+            voiceReadyAt = Time.unscaledTime + 3f;
         }
 
         /// <summary>A soft, distant roll on its own channel, below the gameplay effects.</summary>
         public void DistantThunder(float strength = 1)
         {
-            if (Muted || !atmosphere || !thunder) return;
+            if (Muted || !isActiveAndEnabled || !atmosphere || !thunder || atmosphere.isPlaying || Time.unscaledTime < thunderReadyAt) return;
+            if (float.IsNaN(strength) || float.IsInfinity(strength) || strength <= 0) return;
             atmosphere.pitch = .94f + (thunderVariation++ % 3) * .045f;
-            atmosphere.PlayOneShot(thunder, Mathf.Clamp01(strength) * .62f);
+            atmosphere.volume = ThunderVolume * Mathf.Clamp01(strength);
+            atmosphere.Play();
+            thunderReadyAt = Time.unscaledTime + 12f;
+        }
+
+        void BuildMoonshine(System.Random rng)
+        {
+            moonshineClips[FxKind.Spin] = Make("moonshine_swig", rng, m => {
+                m.Noise(.06f, .09f, .02f, 650); m.Tone(210, .09f, Wave.Sine, .09f, -100, .02f);
+                for (int i = 0; i < 4; i++) {
+                    float at = .45f + i * .18f;
+                    m.Tone(155 + i * 13, .12f, Wave.Sine, .12f, -65, at);
+                    m.Noise(.07f, .045f, at, 480);
+                }
+            });
+            moonshineClips[FxKind.Click] = Make("moonshine_cough", rng, m => {
+                m.Vocal(122, .15f, .17f, -20, .10f, 420);
+                m.Noise(.14f, .12f, .10f, 1050);
+                m.Vocal(112, .20f, .13f, -15, .31f, 390);
+                m.Noise(.18f, .08f, .31f, 850);
+            });
+            moonshineClips[FxKind.Bang] = Make("moonshine_poof", rng, m => {
+                m.Noise(.58f, .27f, .18f, 720);
+                m.Tone(92, .30f, Wave.Sine, .12f, -48, .20f);
+                m.Vocal(105, .18f, .13f, -25, .40f, 410);
+            });
+        }
+
+        void BuildVocals(System.Random rng)
+        {
+            vocals[FxKind.Card] = Make("vocal_hmm", rng, m => m.Vocal(118, .25f, .18f, 14, 0, 330));
+            vocals[FxKind.Call] = Make("vocal_hey", rng, m => m.Vocal(150, .28f, .18f, -24, 0, 570));
+            vocals[FxKind.Lie] = Make("vocal_uh", rng, m => m.Vocal(134, .26f, .16f, -35, .05f, 440));
+            vocals[FxKind.Truth] = Make("vocal_chuckle", rng, m => {
+                m.Vocal(119, .11f, .15f, 9, 0, 470); m.Vocal(130, .15f, .13f, -17, .15f, 450);
+            });
+            vocals[FxKind.Click] = Make("vocal_relief", rng, m => {
+                m.Vocal(145, .33f, .15f, -41, .08f, 370); m.Noise(.22f, .04f, .16f, 900);
+            });
+            vocals[FxKind.Bang] = Make("vocal_ghost", rng, m => m.Vocal(170, .38f, .13f, 44, .18f, 350));
+            vocals[FxKind.End] = Make("vocal_gloat", rng, m => {
+                m.Vocal(120, .13f, .16f, 18, 0, 430); m.Vocal(140, .22f, .17f, -10, .17f, 470);
+            });
         }
 
         static AudioClip MakeThunder()
@@ -121,13 +224,27 @@ namespace LiarsDen.Presentation
             clip.SetData(samples, 0); return clip;
         }
 
+        void StopSounds()
+        {
+            if (effects != null) foreach (var channel in effects) if (channel) channel.Stop();
+            if (atmosphere) atmosphere.Stop();
+            if (voice) voice.Stop();
+            for (int i = 0; i < effectBusyUntil.Length; i++) effectBusyUntil[i] = 0;
+        }
+
+        void OnDisable() => StopSounds();
+
         void OnDestroy()
         {
+            StopSounds();
             foreach (var clip in clips.Values) if (clip) Destroy(clip);
+            foreach (var clip in moonshineClips.Values) if (clip) Destroy(clip);
+            foreach (var clip in vocals.Values) if (clip) Destroy(clip);
             if (bell) Destroy(bell);
             if (thunder) Destroy(thunder);
-            if (source) { source.Stop(); Destroy(source); }
-            if (atmosphere) { atmosphere.Stop(); Destroy(atmosphere); }
+            if (effects != null) foreach (var channel in effects) if (channel) Destroy(channel);
+            if (atmosphere) Destroy(atmosphere);
+            if (voice) Destroy(voice);
         }
 
         // ---------- tiny synth ----------
@@ -150,6 +267,33 @@ namespace LiarsDen.Presentation
             readonly List<(float start, float[] samples)> parts = new List<(float, float[])>();
 
             public Mixer(System.Random rng) => this.rng = rng;
+
+            // Formant-shaped harmonic pulse with a little breath: an original nonverbal cartoon voice.
+            public void Vocal(float freq, float dur, float vol, float slide, float delay, float formant)
+            {
+                int n = Mathf.CeilToInt(dur * Rate);
+                var s = new float[n];
+                double phase = 0;
+                float breath = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    float age = i / (float)Rate, t = i / (float)n;
+                    float f = Mathf.Max(55, freq + slide * t) * (1 + .012f * Mathf.Sin(age * 43));
+                    phase += f / Rate;
+                    float value = 0, weights = 0;
+                    for (int h = 1; h <= 12; h++)
+                    {
+                        float d1 = (h * f - formant) / 190, d2 = (h * f - 1250) / 330;
+                        float weight = .08f / h + Mathf.Exp(-d1 * d1) + .28f * Mathf.Exp(-d2 * d2);
+                        value += Mathf.Sin((float)(phase * h * Math.PI * 2)) * weight;
+                        weights += weight;
+                    }
+                    breath += .16f * ((float)rng.NextDouble() * 2 - 1 - breath);
+                    float envelope = Mathf.Sin(t * Mathf.PI) * Mathf.Min(1, age / .015f);
+                    s[i] = (value / Mathf.Max(1, weights) + breath * .11f) * envelope * vol;
+                }
+                parts.Add((delay, s));
+            }
 
             /// <summary>Oscillator with an exponential gain decay and optional exponential pitch slide (Web Audio semantics).</summary>
             public void Tone(float freq, float dur, Wave wave, float vol, float slide = 0, float delay = 0)
@@ -204,7 +348,15 @@ namespace LiarsDen.Presentation
                     int o = Mathf.CeilToInt(p.start * Rate);
                     for (int i = 0; i < p.samples.Length; i++) mix[o + i] += p.samples[i];
                 }
-                for (int i = 0; i < len; i++) mix[i] = Mathf.Clamp(mix[i], -1f, 1f);
+                float peak = 0;
+                for (int i = 0; i < len; i++) peak = Mathf.Max(peak, Mathf.Abs(mix[i]));
+                float gain = peak > EffectPeak ? EffectPeak / peak : 1;
+                int fade = Mathf.Min(len / 2, Mathf.CeilToInt(Rate * .003f));
+                for (int i = 0; i < len; i++)
+                {
+                    float edge = fade > 0 ? Mathf.Min(1, Mathf.Min(i, len - 1 - i) / (float)fade) : 1;
+                    mix[i] *= gain * edge;
+                }
                 return mix;
             }
         }

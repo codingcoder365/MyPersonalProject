@@ -175,7 +175,7 @@ namespace LiarsDen.Presentation
         public void Render(GameView v)
         {
             house.text = $"The House: “{Ui.Esc(v.House)}”";
-            message.text = Ui.FixYou(Ui.Esc(v.Message));
+            message.text = Ui.FixYou(Ui.Esc(PunishmentSettings.PresentMessage(v.Message)));
             message.enabled = v.Me < 0 && v.Scene == null && !v.Over && (v.Mode == GameMode.Poker || v.Deck?.Last == null);
             RenderPlates(v);
             RenderReadout(v);
@@ -199,7 +199,7 @@ namespace LiarsDen.Presentation
                 else if (v.Mode == GameMode.Poker && v.Poker != null)
                 {
                     state = p.Coward ? "SAFE FOLD" : p.Folded ? "FOLDED" : p.AllIn ? "ALL IN" : "";
-                    risk = p.Coward ? "" : p.Bet + "/8 loaded";
+                    risk = p.Coward ? "" : p.Bet + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? "/8 tainted" : "/8 loaded");
                 }
                 else risk = "1/" + (6 - p.Shots) + " risk";
                 pl.Meta.text = state;

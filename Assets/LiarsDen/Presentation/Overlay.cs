@@ -25,6 +25,10 @@ namespace LiarsDen.Presentation
         readonly List<Color> verdictRings = new List<Color>();
 
         public Action OnAgain, OnLeave;
+        static bool Moonshine => PunishmentSettings.Style == PunishmentStyle.Moonshine;
+
+        static string Odds(string value) => !Moonshine || string.IsNullOrEmpty(value) ? value
+            : value.Replace("loaded", "tainted").Replace("jams 5% of the time", "5% chance to spit it out");
 
         public void Build(RectTransform canvasRoot)
         {
@@ -82,7 +86,7 @@ namespace LiarsDen.Presentation
         public void Render(GameView v)
         {
             var s = v.Scene;
-            string k = v.Over ? "over" : s != null ? s.Id + ":" + s.Stage : "";
+            string k = v.Over ? "over:" + PunishmentSettings.Style : s != null ? s.Id + ":" + s.Stage + ":" + PunishmentSettings.Style : "";
             if (k == key) return;
             key = k;
             verdictAt = verdictIn = resultIn = -1;
@@ -133,7 +137,8 @@ namespace LiarsDen.Presentation
                 c.SetRing(Color.clear);
                 verdictCards.Add(c); verdictRings.Add(s.Truth[i] ? PlaceholderArt.Good : PlaceholderArt.HellRed);
             }
-            SetFooter(s.Lied ? $"<b>{Name(v, s.Accused)}</b> takes the gun." : $"<b>{Name(v, s.Caller)}</b> was wrong and takes the gun.");
+            string penalty = Moonshine ? "the house pour" : "the gun";
+            SetFooter(s.Lied ? $"<b>{Name(v, s.Accused)}</b> takes {penalty}." : $"<b>{Name(v, s.Caller)}</b> was wrong and takes {penalty}.");
             verdictTitle = title.text; verdictColor = title.color; verdictFooter = footer.text;
             title.text = "Let's see…"; title.color = PlaceholderArt.Bone; footer.gameObject.SetActive(false);
             verdictAt = Time.unscaledTime + .30f + (s.Cards.Count - 1) * .055f;
@@ -171,20 +176,20 @@ namespace LiarsDen.Presentation
         {
             bool you = s.Pid == v.Me, result = s.Stage == PullStage.Result;
             string who = you ? $"You {Ui.Esc(s.Why)}." : $"<b>{Name(v, s.Pid)}</b> {Ui.Esc(s.Why)}.";
-            bannerWho.text = $"{who}  Odds: <b>{Ui.Esc(s.Odds)}</b>";
+            bannerWho.text = $"{who}  Odds: <b>{Ui.Esc(Odds(s.Odds))}</b>";
             if (!result)
             {
-                bannerResult.text = "…";
+                bannerResult.text = Moonshine ? "One bad batch…" : "…";
                 bannerResult.color = PlaceholderArt.Bone;
             }
             else if (s.Dead)
             {
-                bannerResult.text = Ui.Esc(s.Line);
+                bannerResult.text = Moonshine ? "BAD BATCH!" : Ui.Esc(s.Line);
                 bannerResult.color = PlaceholderArt.HellRed;
             }
             else
             {
-                bannerResult.text = s.Jam ? "It JAMMED!" : "*click*";
+                bannerResult.text = Moonshine ? (s.Jam ? "Spat it out!" : "Still standing.") : (s.Jam ? "It JAMMED!" : "*click*");
                 bannerResult.color = PlaceholderArt.Good;
             }
             bannerOn = true;

@@ -1,0 +1,106 @@
+{
+  "original": "Original Blender geometry authored for The Racket (Liars Den); no third-party assets",
+  "builder": "tools/art/build_revolver.py",
+  "source": "ArtSource/Revolver.blend",
+  "export": "FBX",
+  "units": "metres",
+  "source_up": "Blender +Z",
+  "barrel": "Blender +X",
+  "fbx_axes": {
+    "forward": "-Z",
+    "up": "Y"
+  },
+  "parts": [
+    "RevolverFrame",
+    "RevolverCylinder",
+    "RevolverHammer",
+    "DevilHand"
+  ],
+  "pivots_blender": {
+    "RevolverFrame": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "RevolverCylinder": [
+      0.0325,
+      0.0,
+      0.012
+    ],
+    "RevolverHammer": [
+      -0.052,
+      0.0,
+      0.05
+    ],
+    "DevilHand": [
+      -0.09,
+      0.0,
+      -0.075
+    ]
+  },
+  "muzzle_blender": [
+    0.3395,
+    0.0,
+    0.032
+  ],
+  "part_notes": {
+    "RevolverCylinder": "spins about the barrel axis",
+    "RevolverHammer": "cocks about the side axis",
+    "DevilHand": "shown only while the gun is held up during a pull"
+  },
+  "materials": {
+    "RV_Gunmetal_434c5c": "#434c5c",
+    "RV_GunmetalLight_6f7a8a": "#6f7a8a",
+    "RV_Bore_141117": "#141117",
+    "RV_Brass_d6aa60": "#d6aa60",
+    "RV_Grip_6f3b22": "#6f3b22",
+    "RV_GripDark_4a2618": "#4a2618",
+    "RV_Ink_1d1a22": "#1d1a22",
+    "RV_Devil_c0392b": "#c0392b",
+    "RV_DevilDark_86221d": "#86221d",
+    "RV_Claw_211a1d": "#211a1d",
+    "RV_Cuff_f2dfb9": "#f2dfb9",
+    "RV_Sleeve_2a2433": "#2a2433",
+    "RV_Smoke_5d5266": "#5d5266"
+  },
+  "fbx_audit": {
+    "fbx_version": 7400,
+    "UnitScaleFactor": 100.0,
+    "model_transforms": {
+      "DevilHand": {},
+      "RevolverCylinder": {},
+      "RevolverFrame": {},
+      "RevolverHammer": {}
+    },
+    "geometry_bounds": {
+      "DevilHand": {
+        "size": [
+          0.46695374697446823,
+          0.2434113472700119,
+          0.11099997907876968
+        ]
+      },
+      "RevolverCylinder": {
+        "size": [
+          0.08227379247546196,
+          0.09957126528024673,
+          0.09955242276191711
+        ]
+      },
+      "RevolverFrame": {
+        "size": [
+          0.49692271649837494,
+          0.23746764659881592,
+          0.05999999865889549
+        ]
+      },
+      "RevolverHammer": {
+        "size": [
+          0.04897826351225376,
+          0.05384918116033077,
+          0.021505147218704224
+        ]
+      }
+    }
+  }
+}

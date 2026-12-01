@@ -1,13 +1,27 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace LiarsDen.Presentation
 {
     /// <summary>
     /// Moves the scene's "Revolver" prop: it rests on the felt, floats up to the victim's head during a pull,
     /// shakes through the spin, kicks on BANG, then slides home. The model's barrel points along local +X.
+    ///
+    /// When Resources/Environment/Revolver.fbx exists (built by tools/art/build_revolver.py) it replaces the
+    /// primitive placeholder at runtime: the cylinder spins during the spin, the hammer cocks and drops on the
+    /// result, and the Devil's hand holds the gun while it's up (so it never just floats).
+    /// Purely presentation: it only reacts to Present / GoHome / Shaking / Kick, never to hidden results.
     /// </summary>
     public sealed class RevolverView : MonoBehaviour
     {
+        // Part pivots and muzzle from build_revolver.py, in Blender space (x = along the barrel, z = up, all y = 0).
+        static readonly Vector2 CylinderPivot = new Vector2(0.0325f, 0.012f);
+        static readonly Vector2 HammerPivot = new Vector2(-0.052f, 0.05f);
+        static readonly Vector2 HandPivot = new Vector2(-0.09f, -0.075f);
+        static readonly Vector2 ModelMuzzle = new Vector2(0.3395f, 0.032f);
+        const float HammerCockDegrees = 38f;
+
         Vector3 homePos;
         Quaternion homeRot;
         Vector3 targetPos, curPos;
@@ -15,36 +29,67 @@ namespace LiarsDen.Presentation
         float shake, kick;
         Camera cam;
 
+        // Blender model (optional).
+        Transform model, cylinder, hammer, hand;
+        float axisSign = 1f; // +1 if the import kept the barrel on +X, -1 if it mirrored it
+        float cylinderAngle, spinVelocity, hammerAngle, handAmount;
+        bool presented, wasShaking;
+        readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+
         public bool Shaking { get; set; }
 
+        /// <summary>True when the Blender model replaced the primitive placeholder.</summary>
+        public bool HasModel => model;
+
+        /// <summary>True while the Devil's hand is (at least partly) on screen.</summary>
+        public bool HandVisible => hand && hand.gameObject.activeSelf;
+
         /// <summary>Where the BANG! flag pops out.</summary>
-        public Vector3 Muzzle => transform.position + transform.right * 0.32f;
+        public Vector3 Muzzle => model
+            ? model.TransformPoint(new Vector3(axisSign * ModelMuzzle.x, ModelMuzzle.y, 0f))
+            : transform.position + transform.right * 0.32f;
 
         void Awake()
         {
-            homePos = targetPos = curPos = transform.position;
+            LoadModel();
+            homePos = targetPos = curPos = transform.position + (model ? Vector3.up * 0.025f : Vector3.zero);
             homeRot = targetRot = curRot = transform.rotation;
         }
+
+        /// <summary>Camera push-in and zoom for the revolver close-up (looser than the default so neighbours aren't sliced).</summary>
+        public const float FocusPush = 0.38f, FocusZoom = 0.9f;
 
         public void Present(Vector3 head)
         {
             if (!cam) cam = Camera.main;
             var right = cam ? cam.transform.right : Vector3.right;
             var toCam = cam ? (cam.transform.position - head).normalized : Vector3.back;
-            targetPos = head + right * 0.62f + toCam * 0.25f + Vector3.up * 0.02f;
+            // Held above and to the outer side (the empty side of the table for this seat), angled down into the
+            // temple: the Devil's arm reaches in from the upper corner instead of across the next player's face.
+            float side = cam && Vector3.Dot(head - cam.transform.position, right) < 0f ? -1f : 1f;
+            targetPos = head + right * (0.5f * side) + toCam * 0.22f + Vector3.up * 0.27f;
             var dir = (head - targetPos).normalized;
             // Align local +X (the barrel) with dir, grip pointing down.
             targetRot = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(0f, -90f, 0f);
+            presented = true;
         }
+
+        /// <summary>Where the close-up should look: between the victim's head and the raised gun.</summary>
+        public Vector3 FramingPoint(Vector3 head) => Vector3.Lerp(head, targetPos, presented ? 0.35f : 0f);
 
         public void GoHome()
         {
             targetPos = homePos;
             targetRot = homeRot;
             Shaking = false;
+            presented = false;
         }
 
-        public void Kick() => kick = 1f;
+        public void Kick()
+        {
+            kick = 1f;
+            hammerAngle = 0f; // the hammer has fallen
+        }
 
         void Update()
         {
@@ -58,6 +103,139 @@ namespace LiarsDen.Presentation
             var jitter = new Vector3(Mathf.PerlinNoise(t, 1f) - 0.5f, Mathf.PerlinNoise(2f, t) - 0.5f, 0f) * 0.035f * shake;
             var rot = curRot * Quaternion.Euler(0f, 0f, 35f * kick);
             transform.SetPositionAndRotation(curPos + jitter - (curRot * Vector3.right) * 0.12f * kick, rot);
+            AnimateParts(dt);
+        }
+
+        void AnimateParts(float dt)
+        {
+            if (!model) return;
+            bool spinning = Shaking;
+            if (spinning && !wasShaking) spinVelocity = 1080f; // flick the cylinder
+            wasShaking = spinning;
+
+            if (cylinder)
+            {
+                if (spinning)
+                {
+                    spinVelocity = Mathf.Max(70f, spinVelocity * Mathf.Exp(-dt * 1.5f));
+                    cylinderAngle = Mathf.Repeat(cylinderAngle + spinVelocity * dt, 360f);
+                }
+                else
+                {
+                    // Settle on a chamber.
+                    float chamber = Mathf.Round(cylinderAngle / 60f) * 60f;
+                    cylinderAngle = Mathf.MoveTowardsAngle(cylinderAngle, chamber, dt * 300f);
+                }
+                cylinder.localRotation = Quaternion.Euler(cylinderAngle, 0f, 0f);
+            }
+
+            if (hammer)
+            {
+                // Cock slowly while the cylinder spins; snap forward the moment the result lands.
+                float target = spinning ? HammerCockDegrees * axisSign : 0f;
+                hammerAngle = Mathf.MoveTowards(hammerAngle, target, dt * (spinning ? 120f : 1200f));
+                hammer.localRotation = Quaternion.Euler(0f, 0f, hammerAngle);
+            }
+
+            if (hand)
+            {
+                handAmount = Mathf.MoveTowards(handAmount, presented ? 1f : 0f, dt * (presented ? 3.2f : 4.5f));
+                bool on = handAmount > 0.001f;
+                if (hand.gameObject.activeSelf != on) hand.gameObject.SetActive(on);
+                if (on) hand.localScale = Vector3.one * EaseOutBack(handAmount);
+            }
+        }
+
+        static float EaseOutBack(float x)
+        {
+            const float c1 = 1.70158f, c3 = c1 + 1f;
+            float u = x - 1f;
+            return 1f + c3 * u * u * u + c1 * u * u;
+        }
+
+        // ---------- model ----------
+
+        void LoadModel()
+        {
+            var prefab = Resources.Load<GameObject>("Environment/Revolver");
+            if (!prefab) return; // keep the primitive placeholder
+            var frameSource = FindDeep(prefab.transform, "RevolverFrame");
+            if (!frameSource) return;
+
+            var container = new GameObject("Revolver model (Blender)").transform;
+            container.SetParent(transform, false);
+
+            var frame = Spawn(frameSource, container);
+            var mesh = frame.GetComponent<MeshFilter>() ? frame.GetComponent<MeshFilter>().sharedMesh : null;
+            // The barrel is the long end of the frame; FBX handedness conversion can mirror X, so detect it.
+            if (mesh && mesh.bounds.center.x < 0f) axisSign = -1f;
+            container.localRotation = axisSign > 0f ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
+
+            cylinder = Spawn(FindDeep(prefab.transform, "RevolverCylinder"), container, CylinderPivot);
+            hammer = Spawn(FindDeep(prefab.transform, "RevolverHammer"), container, HammerPivot);
+            hand = Spawn(FindDeep(prefab.transform, "DevilHand"), container, HandPivot);
+            if (hand) hand.gameObject.SetActive(false);
+
+            // Hide (don't delete) the primitive placeholder the scene was built with.
+            foreach (Transform child in transform)
+                if (child != container) child.gameObject.SetActive(false);
+            model = container;
+        }
+
+        Transform Spawn(Transform source, Transform parent, Vector2 pivot = default)
+        {
+            if (!source) return null;
+            var go = Instantiate(source.gameObject, parent, false);
+            go.name = source.name;
+            var t = go.transform;
+            t.localPosition = new Vector3(axisSign * pivot.x, pivot.y, 0f);
+            t.localRotation = Quaternion.identity;
+            t.localScale = Vector3.one;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = Remap(mats[i]);
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = ShadowCastingMode.On;
+            }
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            return t;
+        }
+
+        static Transform FindDeep(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+            {
+                var found = FindDeep(child, name);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        /// <summary>Rebuild URP materials from the RV_&lt;Name&gt;_&lt;hex&gt; names (same idea as CasinoProps).</summary>
+        Material Remap(Material source)
+        {
+            string name = source ? source.name.Replace(" (Instance)", "") : "RV_Gunmetal_434c5c";
+            if (materials.TryGetValue(name, out var cached)) return cached;
+            ColorUtility.TryParseHtmlString("#434c5c", out var color);
+            int split = name.LastIndexOf('_');
+            if (split >= 0 && name.Length >= split + 7 && ColorUtility.TryParseHtmlString("#" + name.Substring(split + 1, 6), out var parsed))
+                color = parsed;
+            bool ink = name.Contains("_Ink_") || name.Contains("_Bore_");
+            bool metal = name.Contains("Gunmetal") || name.Contains("Brass");
+            var shader = Shader.Find(ink ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var m = new Material(shader) { name = "Revolver / " + name, color = color };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal ? (name.Contains("Brass") ? .7f : .55f) : 0f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", metal ? .55f : name.Contains("Devil") ? .35f : .2f);
+            materials[name] = m;
+            return m;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var m in materials.Values) if (m) Destroy(m);
         }
     }
 }

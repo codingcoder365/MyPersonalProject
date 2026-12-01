@@ -102,7 +102,7 @@ namespace LiarsDen.Presentation
             TuneLight("Neon Glow Left", new Color(.45f, .60f, .8f), 0);
             TuneLight("Neon Glow Right", new Color(.45f, .60f, .8f), 0);
             BuildFloor(); BuildWalls(); BuildSalvage(); BuildTable(); BuildDetails();
-            nextStorm = Time.unscaledTime + 13 + (float)stormRandom.NextDouble() * 7;
+            nextStorm = Time.unscaledTime + 26 + (float)stormRandom.NextDouble() * 14;
         }
 
         void BuildSurfaceTextures()
@@ -674,7 +674,7 @@ namespace LiarsDen.Presentation
         {
             float now = Time.unscaledTime;
             flashStart = now; thunderAt = now + 2.4f + (float)stormRandom.NextDouble() * .9f;
-            nextStorm = now + 25 + (float)stormRandom.NextDouble() * 20;
+            nextStorm = now + 45 + (float)stormRandom.NextDouble() * 35;
         }
 
         void UpdateStorm(float now)
@@ -692,8 +692,12 @@ namespace LiarsDen.Presentation
             if (thunderAt > 0 && now >= thunderAt)
             {
                 thunderAt = -1;
-                if (!stormSfx) stormSfx = FindAnyObjectByType<Sfx>();
-                if (stormSfx) stormSfx.DistantThunder(.85f + (float)stormRandom.NextDouble() * .15f);
+                // A previously scheduled roll yields to a punishment moment instead of masking its quiet beat.
+                if (!holdingBreath)
+                {
+                    if (!stormSfx) stormSfx = FindAnyObjectByType<Sfx>();
+                    if (stormSfx) stormSfx.DistantThunder(.85f + (float)stormRandom.NextDouble() * .15f);
+                }
             }
         }
 

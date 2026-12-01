@@ -21,6 +21,9 @@ function sfx(n){
     case 'spin': for(let i=0;i<9;i++) noise(.025,.35,i*.09,6000); break;
     case 'click': noise(.03,.6,0,8000); tone(1900,.03,'square',.05); break;
     case 'bang': noise(.9,1,0,1600); tone(110,.5,'sine',.5,-70); tone(523,.1,'square',.06,0,.25); tone(659,.1,'square',.06,0,.35); break;
+    case 'pour': [0,.18,.42].forEach((t,i)=>{tone(220+i*45,.13,'sine',.045,-100,t);noise(.045,.035,t,700);}); break;
+    case 'gulp': tone(155,.13,'sine',.055,-60);noise(.10,.05,.15,800); break;
+    case 'poof': noise(.35,.16,0,850);tone(185,.20,'triangle',.045,130,.12);tone(390,.18,'sine',.035,-120,.27); break;
     case 'lie': tone(392,.12,'square',.07); tone(311,.25,'square',.07,0,.12); break;
     case 'truth': tone(523,.1,'triangle',.1); tone(659,.1,'triangle',.1,0,.1); tone(784,.2,'triangle',.1,0,.2); break;
     case 'end': [523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.11,0,i*.12)); break;
@@ -41,6 +44,18 @@ const GUN=`<svg class="gun" viewBox="0 0 380 130" aria-hidden="true">
   <rect x="80" y="30" width="50" height="40" rx="11" fill="#b6c0ca" stroke="#2b2f36" stroke-width="4"/>
   <line x1="94" y1="34" x2="94" y2="66" stroke="#7b8794" stroke-width="3"/><line x1="106" y1="34" x2="106" y2="66" stroke="#7b8794" stroke-width="3"/><line x1="118" y1="34" x2="118" y2="66" stroke="#7b8794" stroke-width="3"/>
   <path d="M64 30 L48 14 L56 8 L74 28 Z" fill="#4a525c" stroke="#2b2f36" stroke-width="3"/></svg>`;
+const JUG=`<svg class="moon-jug" viewBox="0 0 260 230" aria-hidden="true">
+  <g class="moon-fumes" fill="#acd477" stroke="#315340" stroke-width="3"><path d="M98 64 C65 48 73 18 101 26 C107 3 141 6 148 27 C174 9 198 36 179 55 C202 76 172 96 151 78 C132 101 102 88 98 64Z"/><circle cx="185" cy="18" r="7"/><circle cx="69" cy="55" r="5"/><path d="M118 42 q10-12 22 0 l-2 17 h-18z" fill="#eef4d0"/><circle cx="125" cy="45" r="2" fill="#315340"/><circle cx="135" cy="45" r="2" fill="#315340"/></g>
+  <g class="jug-body"><ellipse cx="131" cy="211" rx="74" ry="10" fill="#170d10" opacity=".28"/>
+  <path d="M164 79 C222 60 231 140 180 145 L171 125 C206 119 204 89 173 101Z" fill="#b99160" stroke="#392b23" stroke-width="7"/>
+  <path d="M99 65 h50 v24 C158 100 187 115 189 163 C192 213 64 215 66 166 C67 121 93 101 99 88Z" fill="#e5d0a2" stroke="#392b23" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M82 151 C101 165 157 165 177 150 L177 181 C159 198 97 198 79 180Z" fill="#ae8553" opacity=".55"/>
+  <path d="M91 114 q-12 13-13 33" fill="none" stroke="#fff0ca" stroke-width="7" stroke-linecap="round"/>
+  <path d="M97 62 h55 v23 h-55z" fill="#c1a170" stroke="#392b23" stroke-width="5"/>
+  <g class="jug-cork"><path d="M103 45 l39-3 5 22-44 2Z" fill="#795132" stroke="#392b23" stroke-width="5"/><path d="M112 48 l2 12 m15-13 2 12" stroke="#c49359" stroke-width="3"/></g>
+  <path d="M89 120 l74-3 3 49-79 3Z" fill="#f7e9c5" stroke="#795132" stroke-width="2"/>
+  <text x="126" y="132" text-anchor="middle" font-family="Georgia,serif" font-size="10" fill="#49382d">THE HOUSE</text>
+  <text x="126" y="156" text-anchor="middle" font-family="Georgia,serif" font-size="25" font-weight="bold" fill="#95485a">XXX</text></g></svg>`;
 const CARD_CAST={K:'LuckyLou',Q:'MadameVex',A:'Rook',J:'Devil'};
 function portrait(code){ return CARD_CAST[code] ? `<span class="portrait-window" aria-hidden="true"><img src="art/${CARD_CAST[code]}.png" alt="" decoding="async"></span>` : ''; }
 function classicImage(file){ const folder=cardPack==='classic'?'':cardPack+'/'; return `<img class="classic-face" src="art/cards/${folder}${file}.png" data-card-code="${file}" alt="" aria-hidden="true" decoding="async">`; }
@@ -87,6 +102,15 @@ function create(host, opts){
   host.addEventListener('error',imageError,true);
   let V=null, built=false, seenB={}, lastFx=null, ovKey='', ovScene=-1, sel=new Set(), picking=false, pending=false, pendT=null, prevBoard=0, lastV=-1, bubT={};
   let choiceContext='', lastChoice=0;
+  let punishment='revolver'; // Older hosts omitted presentation metadata and used the revolver.
+  const moonshine=()=>punishment==='moonshine';
+  function punishmentText(value){
+    const text=String(value==null?'':value);
+    return !moonshine()?text:text.replace(/picks up the revolver/g,'takes the house pour')
+      .replace(/takes the gun/g,'takes the house pour').replace(/bullets/g,'tainted measures').replace(/bullet/g,'tainted measure')
+      .replace(/Call to load another/g,'Call to add another').replace(/pull with/g,'drink with')
+      .replace(/jams 5% of the time/g,'5% chance to spit it out').replace(/loaded/g,'tainted').replace(/Load it\./g,'Pour it.');
+  }
   function selectionChanged(){
     const count=role==='player' && V && V.myTurn && !pending ? (V.mode==='deck' ? sel.size : picking?1:0) : 0;
     if(count===lastChoice) return;
@@ -111,12 +135,13 @@ function create(host, opts){
       else if(v.mode==='poker' && v.poker){
         meta = p.coward ? 'coward-folded' : p.folded ? 'folded' : p.allin ? 'ALL IN' : 'in the hand';
         cyl = Array.from({length:8},(_,k)=>`<i class="${k<p.bet?'':'spent'}"></i>`).join('');
-        odds = p.coward ? 'safe this hand' : `${p.bet} of 8 loaded`;
+        odds = p.coward ? 'safe this hand' : `${p.bet} of 8 ${moonshine()?'tainted':'loaded'}${p.bet>=8?' · 5% escape':''}`;
       } else {
         meta = `${p.cards} card${p.cards===1?'':'s'}`;
         cyl = Array.from({length:6},(_,k)=>`<i class="${k<p.shots?'spent':''}"></i>`).join('');
-        odds = `1 in ${6-p.shots} to die`;
+        odds = `1 in ${6-p.shots} to ${moonshine()?'go ghost':'die'}`;
       }
+      el.querySelector('.cyl').classList.toggle('pours',moonshine());
       el.querySelector('.meta').textContent=meta; el.querySelector('.cyl').innerHTML=cyl; el.querySelector('.odds').textContent=odds;
     });
   }
@@ -134,7 +159,7 @@ function create(host, opts){
       const len=P.board.length, from = len>prevBoard ? prevBoard : 99; prevBoard=len;
       const board=[0,1,2,3,4].map(i=> i<len ? pCard(P.board[i], i>=from?'flip':'', i>=from?`style="animation-delay:${(i-from)*.15}s"`:'') : dCard('?')).join('');
       t.innerHTML=`<div class="lbl">${E.STAGES[P.stage]}</div><div class="board">${board}</div>
-        <div class="claim">${P.allin>=0 ? `<b>${esc(v.players[P.allin].name)} went all in.</b> Match with 8 bullets or fold.` : `Bullets on the table: <b>${P.pot}</b>`}</div>`;
+        <div class="claim">${P.allin>=0 ? `<b>${esc(v.players[P.allin].name)} went all in.</b> Match with 8 ${moonshine()?'tainted measures':'bullets'} or fold.` : `${moonshine()?'Measures':'Bullets'} on the table: <b>${P.pot}</b>`}</div>`;
     }
   }
   function renderControls(){
@@ -157,14 +182,14 @@ function create(host, opts){
       const P=v.poker; if(!P){ c.innerHTML=''; return; }
       const meP=me, n=meP.bet;
       let flag;
-      if(meP.folded) flag = meP.coward ? 'You coward-folded. Safe this hand.' : `You folded. You’ll pull with ${n} bullet${n===1?'':'s'}.`;
+      if(meP.folded) flag = meP.coward ? 'You coward-folded. Safe this hand.' : moonshine()?`You folded. Your pour has ${n} of 8 tainted measures.`:`You folded. You’ll pull with ${n} bullet${n===1?'':'s'}.`;
       else if(v.myTurn) flag = P.allin>=0 ? 'Someone’s all in. Match or fold.' : picking ? 'Tap the card you want to swap.' : 'Your turn. Call or fold.';
       else flag=waitTxt;
       const canSwitch = my && P.allin<0 && P.stage<=1 && !v.switched;
       const cards=v.hand.map((x,i)=> picking&&my ? pCard(x,'pickable',`data-act="swap" data-i="${i}"`,'button') : pCard(x)).join('');
       const btns = P.allin>=0 && P.allin!==v.me
-        ? `<button class="btn red" data-act="match" ${dis}>Match: 8 bullets</button><button class="btn ghost" data-act="fold" ${dis}>Fold, pull with ${n}</button>`
-        : `<button class="btn brass" data-act="call" ${dis}>Call: ${n} → ${Math.min(8,n+1)}</button><button class="btn ghost" data-act="fold" ${dis}>Fold, pull with ${n}</button><button class="btn red" data-act="allin" ${dis}>All in</button>`;
+        ? `<button class="btn red" data-act="match" ${dis}>Match: 8 ${moonshine()?'tainted measures':'bullets'}</button><button class="btn ghost" data-act="fold" ${dis}>Fold, ${moonshine()?'drink':'pull'} with ${n}</button>`
+        : `<button class="btn brass" data-act="call" ${dis}>Call: ${n} → ${Math.min(8,n+1)}</button><button class="btn ghost" data-act="fold" ${dis}>Fold, ${moonshine()?'drink':'pull'} with ${n}</button><button class="btn red" data-act="allin" ${dis}>All in</button>`;
       c.innerHTML=`<div class="turnflag ${v.myTurn?'you':''}">${flag}</div>
         <div class="hand">${cards}</div>
         <div class="hint">${v.hand.length ? `Your best hand: ${E.handName(E.bestHand([...v.hand,...P.board]))}` : ''}</div>
@@ -182,7 +207,7 @@ function create(host, opts){
       <button class="btn ghost" data-act="leave">Leave</button></div>`;
   }
   function renderOverlay(){
-    const v=V, s=v.scene, key = v.over ? 'over' : s ? s.id+':'+(s.stage||'') : '';
+    const v=V, s=v.scene, key = v.over ? 'over:'+punishment : s ? s.id+':'+(s.stage||'')+':'+punishment : '';
     if(key===ovKey) return; ovKey=key;
     const ov=q('.ov'), box=q('.ovbox');
     if(!key){ ov.classList.remove('show'); ovScene=-1; return; }
@@ -194,7 +219,7 @@ function create(host, opts){
       h=`<div class="ovtitle disp ${s.lied?'red':'green'}">${s.lied?'Liar!':'Truth!'}</div>
         <p><b>${esc(a.name)}</b> claimed ${s.cards.length} ${s.cards.length===1?E.D1[s.table]:E.DK[s.table]}:</p>
         <div class="hand">${s.cards.map((c,i)=>dCard(c, 'flip '+(s.truth[i]?'good':'bad'), `style="animation-delay:${i*.18}s"`)).join('')}</div>
-        <p style="margin-top:12px">${s.lied ? `<b>${esc(a.name)}</b> takes the gun.` : `<b>${esc(cl.name)}</b> was wrong and takes the gun.`}</p>`;
+        <p style="margin-top:12px">${s.lied ? `<b>${esc(a.name)}</b> takes ${moonshine()?'the house pour':'the gun'}.` : `<b>${esc(cl.name)}</b> was wrong and takes ${moonshine()?'the house pour':'the gun'}.`}</p>`;
     } else if(s.kind==='showdown'){
       h=`<div class="ovtitle disp brass">Showdown</div><div class="revealrow">${s.board.map(c=>pCard(c,'sm')).join('')}</div>
         ${s.rows.map((r,k)=>`<div class="revealrow flip" style="animation-delay:${k*.25}s"><span class="e">${esc(P(r.pid).emoji)}</span>${r.hand.map(c=>pCard(c,'sm '+(r.win?'good':'bad'))).join('')}<span class="hn ${r.win?'win':''}">${esc(r.name)}</span></div>`).join('')}
@@ -202,37 +227,40 @@ function create(host, opts){
     } else if(s.kind==='pull'){
       const p=P(s.pid), you=s.pid===v.me, res=s.stage==='result';
       const who = you ? `You ${esc(s.why)}.` : `<b>${esc(p.name)}</b> ${esc(s.why)}.`;
-      const out = !res ? '' : s.dead ? `<span style="color:var(--red)">${esc(s.line)}</span>` : `<span style="color:var(--green)">${s.jam?'It JAMMED!':'*click*'}</span>`;
-      h=`<p>${who} Odds: <b>${esc(s.odds)}</b></p>
-        <div class="scene ${res&&s.dead?'banged':''}">${GUN.replace('class="gun"', `class="gun ${res?'':'shaking'}"`)}<div class="victim ${res?(s.dead?'ghosted':''):'shaking'}">${res&&s.dead?'👻':esc(p.emoji)}</div></div>
-        <div class="result disp ${res?'':'dots'}">${out}</div>`;
+      const out = !res ? '' : s.dead ? `<span style="color:var(--red)">${moonshine()?'BAD BATCH!':esc(s.line)}</span>` : `<span style="color:var(--green)">${moonshine()?(s.jam?'Spat it out!':'Still standing.'):(s.jam?'It JAMMED!':'*click*')}</span>`;
+      const sceneClass=moonshine()?(res?(s.dead?'bad-batch':'good-batch'):'moon-wait'):(res&&s.dead?'banged':'');
+      const prop=moonshine()?JUG:GUN.replace('class="gun"', `class="gun ${res?'':'shaking'}"`);
+      h=`${moonshine()?'<div class="lbl">THE HOUSE POUR</div>':''}<p>${who} Odds: <b>${esc(punishmentText(s.odds))}</b></p>
+        <div class="scene ${sceneClass}">${prop}<div class="victim ${res?(s.dead?'ghosted':''):moonshine()?'held-breath':'shaking'}">${res&&s.dead?'👻':esc(p.emoji)}</div></div>
+        <div class="result disp ${res?'':'dots'}">${!res&&moonshine()?'One bad batch':out}</div>`;
       if(res && s.dead && you && root.navigator && navigator.vibrate) try{ navigator.vibrate([200,80,400]); }catch(e){}
     }
     box.innerHTML=h; ov.classList.add('show');
-    box.classList.toggle('flash', !!(s && s.kind==='pull' && s.stage==='result' && s.dead));
+    box.classList.toggle('flash', !!(!moonshine() && s && s.kind==='pull' && s.stage==='result' && s.dead));
     const sid = s ? s.id : 'over';
     if(sid!==ovScene){ box.style.animation='none'; void box.offsetWidth; box.style.animation=''; ovScene=sid; }
   }
-  function doFx(){ const f=V.fx; if(!f) return; if(lastFx===null){ lastFx=f.n; return; } if(f.n!==lastFx){ lastFx=f.n; sfx(f.name); } }
+  function doFx(){ const f=V.fx; if(!f) return; if(lastFx===null){ lastFx=f.n; return; } if(f.n!==lastFx){ lastFx=f.n; sfx(moonshine()?({spin:'pour',click:'gulp',bang:'poof'}[f.name]||f.name):f.name); } }
   function doBubbles(){
     const b=V.bubbles||{};
     Object.keys(b).forEach(pid=>{
       const x=b[pid]; if(seenB[pid]===undefined && lastV<0){ seenB[pid]=x.n; return; }
       if(seenB[pid]===x.n) return; seenB[pid]=x.n;
       const el=q(`.seat[data-pid="${pid}"] .bubble`); if(!el) return;
-      el.textContent=x.t; el.classList.add('show'); clearTimeout(bubT[pid]); bubT[pid]=setTimeout(()=>el.classList.remove('show'),2400);
+      el.textContent=punishmentText(x.t); el.classList.add('show'); clearTimeout(bubT[pid]); bubT[pid]=setTimeout(()=>el.classList.remove('show'),2400);
     });
   }
-  function render(v){
+  function render(v,metadata){
     if(!v) return;
+    if(metadata) punishment=metadata.punishment==='moonshine'?'moonshine':'revolver';
     const first=lastV<0;
     if(v.v!==lastV){ pending=false; clearTimeout(pendT); }
     V=v;
     const context=JSON.stringify([v.mode,v.me,v.turn,v.phase,v.over,v.hand,v.poker&&v.poker.stage,v.switched]);
     if(context!==choiceContext){ sel.clear(); picking=false; choiceContext=context; selectionChanged(); }
     if(!built){ buildSeats(); built=true; }
-    q('.htxt').innerHTML=`<b>The House:</b> “${esc(v.house)}”`;
-    q('.msg').textContent=v.msg;
+    q('.htxt').innerHTML=`<b>The House:</b> “${esc(punishmentText(v.house))}”`;
+    q('.msg').textContent=punishmentText(v.msg);
     updateSeats(); renderTable(); if(role==='player') renderControls(); renderOverlay(); doFx();
     if(first){ Object.keys(v.bubbles||{}).forEach(k=>seenB[k]=v.bubbles[k].n); }
     doBubbles(); lastV=v.v;

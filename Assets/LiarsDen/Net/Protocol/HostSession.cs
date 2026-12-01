@@ -58,6 +58,7 @@ namespace LiarsDen.Net
         GameMode mode = GameMode.Deck;
         bool hostPlays;
         string hostName = "Host";
+        string punishment = "revolver";
 
         /// <summary>How long a dropped player has to reconnect before a bot takes their seat.</summary>
         public long ReconnectGraceMs = 10000;
@@ -89,6 +90,18 @@ namespace LiarsDen.Net
         {
             get => mode;
             set { if (mode != value) { mode = value; LobbyChanged(); } }
+        }
+
+        /// <summary>Public cosmetic host choice, frozen while a game is running. Never changes Core.</summary>
+        public string Punishment
+        {
+            get => punishment;
+            set
+            {
+                if (InGame || (value != "moonshine" && value != "revolver") || value == punishment) return;
+                punishment = value;
+                LobbyChanged();
+            }
         }
 
         /// <summary>True: this screen is also a player (seat 0). False: TV / stream mode, everyone plays on phones.</summary>
@@ -381,9 +394,9 @@ namespace LiarsDen.Net
             transport.Send(p.Connection, json);
         }
 
-        static string StateJson(string role, GameView v)
+        string StateJson(string role, GameView v)
         {
-            var w = new JsonWriter().BeginObject().Prop("op", "state").Prop("role", role).Name("v");
+            var w = new JsonWriter().BeginObject().Prop("op", "state").Prop("role", role).Prop("punishment", punishment).Name("v");
             Protocol.WriteView(w, v);
             return w.EndObject().ToString();
         }
@@ -396,7 +409,7 @@ namespace LiarsDen.Net
             foreach (var p in peers)
             {
                 if (!p.Connected) continue;
-                var w = new JsonWriter().BeginObject().Prop("op", "lobby").Prop("code", Code).Prop("mode", Protocol.ModeName(mode))
+                var w = new JsonWriter().BeginObject().Prop("op", "lobby").Prop("code", Code).Prop("mode", Protocol.ModeName(mode)).Prop("punishment", punishment)
                     .Prop("seated", seated.Contains(p)).Prop("waiting", Math.Max(0, peers.Count - seated.Count)).Name("names").BeginArray();
                 foreach (var n in names) w.Value(n);
                 transport.Send(p.Connection, w.EndArray().EndObject().ToString());

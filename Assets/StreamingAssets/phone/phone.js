@@ -92,7 +92,7 @@ function handle(m){
             if(Number.isInteger(count) && count>=0 && count<=3) send({op:'choice', count});
           } : null});
       }
-      ui.render(m.v);
+      ui.render(m.v,{punishment:m.punishment});
       return;
     }
     case 'err': if(ui) ui.error(m.e); return;
@@ -103,8 +103,10 @@ function waiting(){
   const L=lobby, names=L && Array.isArray(L.names) ? L.names : [];
   const where = L && MODES[L.mode] ? `, playing ${MODES[L.mode]}` : '';
   const seat = !L ? '' : L.seated ? ' You’ve got a seat.' : ' The table’s full, so you’ll watch this one.';
+  const penalty = L && L.punishment==='moonshine' ? 'Moonshine · the house pour' : 'Classic revolver';
   app.innerHTML=`<div class="lobby"><div class="devil" aria-hidden="true">😈</div><h2 class="disp big">You’re in.</h2>
     <p class="fine">Room <b>${esc(me.code)}</b>${where}.${seat} Waiting for the host to start…</p>
+    <p class="fine punishment-setting">${penalty}</p>
     ${names.length ? `<div class="plist">${names.map(n=>`<div class="pl">${esc(n)}</div>`).join('')}</div>` : ''}
     <button class="btn ghost" data-go="leave">Leave</button></div>`;
   app.onclick=e=>{ UI.unlock(); if(e.target.closest('[data-go="leave"]')) leave(); };

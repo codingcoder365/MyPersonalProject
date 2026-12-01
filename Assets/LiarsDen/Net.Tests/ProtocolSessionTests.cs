@@ -487,6 +487,37 @@ namespace LiarsDen.Net.Tests
             }
         }
 
+        [Test]
+        public void Punishment_IsPublicHostMetadata_FrozenDuringMatch_AndDoesNotChangeRules()
+        {
+            var aWire = new FakeTransport(); var bWire = new FakeTransport();
+            var a = Room(aWire, true); var b = Room(bWire, true);
+            a.Punishment = "moonshine";
+            b.Punishment = "revolver";
+            Join(a, 1); Join(b, 1);
+            a.Tick(0); b.Tick(0);
+            Assert.AreEqual("moonshine", aWire.Last(1, "lobby")["punishment"]);
+            Assert.AreEqual("revolver", bWire.Last(1, "lobby")["punishment"]);
+            Assert.IsTrue(a.Start(1, new Random(37))); Assert.IsTrue(b.Start(1, new Random(37)));
+            a.Punishment = "revolver"; a.Punishment = "invalid";
+            Assert.AreEqual("moonshine", a.Punishment, "Host cosmetics are frozen during play.");
+            long now = 1;
+            for (int step = 0; step < 8; step++)
+            {
+                now = a.Game.Wait != null ? a.Game.Wait.At : now + 100;
+                a.Tick(now); b.Tick(now);
+                Assert.AreEqual(Protocol.ViewJson(GameEngine.View(a.Game, -1)), Protocol.ViewJson(GameEngine.View(b.Game, -1)));
+                Assert.AreEqual(Protocol.ViewJson(GameEngine.View(a.Game, 1)), Protocol.ViewJson(GameEngine.View(b.Game, 1)));
+            }
+            var state = aWire.Last(1, "state");
+            Assert.AreEqual("moonshine", state["punishment"]);
+            Assert.IsFalse(Obj(state["v"]).ContainsKey("punishment"), "Cosmetics stay outside the Core view contract.");
+            a.BackToLobby(now + 1); a.Punishment = "revolver";
+            Assert.AreEqual("revolver", a.Punishment);
+            a.Punishment = "invalid";
+            Assert.AreEqual("revolver", a.Punishment);
+        }
+
         static HostSession Room(FakeTransport wire, bool hostPlays = false) => new HostSession(wire, new Random(3), "ABCD") { HostPlays = hostPlays };
         static void Join(HostSession room, int connection, long now = 0, string id = null, string code = "ABCD")
         {

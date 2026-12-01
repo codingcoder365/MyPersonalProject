@@ -32,9 +32,17 @@ namespace LiarsDen.Presentation
             baseFov = cam ? cam.fieldOfView : 40f;
         }
 
-        public void Focus(Vector3 point)
+        float focusPush = 0.5f, focusZoom = 0.82f;
+
+        /// <summary>
+        /// Push in on <paramref name="point"/>. <paramref name="push"/> is how far toward it the camera travels (0–1),
+        /// <paramref name="zoom"/> the field-of-view multiplier. Defaults are the original close-up.
+        /// </summary>
+        public void Focus(Vector3 point, float push = 0.5f, float zoom = 0.82f)
         {
             focusPoint = point;
+            focusPush = push;
+            focusZoom = zoom;
             focusing = true;
         }
 
@@ -63,7 +71,7 @@ namespace LiarsDen.Presentation
             rot = turn * rot;
             if (f > 0f)
             {
-                var pushPos = Vector3.Lerp(basePos, focusPoint, 0.5f) + Vector3.up * 0.1f;
+                var pushPos = Vector3.Lerp(basePos, focusPoint, focusPush) + Vector3.up * 0.1f;
                 pos = Vector3.Lerp(pos, pushPos, f);
                 rot = Quaternion.Slerp(baseRot, Quaternion.LookRotation(focusPoint - pushPos, Vector3.up), f);
             }
@@ -74,7 +82,7 @@ namespace LiarsDen.Presentation
                 rot *= Quaternion.Euler(0f, 0f, (Mathf.PerlinNoise(t * 35f, 9f) - 0.5f) * 6f * s);
             }
             transform.SetPositionAndRotation(pos, rot);
-            if (cam) cam.fieldOfView = Mathf.Lerp(baseFov, baseFov * 0.82f, f);
+            if (cam) cam.fieldOfView = Mathf.Lerp(baseFov, baseFov * focusZoom, f);
         }
     }
 }

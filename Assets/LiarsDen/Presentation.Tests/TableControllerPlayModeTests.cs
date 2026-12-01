@@ -25,11 +25,14 @@ namespace LiarsDen.Presentation.Tests
         Transform ui;
         CardStyle originalCardStyle;
         int originalJukeboxSetting;
+        PunishmentStyle originalPunishment;
 
         [UnitySetUp]
         public IEnumerator LoadGame()
         {
             originalCardStyle = CardArtwork.CurrentStyle;
+            originalPunishment = PunishmentSettings.Style;
+            PunishmentSettings.SetStyle(PunishmentStyle.Revolver);
             originalJukeboxSetting = PlayerPrefs.GetInt("racket.jukebox", 1);
             PlayerPrefs.SetInt("racket.jukebox", 1);
             CardArtwork.SetStyle(CardStyle.Classic);
@@ -47,6 +50,7 @@ namespace LiarsDen.Presentation.Tests
         public IEnumerator Cleanup()
         {
             CardArtwork.SetStyle(originalCardStyle);
+            PunishmentSettings.SetStyle(originalPunishment);
             PlayerPrefs.SetInt("racket.jukebox", originalJukeboxSetting);
             foreach (var phone in phones) { phone.Abort(); phone.Dispose(); }
             phones.Clear();
@@ -61,6 +65,40 @@ namespace LiarsDen.Presentation.Tests
             }
             controller = null;
             ui = null;
+        }
+
+        [UnityTest]
+        public IEnumerator MoonshineProp_RevealsPoisonOnlyAfterResult_AndRevolverStillWorks()
+        {
+            PunishmentSettings.SetStyle(PunishmentStyle.Moonshine);
+            controller.StartGame(GameMode.Deck);
+            yield return null;
+            controller.enabled = false;
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var moonshine = (MoonshineView)typeof(TableController).GetField("moonshine", flags).GetValue(controller);
+            var gun = (RevolverView)typeof(TableController).GetField("gun", flags).GetValue(controller);
+            var cast = (CharacterView[])typeof(TableController).GetField("chars", flags).GetValue(controller);
+            Assert.That(moonshine.gameObject.activeSelf, Is.True);
+            Assert.That(gun.gameObject.activeSelf, Is.False);
+            var view = GameEngine.View(controller.Game, -1);
+            view.Scene = new LiarsDen.Core.Scene { Id = 900, Kind = SceneKind.Pull, Stage = PullStage.Spin, Pid = 0,
+                Dead = true, Jam = true, Line = "must stay hidden" };
+            int version = controller.Game.Version;
+            moonshine.Apply(view, cast);
+            yield return new WaitForSecondsRealtime(.35f);
+            Assert.That(moonshine.IsDrinking, Is.True);
+            Assert.That(moonshine.PoisonVisible, Is.False);
+            view.Scene.Stage = PullStage.Result;
+            moonshine.Apply(view, cast);
+            yield return new WaitForSecondsRealtime(.35f);
+            Assert.That(moonshine.PoisonVisible, Is.True);
+            Assert.That(controller.Game.Version, Is.EqualTo(version), "The cosmetic punishment cannot advance Core.");
+            moonshine.GoHome();
+            Assert.That(moonshine.PoisonVisible, Is.False);
+            PunishmentSettings.SetStyle(PunishmentStyle.Revolver);
+            controller.StartGame(GameMode.Deck);
+            Assert.That(moonshine.gameObject.activeSelf, Is.False);
+            Assert.That(gun.gameObject.activeSelf, Is.True);
         }
 
         [UnityTest]

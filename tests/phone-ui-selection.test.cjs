@@ -38,7 +38,7 @@ function setup(mode='deck',storedPack){
     hand:mode==='deck'?['K','Q','A','J']:[{r:13,s:0},{r:12,s:1}],deck:{table:'K',pile:0,last:null},poker:{stage:0,board:[],pot:0,allin:-1}};
   ui.render(view);
   const click=(act,i)=>{const button=node('[data-act="'+act+'"]');button.disabled=false;button.dataset={act,i:String(i)};host.onclick({target:{closest:()=>button}});};
-  const render=change=>{view={...view,...change};ui.render(view);};
+  const render=(change,metadata)=>{view={...view,...change};ui.render(view,metadata);};
   return {ui,counts,actions,click,render,node,host,storage,listeners};
 }
 
@@ -186,4 +186,41 @@ test('loaded art owns its silhouette; failed themes use the same Classic face th
   p.listeners.get('error')({target:back});assert.equal(back.hidden,true);
   assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[]);
   p.ui.dispose();assert.equal(p.listeners.size,0);
+});
+
+test('Moonshine suspense never reads an outcome and preserves exact six/eight-slot public odds',()=>{
+  const p=setup();
+  const scene={id:21,kind:'pull',pid:0,why:'called it wrong',odds:'1 in 3',stage:'spin'};
+  for(const key of ['dead','jam','line']) Object.defineProperty(scene,key,{get(){throw new Error('Early outcome read: '+key);}});
+  assert.doesNotThrow(()=>p.render({scene,myTurn:false,phase:'busy'},{punishment:'moonshine'}));
+  const html=p.node('.ovbox').innerHTML;
+  assert.ok(html.includes('class="moon-jug"'));assert.ok(html.includes('One bad batch'));
+  assert.ok(html.includes('1 in 3'));assert.ok(!html.includes('class="gun'));
+  assert.ok(!html.includes('scene bad-batch'));assert.ok(!html.includes('ghosted'));
+  assert.equal((p.node('.seat[data-pid="0"] .cyl').innerHTML.match(/<i /g)||[]).length,6);
+  const q=setup('poker');q.render({scene:{id:22,kind:'pull',pid:0,why:'folded',odds:'8 of 8 loaded, jams 5% of the time',stage:'spin'}},{punishment:'moonshine'});
+  assert.ok(q.node('.ovbox').innerHTML.includes('8 of 8 tainted, 5% chance to spit it out'));
+  assert.equal((q.node('.seat[data-pid="0"] .cyl').innerHTML.match(/<i /g)||[]).length,8);
+  assert.ok(q.node('.controls').innerHTML.includes('drink with'));
+});
+
+test('Moonshine outcomes use comic pour language, while old hosts keep the revolver',()=>{
+  const p=setup();const scene={id:25,kind:'pull',pid:0,why:'got caught lying',odds:'1 in 4',stage:'result',dead:false,jam:false};
+  p.render({scene},{punishment:'moonshine'});assert.ok(p.node('.ovbox').innerHTML.includes('Still standing.'));
+  p.render({scene:{...scene,id:26,jam:true}});assert.ok(p.node('.ovbox').innerHTML.includes('Spat it out!'));
+  p.render({scene:{...scene,id:27,dead:true,line:'old revolver gag'}});
+  assert.ok(p.node('.ovbox').innerHTML.includes('BAD BATCH!'));assert.ok(p.node('.ovbox').innerHTML.includes('scene bad-batch'));
+  assert.ok(!p.node('.ovbox').innerHTML.includes('old revolver gag'));
+  p.render({},{});assert.ok(p.node('.ovbox').innerHTML.includes('class="gun'));assert.ok(p.node('.ovbox').innerHTML.includes('old revolver gag'));
+  const q=setup();q.render({scene});assert.ok(q.node('.ovbox').innerHTML.includes('*click*'));
+  q.render({scene:{...scene,id:28,jam:true}},{punishment:'revolver'});assert.ok(q.node('.ovbox').innerHTML.includes('It JAMMED!'));
+});
+
+test('host punishment metadata is cosmetic and cannot clear selection or send an action',()=>{
+  const p=setup();p.click('sel',1);p.click('sel',3);
+  p.render({msg:'Player1 picks up the revolver…'},{punishment:'moonshine'});
+  assert.equal(p.node('.msg').textContent,'Player1 takes the house pour…');
+  assert.equal((p.node('.controls').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
+  p.render({},{punishment:'revolver'});assert.deepEqual(p.counts,[1,2]);assert.deepEqual(p.actions,[]);
+  p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[1,3]}]);
 });

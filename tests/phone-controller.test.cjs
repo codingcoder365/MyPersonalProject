@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../Assets/StreamingAssets/phone/phone.js'), 'utf8');
 
 function phone() {
-  const sockets = [], timers = new Map(), handlers = {}, views = [], options = [], memory = new Map();
+  const sockets = [], timers = new Map(), handlers = {}, views = [], metadata = [], options = [], memory = new Map();
   let sequence = 0, disposed = 0;
   const inputs = {'#jc': {value: 'ABCD'}, '#jn': {value: 'Phone'}, '.err': {textContent: ''}};
   const app = {innerHTML: '', onclick: null, querySelector: key => inputs[key]};
@@ -22,7 +22,7 @@ function phone() {
   const context = {
     window:{LD_ENGINE:{AVATARS:['raccoon']}, LD_UI:{unlock(){}, create(_app,opts){
       options.push(opts);
-      return {role:opts.role, render:v=>views.push(v), error(){}, dispose(){disposed++;}};
+      return {role:opts.role, render:(v,meta)=>{views.push(v);metadata.push(meta);}, error(){}, dispose(){disposed++;}};
     }}}, document, location:{protocol:'http:',host:'127.0.0.1:3000',search:''},
     localStorage:{getItem:key=>memory.get(key),setItem:(key,value)=>memory.set(key,value)},
     WebSocket:Socket, URLSearchParams,
@@ -40,8 +40,20 @@ function phone() {
     assert.ok(entry,`expected ${delay}ms timer`);
     timers.delete(entry[0]);entry[1].fn();
   };
-  return {app,sockets,timers,views,options,click,wake,latest,receive,connect,runTimer,get disposed(){return disposed;}};
+  return {app,sockets,timers,views,metadata,options,click,wake,latest,receive,connect,runTimer,get disposed(){return disposed;}};
 }
+
+test('host punishment stays outside the Core view and reaches phone/lobby presentation',()=>{
+  const p=phone();p.connect();
+  p.receive({op:'lobby',mode:'deck',names:['Phone'],seated:true,punishment:'moonshine'});
+  assert.match(p.app.innerHTML,/Moonshine · the house pour/);
+  p.receive({op:'state',role:'player',punishment:'moonshine',v:{me:0,hand:['K']}});
+  assert.equal(p.metadata[0].punishment,'moonshine');assert.equal(p.views[0].punishment,undefined);
+  p.receive({op:'state',role:'player',v:{me:0,hand:['Q']}});
+  assert.equal(p.metadata[1].punishment,undefined);
+  p.receive({op:'lobby',mode:'poker',names:[],punishment:'revolver'});
+  assert.match(p.app.innerHTML,/Classic revolver/);
+});
 
 test('joining sends identity and private player states render',()=>{
   const p=phone();p.connect();

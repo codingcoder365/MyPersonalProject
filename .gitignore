@@ -46,3 +46,5 @@ __pycache__/
 *.pyc
 Assets/InitTestScene*.unity
 Assets/InitTestScene*.unity.meta
+Assets/_Recovery/
+Assets/_Recovery.meta
