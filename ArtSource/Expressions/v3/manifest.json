@@ -1,0 +1,4920 @@
+{
+  "revision": 3,
+  "characters": [
+    "Rook",
+    "LuckyLou",
+    "MadameVex",
+    "BigTony",
+    "Fox",
+    "Frog",
+    "Owl",
+    "Octopus",
+    "Rooster",
+    "Ruby",
+    "Dorian"
+  ],
+  "frames": 440,
+  "frame_format": "768x768 RGBA, angle index0 = model -Y front; +45 toward +X",
+  "poses": {
+    "angle": 1,
+    "worried": 10,
+    "smug": 20,
+    "shocked": 30,
+    "blink": 40
+  },
+  "changed_neutrals": {
+    "all11": "New differentiated body/wardrobe sources; Ruby continuous upper-bust sculpt and lower sweetheart neckline.",
+    "Owl and Rooster": "External under-beak mouth removed; rigid articulated beak is the only mouth."
+  },
+  "facial_changes": [
+    "Birds have rigid upper/lower beak geometry and contained palate surfaces; no generic lips, teeth or tongues.",
+    "Long muzzles use real hinged lower jaws for shock; closed creases trace actual skin.",
+    "Lou retains original long incisors and toothpick; Dorian retains canine.",
+    "Frog and Octopus have no human tooth strip; Ruby/Vex lip accents follow real jaw surfaces."
+  ],
+  "original_blends_preserved": {
+    "ArtSource\\Bear.blend": "127b94508ab566f3071bbe76a332b6d9dd7fb2f0e1bdfe4265d72f2b435f801f",
+    "ArtSource\\BigTony.blend": "d70e193e3dad2b073e8e964244fbb7f0bd5fbba211b46ab3891f4f7d55fa7f20",
+    "ArtSource\\CasinoProps.blend": "14a4705aa2a5888dd68ec52d72e11775c702a44e4a04135ad2cd2c7bd81e4562",
+    "ArtSource\\Devil.blend": "94531b3ea9bfcf79f3763ad95272a5675cecb5deed8facba618e2e00646e2b3d",
+    "ArtSource\\DevilVial.blend": "945a9ceddab3d433447f97665ee3e6db474352df780ceced7b6067b8aa327688",
+    "ArtSource\\Dorian.blend": "fd5a4dd57e733e948430cc01862bc4618d9dc44603228ea342a1dd09c62f29cd",
+    "ArtSource\\Fox.blend": "d77c09ab1d35049dedf63490bbe4dbc504a0eac8b0027aa3c10665a55318e9b1",
+    "ArtSource\\Frog.blend": "d5b583b8903641ddf10178e7f8f360a276d2871735ae8f0928dd863ce68c2d41",
+    "ArtSource\\LuckyLou.blend": "064210075dec00b3b563bb0fd5098ea1159cca996738a17c412aea36c59840e3",
+    "ArtSource\\MadameVex.blend": "e9ffb7b7841ab00c448f3899dbd75c1a9369aa9e3dbea46799a3a954effefcc5",
+    "ArtSource\\Monkey.blend": "f6974bb4fcc29b4400189e51a6ba1b9adc8464d6b19e1f8de7eeb12d490c169c",
+    "ArtSource\\MoonshineJug.blend": "cabf307e060f138e34f46e4109628e77d046fd78797b355c3fb51bd965fdf6f8",
+    "ArtSource\\Octopus.blend": "bfda7e26239d2c5c55647e16a44f9be9ac2904b2eed2da86603c89c531af1903",
+    "ArtSource\\Owl.blend": "ac64ed10bc043c540f50f3255cd306c07d2335a791530f3dc7f5c0a55f32b6f3",
+    "ArtSource\\Revolver.blend": "e85f61b2ca4f5f4d720a67f003294e6f473530aa62a5bfd00a058e18c0e46e6f",
+    "ArtSource\\Rook.blend": "6b36944ef0d4000ad14777759db23fa31af5bdb66e6f03b03b0cfc8364bf44e9",
+    "ArtSource\\Rooster.blend": "c757db7ab4cf37dab675c9347753fd7416a014f843566529fe6227da72ffdf18",
+    "ArtSource\\Ruby.blend": "2edae97944040ac56049eb3c10090ffcaefaedab4a21201a2c33ac9fc03d0afb",
+    "ArtSource\\Unicorn.blend": "f8314fce28e649126be48f5cab4d317abfee1661adaa7a02a58163a5c7f8933f",
+    "ArtSource\\Wolf.blend": "c143a0ff11e8d3045fcdb1fc5a4757a24628a08e2a75f62968e6e670a9d59fde",
+    "ArtSource\\Expressions\\v1\\Ruby-first-draft.blend": "cbb6f1fb90f9cd0d582320f057f2a6a357c4cc69038b1f95aec2de5f3bbbdd88",
+    "ArtSource\\Expressions\\v2\\BigTony.blend": "3a50470a8a53096053c5056844bf9f48d83f33643b5ff69c402c9676bb419bd0",
+    "ArtSource\\Expressions\\v2\\Dorian.blend": "0c17e4c884017a3c1b2734754829f3d63f7de1fd3994be186becedc36a5ffce4",
+    "ArtSource\\Expressions\\v2\\Fox.blend": "3820a0892b7b21ab520b89b3ff5b38fa25b39fa03d3942158f5ddfd42aac94ee",
+    "ArtSource\\Expressions\\v2\\Frog.blend": "480e3510ba367da458e7fb1628c89db4746270628cc30495e0dc67f6b81ce6cd",
+    "ArtSource\\Expressions\\v2\\LuckyLou.blend": "660c1fee91725cf12c2aeaef4013588e90f3f76c7aa8bd04871cc680fd761071",
+    "ArtSource\\Expressions\\v2\\MadameVex.blend": "09fae3e439d87c7fda107eef9a72876e26430dacb92b8d6674597c5a34b036e3",
+    "ArtSource\\Expressions\\v2\\Octopus.blend": "d9bf177c35166303fef12a3c94e42c19d8c550d40fcb6aa53b94d9129c82fce3",
+    "ArtSource\\Expressions\\v2\\Owl.blend": "4067ae24a6fb7a4b1a74c76077d80bd5b1237f6f036613771dfc12a3026da7d3",
+    "ArtSource\\Expressions\\v2\\Rook.blend": "e0b4f29c38f92f906f6370ecb96a7695e7eb968c736c28eb522831944901d1c2",
+    "ArtSource\\Expressions\\v2\\Rooster.blend": "e7df177b5ca6808b846268a1e7737b01641b39fd1889fddbe170ae63d0f3c5f9",
+    "ArtSource\\Expressions\\v2\\Ruby.blend": "351d7a9b2f1b7ea990cff37a13750acb438b155070becf57be9bd232dc2f7ba8"
+  },
+  "historical_blend_count": 32,
+  "blink_fixes": "Ruby and Dorian neutral eyelid geometry hides during blink; Ruby eye glints now follow eye visibility.",
+  "png_metadata": "Existing .png.meta files must remain unchanged; all expected texture paths already exist.",
+  "source_workflow": [
+    "Run build_bodies_v3.py --project PROJECT --out STAGING for the ten body sources.",
+    "Run build_glamour_cast_v3.py --project PROJECT --out STAGING --ids Ruby for Ruby body.",
+    "Combine those eleven .blend sources, then run refine_expressions_v3.py --project PROJECT --source-root COMBINED --out RENDERS --ids Rook LuckyLou MadameVex BigTony Fox Frog Owl Octopus Rooster Ruby Dorian --angles 0 1 2 3 4 5 6 7 --expressions angle blink worried smug shocked"
+  ],
+  "asset_authorship": "Original project geometry revised by Codex-assisted Blender scripting. No image-model output or third-party assets.",
+  "checks": [
+    {
+      "id": "Rook",
+      "frame": "angle0",
+      "alpha_bounds": [
+        187,
+        87,
+        621,
+        741
+      ],
+      "sha256": "cf571b7aa08f6d21349384f74cebec9edbf979f445fe55593462c10627a53804"
+    },
+    {
+      "id": "Rook",
+      "frame": "angle1",
+      "alpha_bounds": [
+        201,
+        88,
+        589,
+        745
+      ],
+      "sha256": "cbfac7fd115650312cdfbae26dfa6be5f9b699187d45936d386f475ec2cc0739"
+    },
+    {
+      "id": "Rook",
+      "frame": "angle2",
+      "alpha_bounds": [
+        228,
+        88,
+        481,
+        745
+      ],
+      "sha256": "e11dbe4d9bb2be240e97423867192bad6afaaa6618ce40a33536b3e8adc06596"
+    },
+    {
+      "id": "Rook",
+      "frame": "angle3",
+      "alpha_bounds": [
+        201,
+        88,
+        544,
+        742
+      ],
+      "sha256": "0cafef66faf3c6fff224dc611fa88f82bd71e2796291c06cd801b75985d09111"
+    },
+    {
+      "id": "Rook",
+      "frame": "angle4",
+      "alpha_bounds": [
+        147,
+        88,
+        581,
+        737
+      ],
+      "sha256": "7e66d237869db3c952f5dba59ca4fbc1eff1e1840825e5a07964f679ee93b369"
+    },
+    {
+      "id": "Rook",
+      "frame": "angle5",
+      "alpha_bounds": [
+        179,
+        86,
+        567,
+        742
+      ],
+      "sha256": "a33b175b1fa7b122d4927a7b9bc9e76104242b2327d477a9c0b7db7cd48732e8"
+    },
+    {
+      "id": "Rook",
+      "frame": "angle6",
+      "alpha_bounds": [
+        287,
+        85,
+        540,
+        745
+      ],
+      "sha256": "0588595975030c9e70e229b4c3ad01c30e4487e374f6b967d3a8ad58234fbb5f"
+    },
+    {
+      "id": "Rook",
+      "frame": "angle7",
+      "alpha_bounds": [
+        224,
+        85,
+        567,
+        745
+      ],
+      "sha256": "7dc340e76e7d2d757e97b1388cc88b18a1392711041869ab31e7a20f0f74953c"
+    },
+    {
+      "id": "Rook",
+      "frame": "blink0",
+      "alpha_bounds": [
+        187,
+        87,
+        621,
+        741
+      ],
+      "sha256": "ae277a09eabbe58fe779c7749923e0ebca0750e495e2490d8d2d604a581be670"
+    },
+    {
+      "id": "Rook",
+      "frame": "blink1",
+      "alpha_bounds": [
+        201,
+        88,
+        589,
+        745
+      ],
+      "sha256": "d4b948f6ee9b423ed1c4c4c430d813d7746c1bc750be9fbefee35ca88cd56686"
+    },
+    {
+      "id": "Rook",
+      "frame": "blink2",
+      "alpha_bounds": [
+        228,
+        88,
+        481,
+        745
+      ],
+      "sha256": "38fd34cf0b2594b14c44e0961f58aa36eb54aa87e4a9697b3c14a4e90d68b9f5"
+    },
+    {
+      "id": "Rook",
+      "frame": "blink3",
+      "alpha_bounds": [
+        201,
+        88,
+        544,
+        742
+      ],
+      "sha256": "c1b5f22b4bd9c81ec80a4b19159dec4899af3f96e040370901e364fe2e005967"
+    },
+    {
+      "id": "Rook",
+      "frame": "blink4",
+      "alpha_bounds": [
+        147,
+        88,
+        581,
+        737
+      ],
+      "sha256": "b46455a746f8f09d185dded459227261e5b241c3afbcf8079a06093a33f64f1b"
+    },
+    {
+      "id": "Rook",
+      "frame": "blink5",
+      "alpha_bounds": [
+        179,
+        86,
+        567,
+        742
+      ],
+      "sha256": "06b8d4f21b7bf372d156e9150fdd5699197cc1c44482d000fe5c6fa3d9a59c4e"
+    },
+    {
+      "id": "Rook",
+      "frame": "blink6",
+      "alpha_bounds": [
+        287,
+        85,
+        540,
+        745
+      ],
+      "sha256": "c680a0cda5c079c525a1c4bde7b39edb7c7451ab7d49cc4e010ff0f7a329fafb"
+    },
+    {
+      "id": "Rook",
+      "frame": "blink7",
+      "alpha_bounds": [
+        224,
+        85,
+        567,
+        745
+      ],
+      "sha256": "d1f78d8fec1680c93164defbb088a938baaf2c9416fa8ffc81db14145d7ce2c2"
+    },
+    {
+      "id": "Rook",
+      "frame": "worried0",
+      "alpha_bounds": [
+        187,
+        86,
+        621,
+        741
+      ],
+      "sha256": "24685f61c993da0a42b886e423fc0db58121fcd006ce95f0071c2593b24b0e8f"
+    },
+    {
+      "id": "Rook",
+      "frame": "worried1",
+      "alpha_bounds": [
+        201,
+        86,
+        589,
+        745
+      ],
+      "sha256": "76688512ff7c600da8eb03595170ddbe691ff595eb68c45069d00e2814d8d70e"
+    },
+    {
+      "id": "Rook",
+      "frame": "worried2",
+      "alpha_bounds": [
+        231,
+        87,
+        481,
+        745
+      ],
+      "sha256": "6c8d4d03def6fe24eeb4dcfef944a099c9c43bcd3f1f9a91a5e3249ed7855135"
+    },
+    {
+      "id": "Rook",
+      "frame": "worried3",
+      "alpha_bounds": [
+        201,
+        89,
+        544,
+        742
+      ],
+      "sha256": "67a56fb7de2c91cf39e0033d41a7632885c9bb8ef0eb8b797e711c514b4aa0d3"
+    },
+    {
+      "id": "Rook",
+      "frame": "worried4",
+      "alpha_bounds": [
+        147,
+        88,
+        581,
+        737
+      ],
+      "sha256": "0133b1830a227c3b04e5571c6238dc53ec58c3846b2708f2926fd90b83cd38e0"
+    },
+    {
+      "id": "Rook",
+      "frame": "worried5",
+      "alpha_bounds": [
+        179,
+        86,
+        567,
+        742
+      ],
+      "sha256": "12b23e4dbfe57e2c8064047fc1898d5b0293ac7d09928832e6bda6eedd50bdfe"
+    },
+    {
+      "id": "Rook",
+      "frame": "worried6",
+      "alpha_bounds": [
+        287,
+        85,
+        537,
+        745
+      ],
+      "sha256": "d5ac643a5ab210b692e05da5f4588b2338f5d7dffd880717b17bc427f57c8edc"
+    },
+    {
+      "id": "Rook",
+      "frame": "worried7",
+      "alpha_bounds": [
+        224,
+        84,
+        567,
+        745
+      ],
+      "sha256": "851195e0ca4a9b69697d9709b7ec6f56e12cd137f6a2d858a8de40d9d7d7259a"
+    },
+    {
+      "id": "Rook",
+      "frame": "smug0",
+      "alpha_bounds": [
+        187,
+        90,
+        621,
+        741
+      ],
+      "sha256": "93813ae446da3b398f525f20bf1170fa972cd112f2f42b156cb1fc0c397606e4"
+    },
+    {
+      "id": "Rook",
+      "frame": "smug1",
+      "alpha_bounds": [
+        201,
+        91,
+        589,
+        745
+      ],
+      "sha256": "642cf00933db4a4b3d331d475d49b5446879deeec17b4bfc6a0ec241e0d9ddb3"
+    },
+    {
+      "id": "Rook",
+      "frame": "smug2",
+      "alpha_bounds": [
+        223,
+        88,
+        481,
+        745
+      ],
+      "sha256": "8ef382df4a25470a1113b0a52e1c42c50b77a2ea375d906c402aa039b4255424"
+    },
+    {
+      "id": "Rook",
+      "frame": "smug3",
+      "alpha_bounds": [
+        201,
+        89,
+        544,
+        742
+      ],
+      "sha256": "20f845fa7c0de2289a57c58f48dacc355ffabb053f9b6a41a1ecce8e3c5580f0"
+    },
+    {
+      "id": "Rook",
+      "frame": "smug4",
+      "alpha_bounds": [
+        147,
+        87,
+        581,
+        737
+      ],
+      "sha256": "d9e9f618e6eb4ac5197574c48391ba925e79467a4676c3a8961e2cad4884dda0"
+    },
+    {
+      "id": "Rook",
+      "frame": "smug5",
+      "alpha_bounds": [
+        179,
+        86,
+        567,
+        742
+      ],
+      "sha256": "5f13a8adcd9dc2e3ac8ac7064430e25e44a19e00a0cfc614123ba39937d8d9ba"
+    },
+    {
+      "id": "Rook",
+      "frame": "smug6",
+      "alpha_bounds": [
+        287,
+        86,
+        545,
+        745
+      ],
+      "sha256": "58a8685abe9efc1250471aeecce6b8eb753d3da703cfd128748bcb4a093188c5"
+    },
+    {
+      "id": "Rook",
+      "frame": "smug7",
+      "alpha_bounds": [
+        224,
+        87,
+        567,
+        745
+      ],
+      "sha256": "ed5d9822b30e316034bc300697634e8412a2218860844767a88e3ed50b56a07b"
+    },
+    {
+      "id": "Rook",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        187,
+        86,
+        621,
+        741
+      ],
+      "sha256": "f8d6ecd3bfd406cc6ae5c42ddc90b36537c0830e2e800b348b3d5f22d94dfe58"
+    },
+    {
+      "id": "Rook",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        201,
+        87,
+        589,
+        745
+      ],
+      "sha256": "08031a15e08433780f8788222c5825fc37fbb67f0cd0bfb187d3322047b286ee"
+    },
+    {
+      "id": "Rook",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        234,
+        88,
+        486,
+        745
+      ],
+      "sha256": "08bd319249bada58aa08c2bb592b381205396a2aa02c24bed5177f6019d8c81f"
+    },
+    {
+      "id": "Rook",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        201,
+        90,
+        544,
+        742
+      ],
+      "sha256": "df00f29b807a9f73df81ad162cc2c74e51fc91cca74f5ed017deecb9f3e5293a"
+    },
+    {
+      "id": "Rook",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        147,
+        90,
+        581,
+        737
+      ],
+      "sha256": "78e1bcfc569997cb50851c2fbea4fddbb6ba8f82d975ba1a8f10d87b500d3c7a"
+    },
+    {
+      "id": "Rook",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        179,
+        87,
+        567,
+        742
+      ],
+      "sha256": "6dcdf0f3308da3e7d2f8fc2e33f6e979410b2059616cfa8bb47e4bee9a291d56"
+    },
+    {
+      "id": "Rook",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        282,
+        85,
+        534,
+        745
+      ],
+      "sha256": "6a544ad8f04c496b91889fd9a0cedf20defbe1b9a60b1be8c925dcbe137987b7"
+    },
+    {
+      "id": "Rook",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        224,
+        85,
+        567,
+        745
+      ],
+      "sha256": "bc7f6bbf605d5203c9b5c6d596fcfcdd7a9672ee67504373ce3587bfbe8718ac"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "angle0",
+      "alpha_bounds": [
+        184,
+        33,
+        625,
+        741
+      ],
+      "sha256": "e80746f28476dc16074cb332ae8c897cf0fe09d2c4416d656fbf60c50556f350"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "angle1",
+      "alpha_bounds": [
+        197,
+        32,
+        587,
+        743
+      ],
+      "sha256": "d8ed4680e29afc1360e47bed42eeb4c6a1a6fb1d998c25de7240c50524e40a3e"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "angle2",
+      "alpha_bounds": [
+        185,
+        35,
+        487,
+        743
+      ],
+      "sha256": "b3447685331803137cf2730f58124572d1861c1ef0ec38e9f36d2446642b0e88"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "angle3",
+      "alpha_bounds": [
+        145,
+        39,
+        547,
+        741
+      ],
+      "sha256": "e6d1227c00163cca883872f861cedb8e7c0294867198bd22d7a87ccabbad3812"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "angle4",
+      "alpha_bounds": [
+        143,
+        41,
+        584,
+        737
+      ],
+      "sha256": "c31f4ea7ecb151bbd7f381ea2883eed00b051f3d668e1efb2275f8a870a2a13f"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "angle5",
+      "alpha_bounds": [
+        181,
+        43,
+        569,
+        741
+      ],
+      "sha256": "069e21b941dadda14e65537b6ab3d1b1780ab8480aa792c86aa16d84d3eae1f4"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "angle6",
+      "alpha_bounds": [
+        281,
+        40,
+        585,
+        743
+      ],
+      "sha256": "d09df6ab1a6adc4276d7902bb6c59f79e2da7dc2872d07fb5be29f2ae3745e80"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "angle7",
+      "alpha_bounds": [
+        221,
+        36,
+        624,
+        743
+      ],
+      "sha256": "758fd8e39bc31c0b05b087596300ff6147aa76055a88b89c27aac6e9b722617e"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "blink0",
+      "alpha_bounds": [
+        184,
+        33,
+        625,
+        741
+      ],
+      "sha256": "772cb5e8d4c03d2f8ca3f9f024d7229e254725d0435d11c18f11910d336cd9d4"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "blink1",
+      "alpha_bounds": [
+        197,
+        32,
+        587,
+        743
+      ],
+      "sha256": "54ebcc76b2b046c3b9cde3e3f7a8d75ca5d2805a8d97c48a1a1b96df978b2355"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "blink2",
+      "alpha_bounds": [
+        185,
+        35,
+        487,
+        743
+      ],
+      "sha256": "428533294cf3b40d5e6677c17685abbeac0c9c57e80ae7939f52d7ab7e8bbdaa"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "blink3",
+      "alpha_bounds": [
+        145,
+        39,
+        547,
+        741
+      ],
+      "sha256": "8a874049db5b6ceeee2f9eb3b5814132eeaad4047bf967abe140c23f5648c31e"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "blink4",
+      "alpha_bounds": [
+        143,
+        41,
+        584,
+        737
+      ],
+      "sha256": "671f91df5148aa22805d0707ff67c3b15f8f4847159e206dd91f6dd28e46130e"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "blink5",
+      "alpha_bounds": [
+        181,
+        43,
+        569,
+        741
+      ],
+      "sha256": "3bf93927cfd039577e4f9322b9f2f5c1313a608fc768d306bb1754f13af619b8"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "blink6",
+      "alpha_bounds": [
+        281,
+        40,
+        585,
+        743
+      ],
+      "sha256": "ee3c6294fd6a31bb85c848cb3fa70fd975c33712a26bdc3beb3f0c0b2abb7281"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "blink7",
+      "alpha_bounds": [
+        221,
+        36,
+        624,
+        743
+      ],
+      "sha256": "980e0db8bbfca8be8ed21f3ed0d8a4cf2d2086a4e70b3291ba89b9a71e84aca3"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "worried0",
+      "alpha_bounds": [
+        173,
+        35,
+        625,
+        741
+      ],
+      "sha256": "e6b4c89b9a6bd405efbdab7ee62f15cef6cc72369bef21f6c4dac80bfc7d66c0"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "worried1",
+      "alpha_bounds": [
+        196,
+        34,
+        587,
+        743
+      ],
+      "sha256": "86168369b453aa35d3ba76c21514d7a4cbc6bc421fcbd48c2888360a3bdec179"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "worried2",
+      "alpha_bounds": [
+        193,
+        37,
+        499,
+        743
+      ],
+      "sha256": "5565e2919803ed17b90401c164ddeed58df4c2b42266fb5a197c288947f36f86"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "worried3",
+      "alpha_bounds": [
+        162,
+        40,
+        562,
+        741
+      ],
+      "sha256": "19a79c128c2dc25ed08ffab37f75b21db0b81c00d11720cdb411583ba8960f0c"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "worried4",
+      "alpha_bounds": [
+        143,
+        44,
+        595,
+        737
+      ],
+      "sha256": "69bf885cfaa67e11c7af3f37988362f868668ca79a7b588b0bf7e1e136b9e6b8"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "worried5",
+      "alpha_bounds": [
+        181,
+        45,
+        570,
+        741
+      ],
+      "sha256": "938ef59c14fd9c8ef094524809eb141bb4c761e02ff59b5b32035fe29480c061"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "worried6",
+      "alpha_bounds": [
+        269,
+        42,
+        575,
+        743
+      ],
+      "sha256": "6d2ed9a1bb3145c11e5f16f56d073fe97ec37934404d512bc1e65a2732b9564b"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "worried7",
+      "alpha_bounds": [
+        206,
+        39,
+        607,
+        743
+      ],
+      "sha256": "4ea7bfbd487ddc0a2ff83fdc8371f027cd57c211d0430a4688bf3b7271ede34b"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "smug0",
+      "alpha_bounds": [
+        199,
+        32,
+        625,
+        741
+      ],
+      "sha256": "8316c85a63c1b87cf54384390b0c2d180c253964a0ae57693e4e8f6eed4d59e6"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "smug1",
+      "alpha_bounds": [
+        197,
+        33,
+        587,
+        743
+      ],
+      "sha256": "699520135a22c730081fb8769e5c0d9263481bd41e8fea25001d76f41b95ffd9"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "smug2",
+      "alpha_bounds": [
+        184,
+        34,
+        470,
+        743
+      ],
+      "sha256": "f1f333c139398c9cd51ef6bba3eab0dd92cdc3cae99e1075666e6b9ada0431e2"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "smug3",
+      "alpha_bounds": [
+        144,
+        37,
+        528,
+        741
+      ],
+      "sha256": "f78b574189295a1d808dd81b63ee685f890fd09c552f653516b42acc14260db8"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "smug4",
+      "alpha_bounds": [
+        143,
+        37,
+        569,
+        737
+      ],
+      "sha256": "a27a9bcf016049966b400ebafb33e92271947a177c23c2b2792d4d0a66144b07"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "smug5",
+      "alpha_bounds": [
+        181,
+        37,
+        569,
+        741
+      ],
+      "sha256": "e66efc3b8b93654e4ac4a01ed8b9b11e6ebc51662d67f7d76bb7d678c1b60abb"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "smug6",
+      "alpha_bounds": [
+        298,
+        35,
+        584,
+        743
+      ],
+      "sha256": "679efb90f434629f4b857f678c5f54ab56d7d82256f35e522fc6864acf9ec9c7"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "smug7",
+      "alpha_bounds": [
+        240,
+        33,
+        626,
+        743
+      ],
+      "sha256": "5598d591c3d53fe869297e7d2cb1ff825b04807baad782143591d315d141c884"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        180,
+        35,
+        625,
+        741
+      ],
+      "sha256": "89449a594f87ef9fcd7aa6fd237e5b0a7d3d2074fff5da5f1f33929abd9ecec9"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        200,
+        35,
+        587,
+        743
+      ],
+      "sha256": "d968cb8bfbeed3ba5d23d9284d849cd8682bee753126041604e2f215b3c8ecd0"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        195,
+        39,
+        506,
+        743
+      ],
+      "sha256": "30015a75a0ccbfe9ac619749d6fb1c47fc6633c68f8fd7aec81fd588f6fe61f9"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        160,
+        40,
+        560,
+        741
+      ],
+      "sha256": "8328a64098e007a5b7d309add4b2fd696ad5904e253bc611ff6cc8006c3fbbee"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        143,
+        44,
+        588,
+        737
+      ],
+      "sha256": "d8affb79b1670d4cc15aa0e8995e6d5b9dcb4f93fd2770ef8f895e570f585819"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        181,
+        46,
+        566,
+        741
+      ],
+      "sha256": "0b0f125d38e79c65fb103f8ca5a0f89975cd83deca9ef3b6c3bdfb3232fe85d5"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        262,
+        43,
+        573,
+        743
+      ],
+      "sha256": "5a99f93a4934e9c7285706876751f30839fb585bfde73511145ebceaf4eda205"
+    },
+    {
+      "id": "LuckyLou",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        208,
+        39,
+        610,
+        743
+      ],
+      "sha256": "e0d3b18d07b2334f9ee0055d30fd997d5d09a6a427d70c0e33d04256af3f77bc"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "angle0",
+      "alpha_bounds": [
+        204,
+        20,
+        625,
+        733
+      ],
+      "sha256": "980ace761636dbdbe2ccad23ff5664f6a8831402ad58dfba20f22027d4639cc6"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "angle1",
+      "alpha_bounds": [
+        197,
+        27,
+        572,
+        735
+      ],
+      "sha256": "0016345496a97976db9027f3bd7e69792c353038dc474e9e08493ce66fdc4951"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "angle2",
+      "alpha_bounds": [
+        265,
+        30,
+        505,
+        738
+      ],
+      "sha256": "6e423bedfd222038379ca4546b1e3353a3ffca5db26843e5c86766d1ca0cd3f3"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "angle3",
+      "alpha_bounds": [
+        212,
+        27,
+        543,
+        738
+      ],
+      "sha256": "66062b532785d003cb49a861e60da25351213720f7247eb228ef1ddeda12f1fd"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "angle4",
+      "alpha_bounds": [
+        143,
+        21,
+        564,
+        737
+      ],
+      "sha256": "7ca069424a89b4528254e76f31adcd5591caca06f25c70ed1e80e7273eccca71"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "angle5",
+      "alpha_bounds": [
+        196,
+        14,
+        571,
+        738
+      ],
+      "sha256": "57d87c5b968018c47e045c94bcb9c9d44e4682223f441c4e4a5878ce0cac3879"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "angle6",
+      "alpha_bounds": [
+        263,
+        10,
+        502,
+        737
+      ],
+      "sha256": "88ad674835c57673b1c284ffc7d918c5ef196479183c122d1cb1aa40b8d6846e"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "angle7",
+      "alpha_bounds": [
+        225,
+        13,
+        555,
+        735
+      ],
+      "sha256": "453189293398af15d988455e849c348fc15b4d6537dbe8691635b5863ef142e6"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "blink0",
+      "alpha_bounds": [
+        204,
+        20,
+        625,
+        733
+      ],
+      "sha256": "d875c1d6598ad2fab6cd0f364c18207cbfa7f2d7950da00e85563b74132f7a42"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "blink1",
+      "alpha_bounds": [
+        197,
+        27,
+        572,
+        735
+      ],
+      "sha256": "63dff0a6d9e4ed69f79be1e1ab1962662c4c9bf9e1293fc36430e15150f120e6"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "blink2",
+      "alpha_bounds": [
+        265,
+        30,
+        505,
+        738
+      ],
+      "sha256": "8f3ca41eb9ff0a73e6a6afdbfba516c64787b7ede34a4f6f42b03a6e661980c8"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "blink3",
+      "alpha_bounds": [
+        212,
+        27,
+        543,
+        738
+      ],
+      "sha256": "0681d9485b351028f5e0996e1ea1a318679b208075e2f043d432bc8a6e96549c"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "blink4",
+      "alpha_bounds": [
+        143,
+        21,
+        564,
+        737
+      ],
+      "sha256": "016e94bc7ed45f90e0885016f190c8c32d306e40171283410d3f06bbd8dba849"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "blink5",
+      "alpha_bounds": [
+        196,
+        14,
+        571,
+        738
+      ],
+      "sha256": "25ccecc04c52fc7394a0274bf4056e0046b57d48c45e0c54fa437d02f2042c2d"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "blink6",
+      "alpha_bounds": [
+        263,
+        10,
+        502,
+        737
+      ],
+      "sha256": "32f992eb2ee141374b70ce82f2b784aaa1457465a5d0476dd7cb02e53ea2d264"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "blink7",
+      "alpha_bounds": [
+        225,
+        13,
+        555,
+        735
+      ],
+      "sha256": "94e4b26393a151013593b394bbce8d87a53807091cc96196ef6c4c5c1ebf000e"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "worried0",
+      "alpha_bounds": [
+        204,
+        15,
+        625,
+        733
+      ],
+      "sha256": "1e9ee120d555bb431f7d6ed400bf148c1937e6b621bf18123dc82cb0dae98484"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "worried1",
+      "alpha_bounds": [
+        197,
+        21,
+        572,
+        735
+      ],
+      "sha256": "ed2a204d2182bfa9281953b8403848b59e55a72935c233dc4d2a19ef1652b256"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "worried2",
+      "alpha_bounds": [
+        274,
+        25,
+        505,
+        738
+      ],
+      "sha256": "d25fc8e8911510f25076d8712464d5be1ce7c3b942b515ca0ccc5c3adb060039"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "worried3",
+      "alpha_bounds": [
+        212,
+        24,
+        543,
+        738
+      ],
+      "sha256": "5f93df14bb41b8fa0cc04499e8ba4938c75a291ab889d178dec074bca225c28b"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "worried4",
+      "alpha_bounds": [
+        143,
+        20,
+        564,
+        737
+      ],
+      "sha256": "41bf7570619fd6c358d6ff4dd49c5cbe2e76b277ba68e71c60c6f9e495edd6a7"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "worried5",
+      "alpha_bounds": [
+        196,
+        13,
+        571,
+        738
+      ],
+      "sha256": "5c5252cc27b9ae3f76ccf2eab784a7b302d9f622bab580533b294fe27efac9dd"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "worried6",
+      "alpha_bounds": [
+        263,
+        9,
+        494,
+        737
+      ],
+      "sha256": "f9c29434cd81540d6976ac080d7b13743a8757f1f379ce0e9acea9528df44c53"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "worried7",
+      "alpha_bounds": [
+        225,
+        10,
+        555,
+        735
+      ],
+      "sha256": "a181734e12ff325b598e4e1a549625bd6858b71f4632e6e4e92ad0cd0731fbab"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "smug0",
+      "alpha_bounds": [
+        204,
+        28,
+        625,
+        733
+      ],
+      "sha256": "1025b81b93f5456f135f276df8413566dbf072ad91742eb62b0bfb6980d29c88"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "smug1",
+      "alpha_bounds": [
+        197,
+        37,
+        572,
+        735
+      ],
+      "sha256": "ddfd454553c81a54659a0c6c3ecfd540abef9a614c40aa067b992ac2ad15f679"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "smug2",
+      "alpha_bounds": [
+        254,
+        39,
+        505,
+        738
+      ],
+      "sha256": "aae128db331fa478765599c5c60f19dd6ccc1436affa80511c732336c8a9e0cc"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "smug3",
+      "alpha_bounds": [
+        212,
+        34,
+        543,
+        738
+      ],
+      "sha256": "791829150564e424f9196aaedbaafda83fadd67506b2dab6ea8077713214e6d1"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "smug4",
+      "alpha_bounds": [
+        143,
+        25,
+        564,
+        737
+      ],
+      "sha256": "80f05e7536bf5c9d09b3fbe18c0f384e7e37a00bac2dbd40414898e8494c1229"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "smug5",
+      "alpha_bounds": [
+        196,
+        16,
+        571,
+        738
+      ],
+      "sha256": "39f3fbd570e746f9b6755aa06e1c6bd373cf176599d1fc5733dde153e6339d51"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "smug6",
+      "alpha_bounds": [
+        263,
+        14,
+        514,
+        737
+      ],
+      "sha256": "880830927d856ba8368fd38fba8bbd4dea873f760dd7d46bcd5c2adeb0b6d8de"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "smug7",
+      "alpha_bounds": [
+        225,
+        19,
+        555,
+        735
+      ],
+      "sha256": "33c51629d6318d7f25bae1ea2b02ebd2307a9232133b1d27de692aad38871897"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        204,
+        17,
+        625,
+        733
+      ],
+      "sha256": "12bb58750c73443d988ebc8ce64b2e6ab7ff4b18549f83f3c1667930ae8d2f25"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        197,
+        24,
+        572,
+        735
+      ],
+      "sha256": "59553309fdbce4702250f8ab44cc54dd74f6bc3202683c7d27f43069e06655bf"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        276,
+        29,
+        505,
+        738
+      ],
+      "sha256": "b54d949f2225001985e6c3daee56eddf55ba208f6347b61a77452eca16a451ea"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        212,
+        29,
+        543,
+        738
+      ],
+      "sha256": "c79b054649fd187e86f4bb16848cbc777e7433fe95dd6f61538d52b029a243fa"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        143,
+        23,
+        564,
+        737
+      ],
+      "sha256": "5137183730c88b93fc24dcbd2dbeee4afd81a89c42aafe775e4372b82a1ee425"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        196,
+        16,
+        571,
+        738
+      ],
+      "sha256": "7afdf7bffc9c0324c2e8ef618a67af1d608821209ec6941fbce02a2a6e6ffe34"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        263,
+        11,
+        492,
+        737
+      ],
+      "sha256": "e0edcf1e27950bb5c32de163fbd8cefc941000f663e982fe24ed351418e0fa78"
+    },
+    {
+      "id": "MadameVex",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        225,
+        11,
+        555,
+        735
+      ],
+      "sha256": "2b918a7b3815f8b44f20134d5f8ba2e3deb011474f4f1d961543d3795cf4e1d0"
+    },
+    {
+      "id": "BigTony",
+      "frame": "angle0",
+      "alpha_bounds": [
+        134,
+        77,
+        634,
+        741
+      ],
+      "sha256": "8265712ea99e7d2d2e6790bec943fbac60880d14b21e2fb9de48dcf0d7320db7"
+    },
+    {
+      "id": "BigTony",
+      "frame": "angle1",
+      "alpha_bounds": [
+        156,
+        66,
+        582,
+        746
+      ],
+      "sha256": "7d3c0be78a971c2c6deedc8000a2c4aee00a5144ac7f505c3eeb543286144aa8"
+    },
+    {
+      "id": "BigTony",
+      "frame": "angle2",
+      "alpha_bounds": [
+        219,
+        63,
+        512,
+        747
+      ],
+      "sha256": "21128ece15c5333564c714ab8ffbd56ea228d818901249fea1beb2facfbfae07"
+    },
+    {
+      "id": "BigTony",
+      "frame": "angle3",
+      "alpha_bounds": [
+        156,
+        68,
+        582,
+        744
+      ],
+      "sha256": "a973a97879fd3e06149493dc276285e898777c5dce5b93c9121b779d0ede9174"
+    },
+    {
+      "id": "BigTony",
+      "frame": "angle4",
+      "alpha_bounds": [
+        134,
+        79,
+        634,
+        737
+      ],
+      "sha256": "164849971ebe5b40bb3ef793425e222d450720e7a3533d869e4f57117e3b7fcd"
+    },
+    {
+      "id": "BigTony",
+      "frame": "angle5",
+      "alpha_bounds": [
+        186,
+        68,
+        612,
+        744
+      ],
+      "sha256": "ec3118c2590ffc0793f40c66e09fb9ad39ed362dc961a77174ecf0c5a9a3e55d"
+    },
+    {
+      "id": "BigTony",
+      "frame": "angle6",
+      "alpha_bounds": [
+        256,
+        63,
+        549,
+        747
+      ],
+      "sha256": "b0d77a4d25080c66650307c01a60417fda1ccc0240946fe22a45893fad887b16"
+    },
+    {
+      "id": "BigTony",
+      "frame": "angle7",
+      "alpha_bounds": [
+        186,
+        66,
+        612,
+        746
+      ],
+      "sha256": "7d375ea75d194e8b79496788529e07d7971c282e01a0063c5c11acbe4a60c29c"
+    },
+    {
+      "id": "BigTony",
+      "frame": "blink0",
+      "alpha_bounds": [
+        134,
+        77,
+        634,
+        741
+      ],
+      "sha256": "3504a4dde6bb23f5f812974d24ce9d3ee137a9e3de1ff32064717e16a41fe780"
+    },
+    {
+      "id": "BigTony",
+      "frame": "blink1",
+      "alpha_bounds": [
+        156,
+        66,
+        582,
+        746
+      ],
+      "sha256": "359285ce685b18a41279fff823b12bcf25ccaf08b6d5bfa0b3f6e62b4853ddfa"
+    },
+    {
+      "id": "BigTony",
+      "frame": "blink2",
+      "alpha_bounds": [
+        219,
+        63,
+        512,
+        747
+      ],
+      "sha256": "8e9901e418b2395ba160e4907bdf5c95bf83629656c559ce69f4ff6977b83556"
+    },
+    {
+      "id": "BigTony",
+      "frame": "blink3",
+      "alpha_bounds": [
+        156,
+        68,
+        582,
+        744
+      ],
+      "sha256": "11a4e4bfb254b4df977e7915803678312c09ecb80b33f4b3e63237d2c0f735ad"
+    },
+    {
+      "id": "BigTony",
+      "frame": "blink4",
+      "alpha_bounds": [
+        134,
+        79,
+        634,
+        737
+      ],
+      "sha256": "fc7b5bb6200dec42ab92e790dffa4d3e0468e6cb104bffefbae7867c7011c025"
+    },
+    {
+      "id": "BigTony",
+      "frame": "blink5",
+      "alpha_bounds": [
+        186,
+        68,
+        612,
+        744
+      ],
+      "sha256": "50ab233e7aa14c42c0a943ded620f67f15f4d2b687ee4056c88a62f193f54cf5"
+    },
+    {
+      "id": "BigTony",
+      "frame": "blink6",
+      "alpha_bounds": [
+        256,
+        63,
+        549,
+        747
+      ],
+      "sha256": "db11982393adefcfde5f42936a276f0989702278648d6bec6b74267f059fe8bd"
+    },
+    {
+      "id": "BigTony",
+      "frame": "blink7",
+      "alpha_bounds": [
+        186,
+        66,
+        612,
+        746
+      ],
+      "sha256": "1797f743a73647abca2f5205dd878a32ebf67d02d98b83152796aad5d781ce82"
+    },
+    {
+      "id": "BigTony",
+      "frame": "worried0",
+      "alpha_bounds": [
+        134,
+        69,
+        634,
+        741
+      ],
+      "sha256": "30446329f3817c23e4035abd85dc2097103d17ce65974079385ca73524847afb"
+    },
+    {
+      "id": "BigTony",
+      "frame": "worried1",
+      "alpha_bounds": [
+        156,
+        72,
+        582,
+        746
+      ],
+      "sha256": "cd9b8add17b4f11953bcb025e5b9651d21d20c81aa2b6a005f5031c6e7a15469"
+    },
+    {
+      "id": "BigTony",
+      "frame": "worried2",
+      "alpha_bounds": [
+        224,
+        69,
+        512,
+        747
+      ],
+      "sha256": "800182fa741bf18f7c69c1ff0e4ac2088b8614e6fe9cc6fcb6f8bfa1df897552"
+    },
+    {
+      "id": "BigTony",
+      "frame": "worried3",
+      "alpha_bounds": [
+        156,
+        76,
+        582,
+        744
+      ],
+      "sha256": "22c20baeb7027a940055e8da462ac2f9fbfe34da1d21420bd4499de8d9e548df"
+    },
+    {
+      "id": "BigTony",
+      "frame": "worried4",
+      "alpha_bounds": [
+        134,
+        75,
+        634,
+        737
+      ],
+      "sha256": "f5e5b8856f367ac54547f07873564f59ea50427b007073f8ee5a40513528fa84"
+    },
+    {
+      "id": "BigTony",
+      "frame": "worried5",
+      "alpha_bounds": [
+        186,
+        64,
+        612,
+        744
+      ],
+      "sha256": "cea0d7bdc8fe0af641d53198ac2d4b162b79b40e12ba5efe1062174c9bb4be4f"
+    },
+    {
+      "id": "BigTony",
+      "frame": "worried6",
+      "alpha_bounds": [
+        256,
+        59,
+        544,
+        747
+      ],
+      "sha256": "d6759301f4d093dd79fff5ba707aa03006ec5fd7cef1ff7a3490cd696304f942"
+    },
+    {
+      "id": "BigTony",
+      "frame": "worried7",
+      "alpha_bounds": [
+        186,
+        61,
+        612,
+        746
+      ],
+      "sha256": "5acbf402667aab3af4a2c31a8475e4ed49c807e7646a9a42cb9cc951a181fcb4"
+    },
+    {
+      "id": "BigTony",
+      "frame": "smug0",
+      "alpha_bounds": [
+        134,
+        70,
+        634,
+        741
+      ],
+      "sha256": "1e3cd873b8df1e85bd721d1fb17ae2ba1fbf648497f32277c988c7d8fdf13942"
+    },
+    {
+      "id": "BigTony",
+      "frame": "smug1",
+      "alpha_bounds": [
+        156,
+        61,
+        582,
+        746
+      ],
+      "sha256": "9d273cc53c0effc2b7024ea078b25688b9b094f4d71ae710aa071c4995d39407"
+    },
+    {
+      "id": "BigTony",
+      "frame": "smug2",
+      "alpha_bounds": [
+        212,
+        57,
+        512,
+        747
+      ],
+      "sha256": "4d6332e26e37a399693f24a3201ba551338f285c6d8e3cdc90de063339596630"
+    },
+    {
+      "id": "BigTony",
+      "frame": "smug3",
+      "alpha_bounds": [
+        156,
+        60,
+        582,
+        744
+      ],
+      "sha256": "091794261ce43f5b877474c94794defc31c6827c1cb3890cac8e186417c15348"
+    },
+    {
+      "id": "BigTony",
+      "frame": "smug4",
+      "alpha_bounds": [
+        134,
+        68,
+        634,
+        737
+      ],
+      "sha256": "a5c9f5669468b5108ca5315f762e8e23d6560c624761123077917caf1ba1af95"
+    },
+    {
+      "id": "BigTony",
+      "frame": "smug5",
+      "alpha_bounds": [
+        186,
+        75,
+        612,
+        744
+      ],
+      "sha256": "e32695dfeb43c11ce3b83a530333da085b492b11aaffba52ecbbdeea231c197f"
+    },
+    {
+      "id": "BigTony",
+      "frame": "smug6",
+      "alpha_bounds": [
+        256,
+        71,
+        556,
+        747
+      ],
+      "sha256": "6c1f5470db8f445825e6b4adc8b9b9041ae783f70ff026c1a3b4245390f459ba"
+    },
+    {
+      "id": "BigTony",
+      "frame": "smug7",
+      "alpha_bounds": [
+        186,
+        76,
+        612,
+        746
+      ],
+      "sha256": "7728d34ea63dd71ea340da6d2ce735cdaaa0dfce4f0572f34404f923883eb96a"
+    },
+    {
+      "id": "BigTony",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        134,
+        74,
+        634,
+        741
+      ],
+      "sha256": "e820fd19f0ffff6bf7426e7939d7e24bd2067773d895dd9b1cf749d05bb3bb3c"
+    },
+    {
+      "id": "BigTony",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        156,
+        68,
+        582,
+        746
+      ],
+      "sha256": "286a058ca0f150f12f9d1b14896742935a8b19844581145ba2cbc5bb49d789ff"
+    },
+    {
+      "id": "BigTony",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        227,
+        66,
+        512,
+        747
+      ],
+      "sha256": "66ee5883b19cb0eb7cd95a540a90d85befd86e87fcda1502e9a19a2bea562078"
+    },
+    {
+      "id": "BigTony",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        156,
+        73,
+        582,
+        744
+      ],
+      "sha256": "48e3b3ac6137b7fff01949d1ff0a2f7497712a9304bd26339aa53a7c106e182a"
+    },
+    {
+      "id": "BigTony",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        134,
+        80,
+        634,
+        737
+      ],
+      "sha256": "284ade4551d49bcebe0668b6118fe44ea16a6470736c35863fdf57db463746df"
+    },
+    {
+      "id": "BigTony",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        186,
+        69,
+        612,
+        744
+      ],
+      "sha256": "4a77c2a707afa679f7ea7d98fd10de5d5fd371b753c90efd35990bccf9ab0742"
+    },
+    {
+      "id": "BigTony",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        256,
+        63,
+        541,
+        747
+      ],
+      "sha256": "3dbf1469cc9da07fafdc90532c2420e6b594088b84b9a0f28f3ec144fd860eef"
+    },
+    {
+      "id": "BigTony",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        186,
+        64,
+        612,
+        746
+      ],
+      "sha256": "d2d26c4d5bbfcdfea215bbf00b517aecfc4f2d4cb1a6643c0003e0c140a341b0"
+    },
+    {
+      "id": "Fox",
+      "frame": "angle0",
+      "alpha_bounds": [
+        230,
+        79,
+        636,
+        741
+      ],
+      "sha256": "1e57b5c28a5034ba927938dabfff9036dedac0a711bd774503d62fdc27509a79"
+    },
+    {
+      "id": "Fox",
+      "frame": "angle1",
+      "alpha_bounds": [
+        238,
+        71,
+        625,
+        743
+      ],
+      "sha256": "cce447e557f6f2638e1255cd7cb26a892782a427291e0aa0adf9c27c3ba34766"
+    },
+    {
+      "id": "Fox",
+      "frame": "angle2",
+      "alpha_bounds": [
+        205,
+        68,
+        519,
+        743
+      ],
+      "sha256": "8bae142d38495025279c250566643159a6cac4a7c634299a67384f4b7635cf7f"
+    },
+    {
+      "id": "Fox",
+      "frame": "angle3",
+      "alpha_bounds": [
+        234,
+        72,
+        508,
+        740
+      ],
+      "sha256": "13f8059c56dc85c4133186d5e6cfb5f871dbf66240240664d9d2b4e2fdf609e9"
+    },
+    {
+      "id": "Fox",
+      "frame": "angle4",
+      "alpha_bounds": [
+        132,
+        80,
+        538,
+        737
+      ],
+      "sha256": "3ac118e8f3ada3a20b7c0e7453a93d49fee6fc6d8e0192ffe2f86c57acdd684a"
+    },
+    {
+      "id": "Fox",
+      "frame": "angle5",
+      "alpha_bounds": [
+        143,
+        72,
+        530,
+        740
+      ],
+      "sha256": "248cc365e2e66f0039d81fe16097d55e1e1b5c5505e24b5f39003f64023f9538"
+    },
+    {
+      "id": "Fox",
+      "frame": "angle6",
+      "alpha_bounds": [
+        249,
+        68,
+        563,
+        743
+      ],
+      "sha256": "d4f58e470e11ccb8839553b256fc642e12f448c6ef94c6990d20b6418bc2a39c"
+    },
+    {
+      "id": "Fox",
+      "frame": "angle7",
+      "alpha_bounds": [
+        260,
+        71,
+        534,
+        743
+      ],
+      "sha256": "faac2cef510c67d985bb1985083adcb19848ac53ac5715368d722c0b098878cd"
+    },
+    {
+      "id": "Fox",
+      "frame": "blink0",
+      "alpha_bounds": [
+        230,
+        79,
+        636,
+        741
+      ],
+      "sha256": "a37680905c6c15d9a97ba091e44c84ce192919e8e62e27f9fbd139e72781304e"
+    },
+    {
+      "id": "Fox",
+      "frame": "blink1",
+      "alpha_bounds": [
+        238,
+        71,
+        625,
+        743
+      ],
+      "sha256": "608041bf413c135247240fd6e3c5923a7ca13c247441ab1e03630aa484ce4474"
+    },
+    {
+      "id": "Fox",
+      "frame": "blink2",
+      "alpha_bounds": [
+        205,
+        68,
+        519,
+        743
+      ],
+      "sha256": "7e2a94022409c9f3b8c43737d405ce92969bffa1aebb8f6efb23a03a1d557c69"
+    },
+    {
+      "id": "Fox",
+      "frame": "blink3",
+      "alpha_bounds": [
+        234,
+        72,
+        508,
+        740
+      ],
+      "sha256": "5d510f37027911b91204a3e7c480e45bfbcf64d154ebe4a51f1e539289d692bd"
+    },
+    {
+      "id": "Fox",
+      "frame": "blink4",
+      "alpha_bounds": [
+        132,
+        80,
+        538,
+        737
+      ],
+      "sha256": "b1d74143fd9f72c866ebf03a655596d4918234b37c8863b673e0e12fcc6f9ad9"
+    },
+    {
+      "id": "Fox",
+      "frame": "blink5",
+      "alpha_bounds": [
+        143,
+        72,
+        530,
+        740
+      ],
+      "sha256": "798c0289bef8fa854032cc69dad356085440105f98aaa797ce72e019afb3944f"
+    },
+    {
+      "id": "Fox",
+      "frame": "blink6",
+      "alpha_bounds": [
+        249,
+        68,
+        563,
+        743
+      ],
+      "sha256": "622a2bee95be289edb5c9dd7e9dd38cfa690b95f783796a62a3be99a7b935340"
+    },
+    {
+      "id": "Fox",
+      "frame": "blink7",
+      "alpha_bounds": [
+        260,
+        71,
+        534,
+        743
+      ],
+      "sha256": "65a62a9c02a084b94c78946f7404ad0f1dc4e13345fcb83152c22d244447a0e6"
+    },
+    {
+      "id": "Fox",
+      "frame": "worried0",
+      "alpha_bounds": [
+        226,
+        73,
+        636,
+        741
+      ],
+      "sha256": "0fae81145fb16aae91fad2308b878cc4a6f6588d17ca8edbf867488570c82781"
+    },
+    {
+      "id": "Fox",
+      "frame": "worried1",
+      "alpha_bounds": [
+        238,
+        75,
+        625,
+        743
+      ],
+      "sha256": "cced8de7a44e9e742bd40727725d25d6ac3cabf2fec33030b251b95d1d723ec3"
+    },
+    {
+      "id": "Fox",
+      "frame": "worried2",
+      "alpha_bounds": [
+        209,
+        72,
+        519,
+        743
+      ],
+      "sha256": "8d002003b036a8e61c495763f9ff1cbf0256226f5db4558098d40e2ff413057f"
+    },
+    {
+      "id": "Fox",
+      "frame": "worried3",
+      "alpha_bounds": [
+        234,
+        78,
+        511,
+        740
+      ],
+      "sha256": "6601173f3fa9b244ebb8f7ddaa62b07c429eb60873b398a71377be5777c0cf05"
+    },
+    {
+      "id": "Fox",
+      "frame": "worried4",
+      "alpha_bounds": [
+        132,
+        77,
+        542,
+        737
+      ],
+      "sha256": "5071ea1e9699a0deff251355677361b66113f94c710a459c4bb09d53895a0a07"
+    },
+    {
+      "id": "Fox",
+      "frame": "worried5",
+      "alpha_bounds": [
+        143,
+        70,
+        530,
+        740
+      ],
+      "sha256": "120df20a21a98770c71c779c1aa559e3104cbeb3e3de5f909eca0360c45aa9c7"
+    },
+    {
+      "id": "Fox",
+      "frame": "worried6",
+      "alpha_bounds": [
+        249,
+        65,
+        559,
+        743
+      ],
+      "sha256": "82ef41998b2134fbe1d75f10b5b4e1beb4735fd9136d7845ab5cc3e4afecd505"
+    },
+    {
+      "id": "Fox",
+      "frame": "worried7",
+      "alpha_bounds": [
+        257,
+        67,
+        534,
+        743
+      ],
+      "sha256": "c5627d0825b2579b68e1985eea2aafbce8e0c7d890dc36b50b38af13cbc1808f"
+    },
+    {
+      "id": "Fox",
+      "frame": "smug0",
+      "alpha_bounds": [
+        230,
+        75,
+        636,
+        741
+      ],
+      "sha256": "760b33118a302321964eb48adabfc5a61318218ca1932f16b71c21e32f83fe41"
+    },
+    {
+      "id": "Fox",
+      "frame": "smug1",
+      "alpha_bounds": [
+        238,
+        68,
+        625,
+        743
+      ],
+      "sha256": "71fe5638cb83959aab32e3664cd33b03e2a0b89e676ee52f2d8106dcd79a6af7"
+    },
+    {
+      "id": "Fox",
+      "frame": "smug2",
+      "alpha_bounds": [
+        200,
+        64,
+        519,
+        743
+      ],
+      "sha256": "3d8a4c598385d4120b49dd93d702fb1ff5bd80a767acbfb4c54446a744bd92c0"
+    },
+    {
+      "id": "Fox",
+      "frame": "smug3",
+      "alpha_bounds": [
+        232,
+        66,
+        508,
+        740
+      ],
+      "sha256": "43becbbb2c82c53db2c0a32c6b9abce38fbfe3689e0ad87b02e3d1403ae817f5"
+    },
+    {
+      "id": "Fox",
+      "frame": "smug4",
+      "alpha_bounds": [
+        132,
+        72,
+        538,
+        737
+      ],
+      "sha256": "68f7dc4d12345f5888e5edc7675a7df9faf94f8c34ff92045f9c99971c0784d4"
+    },
+    {
+      "id": "Fox",
+      "frame": "smug5",
+      "alpha_bounds": [
+        143,
+        77,
+        530,
+        740
+      ],
+      "sha256": "6cf675ef43e5f4f068ec0a877642a9959759dd7509d8cdf3b5988cfe1eb116b5"
+    },
+    {
+      "id": "Fox",
+      "frame": "smug6",
+      "alpha_bounds": [
+        249,
+        74,
+        568,
+        743
+      ],
+      "sha256": "1dbb9dc5c7655f09878eaa165bdc2cf9b2beca0a5e7d4fda4803cab8e3191a01"
+    },
+    {
+      "id": "Fox",
+      "frame": "smug7",
+      "alpha_bounds": [
+        260,
+        79,
+        536,
+        743
+      ],
+      "sha256": "ebc5f41df2ac76cc4e5c3508dac298bb99a2ca7d3f47e85be06ceaa2d5672146"
+    },
+    {
+      "id": "Fox",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        230,
+        76,
+        636,
+        741
+      ],
+      "sha256": "a33f565957b02b314c56c0abc51a32db453cd2ea7a5c9478ae1e74c192172379"
+    },
+    {
+      "id": "Fox",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        238,
+        72,
+        625,
+        743
+      ],
+      "sha256": "ba72448459f0079ae99fa193af5d19172551eeff54730364bc36a5b4ca1f82e7"
+    },
+    {
+      "id": "Fox",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        212,
+        70,
+        519,
+        743
+      ],
+      "sha256": "22c2969a10e5672a4a7c9f8c797ab70b589f4e46c8df964da7a78053ab0d54f6"
+    },
+    {
+      "id": "Fox",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        234,
+        76,
+        510,
+        740
+      ],
+      "sha256": "42d6b41a2e96f0d5e4b11d535f4c4bf0b4e2973056a873177538674af607739a"
+    },
+    {
+      "id": "Fox",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        132,
+        81,
+        538,
+        737
+      ],
+      "sha256": "632649b7fb3bf92fabe7dcd609853b856be67922790ebc5ea5598adf146b9ece"
+    },
+    {
+      "id": "Fox",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        143,
+        73,
+        530,
+        740
+      ],
+      "sha256": "60519c8bfa9e0a2c71756f41cd729e175b818557961a9cccb9a4d2347d6a689f"
+    },
+    {
+      "id": "Fox",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        249,
+        68,
+        556,
+        743
+      ],
+      "sha256": "37e7034cb79b4579c2bb8619acd2fe815107bd4e2dca65bf73f099b0a5e52103"
+    },
+    {
+      "id": "Fox",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        258,
+        69,
+        534,
+        743
+      ],
+      "sha256": "f12047ee647329530bda92c1513b640851cdeba147d9d82e0a1b9c590bc9fb9e"
+    },
+    {
+      "id": "Frog",
+      "frame": "angle0",
+      "alpha_bounds": [
+        158,
+        109,
+        606,
+        735
+      ],
+      "sha256": "05542c2ba725b406267f71b42abb0d2947ea540c7198f0b5f09a2ff84a88c993"
+    },
+    {
+      "id": "Frog",
+      "frame": "angle1",
+      "alpha_bounds": [
+        180,
+        105,
+        564,
+        745
+      ],
+      "sha256": "dc70b9e644872e2d10be90e489226afd39d85a0390fd385e6cfa7d52d05ea3e5"
+    },
+    {
+      "id": "Frog",
+      "frame": "angle2",
+      "alpha_bounds": [
+        266,
+        106,
+        500,
+        749
+      ],
+      "sha256": "bf326f3359dd4da43ad6191163696f4efc1acd60583b42d36a8e834db095bb40"
+    },
+    {
+      "id": "Frog",
+      "frame": "angle3",
+      "alpha_bounds": [
+        180,
+        101,
+        564,
+        747
+      ],
+      "sha256": "b86b89acbbcf3e43aa37fd96856a6e91b73c01ab0f8583578c60dd70e6371f03"
+    },
+    {
+      "id": "Frog",
+      "frame": "angle4",
+      "alpha_bounds": [
+        162,
+        100,
+        610,
+        737
+      ],
+      "sha256": "094f484161e2ee31ea50aa7e4dc3f861355ab4f000265c629dbb2579946bab9d"
+    },
+    {
+      "id": "Frog",
+      "frame": "angle5",
+      "alpha_bounds": [
+        204,
+        101,
+        588,
+        747
+      ],
+      "sha256": "a405f39ad968d7a6af1749b6825ac459a6a6dc78cac4c7d8508e833391f42e91"
+    },
+    {
+      "id": "Frog",
+      "frame": "angle6",
+      "alpha_bounds": [
+        268,
+        105,
+        502,
+        749
+      ],
+      "sha256": "3121ae74ab5cd295d53b4281deb32b23f0b9109a4fe8b1b54556d0df4bdfe929"
+    },
+    {
+      "id": "Frog",
+      "frame": "angle7",
+      "alpha_bounds": [
+        204,
+        105,
+        588,
+        745
+      ],
+      "sha256": "d516d6548b3d786d1722c8f2daa29e5873cdb94a327d1d9929190f84b394ece3"
+    },
+    {
+      "id": "Frog",
+      "frame": "blink0",
+      "alpha_bounds": [
+        158,
+        109,
+        606,
+        735
+      ],
+      "sha256": "44a6f530856879a55128f3711d408a8d84a4c25e34d58eda3df2b5ee78144c40"
+    },
+    {
+      "id": "Frog",
+      "frame": "blink1",
+      "alpha_bounds": [
+        180,
+        105,
+        564,
+        745
+      ],
+      "sha256": "b3c7888701df2a67ffc8594614a493729bdf26a4c3efcf141596a52f0aba7cb6"
+    },
+    {
+      "id": "Frog",
+      "frame": "blink2",
+      "alpha_bounds": [
+        266,
+        106,
+        500,
+        749
+      ],
+      "sha256": "edc0d7a388db9fd5ffa821cbc51f93cb8b4b0083a430f7d90530952fd9b29037"
+    },
+    {
+      "id": "Frog",
+      "frame": "blink3",
+      "alpha_bounds": [
+        180,
+        101,
+        564,
+        747
+      ],
+      "sha256": "0543a0ff5186ce5481a02320982c47f19ac496764b6e5cca6ffcc3615dc304d2"
+    },
+    {
+      "id": "Frog",
+      "frame": "blink4",
+      "alpha_bounds": [
+        162,
+        100,
+        610,
+        737
+      ],
+      "sha256": "eddf04a12c7a67326061b4c5d37d1b4773f1f978da8eeb320b60a6ab46d026e5"
+    },
+    {
+      "id": "Frog",
+      "frame": "blink5",
+      "alpha_bounds": [
+        204,
+        101,
+        588,
+        747
+      ],
+      "sha256": "bf1a6d5ad8fe1e5fdc85c4581b4fb96aa858bd14dc4e2e811dae926b6cc0e41b"
+    },
+    {
+      "id": "Frog",
+      "frame": "blink6",
+      "alpha_bounds": [
+        268,
+        105,
+        502,
+        749
+      ],
+      "sha256": "1652a83fb6a39cfed409d0cc62866727c03369dc915f46a39a11d532ffee81bc"
+    },
+    {
+      "id": "Frog",
+      "frame": "blink7",
+      "alpha_bounds": [
+        204,
+        105,
+        588,
+        745
+      ],
+      "sha256": "e8a1bc95d0b86f6909395461e31e1cb89814bf1bf656eb98e3d2076cabda309e"
+    },
+    {
+      "id": "Frog",
+      "frame": "worried0",
+      "alpha_bounds": [
+        158,
+        107,
+        606,
+        735
+      ],
+      "sha256": "cd95a6fc985ceda25f113ea7036b8bb4ad5c56164836c38d9d6012e50f5c6a13"
+    },
+    {
+      "id": "Frog",
+      "frame": "worried1",
+      "alpha_bounds": [
+        180,
+        109,
+        564,
+        745
+      ],
+      "sha256": "17c4dee54338ca0322b45045399235eb0b03b2766097df68a1795384f5783bca"
+    },
+    {
+      "id": "Frog",
+      "frame": "worried2",
+      "alpha_bounds": [
+        276,
+        104,
+        500,
+        749
+      ],
+      "sha256": "2e050b498f311d571d95926528f52618b372f455dbf8128fc34f7f1c02aaa744"
+    },
+    {
+      "id": "Frog",
+      "frame": "worried3",
+      "alpha_bounds": [
+        180,
+        99,
+        564,
+        747
+      ],
+      "sha256": "b1afef43b92abfa15d6e8317e39ee3fc87be8c55e4b7553766b1455a7dd4b012"
+    },
+    {
+      "id": "Frog",
+      "frame": "worried4",
+      "alpha_bounds": [
+        162,
+        95,
+        610,
+        737
+      ],
+      "sha256": "116e628cc6e2be9521570b0344574f204fc89b94c8bbcc2f4f143dadf2194405"
+    },
+    {
+      "id": "Frog",
+      "frame": "worried5",
+      "alpha_bounds": [
+        204,
+        94,
+        588,
+        747
+      ],
+      "sha256": "98f6ae68fa822476dcbf76948d72756d12906ce1c66d00786e3454920c0e601e"
+    },
+    {
+      "id": "Frog",
+      "frame": "worried6",
+      "alpha_bounds": [
+        268,
+        97,
+        491,
+        749
+      ],
+      "sha256": "fc766cfcd0934057b9d24b2337d5e7c05cece68c09f6438caad18191a0738b0a"
+    },
+    {
+      "id": "Frog",
+      "frame": "worried7",
+      "alpha_bounds": [
+        204,
+        103,
+        588,
+        745
+      ],
+      "sha256": "9382f63210017f51cdb5d775268ff0036938e7a8c87378a0798dfaa018dfeb5d"
+    },
+    {
+      "id": "Frog",
+      "frame": "smug0",
+      "alpha_bounds": [
+        158,
+        105,
+        606,
+        735
+      ],
+      "sha256": "88b01c631e21d724dd6972ed394808bd91a9a4f4d83e671cffbde2ad12fc0404"
+    },
+    {
+      "id": "Frog",
+      "frame": "smug1",
+      "alpha_bounds": [
+        180,
+        102,
+        564,
+        745
+      ],
+      "sha256": "404a88d6c9c1391f0ae8271db78b1cf309e98321992552432f8e85e362dd02ae"
+    },
+    {
+      "id": "Frog",
+      "frame": "smug2",
+      "alpha_bounds": [
+        250,
+        103,
+        500,
+        749
+      ],
+      "sha256": "ea94266029b45cf275d2f17de00c85493da4660fc4c342209b97de67b8584899"
+    },
+    {
+      "id": "Frog",
+      "frame": "smug3",
+      "alpha_bounds": [
+        180,
+        103,
+        564,
+        747
+      ],
+      "sha256": "ddfaaa3b9f3121d16eb777255515f787843a7ae9b3385f505d668c60e1dfa386"
+    },
+    {
+      "id": "Frog",
+      "frame": "smug4",
+      "alpha_bounds": [
+        162,
+        101,
+        610,
+        737
+      ],
+      "sha256": "5a6f5a4283a75a28c2917fc3bceddef1f569af1d18e9a7ac3a6e63f04b00e370"
+    },
+    {
+      "id": "Frog",
+      "frame": "smug5",
+      "alpha_bounds": [
+        204,
+        94,
+        588,
+        747
+      ],
+      "sha256": "f87315e5278821dccbf33d55b113f6acd063738d3c20b92dd9fd7bcfab038670"
+    },
+    {
+      "id": "Frog",
+      "frame": "smug6",
+      "alpha_bounds": [
+        268,
+        97,
+        518,
+        749
+      ],
+      "sha256": "b21dcf9cae8f3c14f701f6b6c425cefe225903c896471aeb489f62dbaf880044"
+    },
+    {
+      "id": "Frog",
+      "frame": "smug7",
+      "alpha_bounds": [
+        204,
+        108,
+        588,
+        745
+      ],
+      "sha256": "9f596fab26de46d072f17e55e3dc2726e381dbb7266d6672f0d95c3e57b36fe7"
+    },
+    {
+      "id": "Frog",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        158,
+        100,
+        606,
+        735
+      ],
+      "sha256": "37463039765e9ae34b2018db92d46a9ad11699e0c413ab6379da91dc594ec0f8"
+    },
+    {
+      "id": "Frog",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        180,
+        95,
+        564,
+        745
+      ],
+      "sha256": "9dd3d8b518013a31ddc6057fa2a5b33aa7c5269c950e45291754333b026fa967"
+    },
+    {
+      "id": "Frog",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        276,
+        87,
+        500,
+        749
+      ],
+      "sha256": "d0ad25f6cd1aef257d3fad0b629d1b3699345ab1f7efdd57cfa64dd36789208f"
+    },
+    {
+      "id": "Frog",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        180,
+        85,
+        564,
+        747
+      ],
+      "sha256": "059ffdf84afb127877686b92674a6de38b1c8c970a85028ff6515a6b8b38f006"
+    },
+    {
+      "id": "Frog",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        162,
+        86,
+        610,
+        737
+      ],
+      "sha256": "25d80eabaf788d76d526216d4675e89f1926aed13f2b6e2fcfa795549f1b31f6"
+    },
+    {
+      "id": "Frog",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        204,
+        82,
+        588,
+        747
+      ],
+      "sha256": "620e315bd6f272a5870992be83126058dd746f5baf78060bb127435b8bd661da"
+    },
+    {
+      "id": "Frog",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        268,
+        84,
+        491,
+        749
+      ],
+      "sha256": "cd0abc64e803e4e43011ff560ed3f856970354c3dd6b53a94fd14cbfbdf8dde9"
+    },
+    {
+      "id": "Frog",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        204,
+        91,
+        588,
+        745
+      ],
+      "sha256": "52d7608b7ac938d02d85d48a85148287b30da571f283dac15d097553541f323e"
+    },
+    {
+      "id": "Owl",
+      "frame": "angle0",
+      "alpha_bounds": [
+        221,
+        99,
+        547,
+        728
+      ],
+      "sha256": "cda24d77673e7530555bd46832887584f8c89b74a51b3fad0a5f7b2e56bb6182"
+    },
+    {
+      "id": "Owl",
+      "frame": "angle1",
+      "alpha_bounds": [
+        216,
+        90,
+        521,
+        732
+      ],
+      "sha256": "90307be70f0e1993a8b60c4659230ae45b7c09be42eeb59f28b6a03fa34fd28f"
+    },
+    {
+      "id": "Owl",
+      "frame": "angle2",
+      "alpha_bounds": [
+        256,
+        86,
+        473,
+        730
+      ],
+      "sha256": "887be1cd190beced180b885bdfbddcae4518e59305aa8e700220d77aaab8c41b"
+    },
+    {
+      "id": "Owl",
+      "frame": "angle3",
+      "alpha_bounds": [
+        216,
+        91,
+        521,
+        727
+      ],
+      "sha256": "006ffb175c76c8a6355309138266a8a2ad9da3954940971344ad13ec3acab539"
+    },
+    {
+      "id": "Owl",
+      "frame": "angle4",
+      "alpha_bounds": [
+        221,
+        100,
+        547,
+        727
+      ],
+      "sha256": "2af944be79e622675ad93ca590248cc1afcbec686b3d15eb53aef41bd0c7a471"
+    },
+    {
+      "id": "Owl",
+      "frame": "angle5",
+      "alpha_bounds": [
+        247,
+        91,
+        552,
+        727
+      ],
+      "sha256": "bc6824cd074a092d9e38a501c9201c6e1bf971abfc15473ef6eba2737e66e452"
+    },
+    {
+      "id": "Owl",
+      "frame": "angle6",
+      "alpha_bounds": [
+        295,
+        86,
+        512,
+        730
+      ],
+      "sha256": "cb14f4625d01511d0269f972e4792fe7ce1516dfe3c38443be46557cc07eb61e"
+    },
+    {
+      "id": "Owl",
+      "frame": "angle7",
+      "alpha_bounds": [
+        247,
+        90,
+        552,
+        732
+      ],
+      "sha256": "944f6b73ccae9aa43cc4aeb019f12666c8b61060d85b20e57bd332c85838ef5d"
+    },
+    {
+      "id": "Owl",
+      "frame": "blink0",
+      "alpha_bounds": [
+        221,
+        99,
+        547,
+        728
+      ],
+      "sha256": "78c5a5ab4775b3ede9964f7d6d1b2571fbdc2ccf04093f8e4fcd7bcb4614ad26"
+    },
+    {
+      "id": "Owl",
+      "frame": "blink1",
+      "alpha_bounds": [
+        216,
+        90,
+        521,
+        732
+      ],
+      "sha256": "f2c8adc97af7a2c49906694457f9174c0ef69c504c335d94562501d4bda86de9"
+    },
+    {
+      "id": "Owl",
+      "frame": "blink2",
+      "alpha_bounds": [
+        256,
+        86,
+        473,
+        730
+      ],
+      "sha256": "5528a703a52a2ff36d5e843afe46b27fd096477818cb6c3e40b28db820a76ac2"
+    },
+    {
+      "id": "Owl",
+      "frame": "blink3",
+      "alpha_bounds": [
+        216,
+        91,
+        521,
+        727
+      ],
+      "sha256": "159af90c24ca74417bb852aed27781a636403f41a5fee7ef277eccc44d48ed09"
+    },
+    {
+      "id": "Owl",
+      "frame": "blink4",
+      "alpha_bounds": [
+        221,
+        100,
+        547,
+        727
+      ],
+      "sha256": "167db6902977d6b0e6b181f6b251324aa4e45b436c84e1e28612d443fb84c200"
+    },
+    {
+      "id": "Owl",
+      "frame": "blink5",
+      "alpha_bounds": [
+        247,
+        91,
+        552,
+        727
+      ],
+      "sha256": "e8e9c051221ba83265273784f73ff0127280e66abe6b29a45cbf259e987c1293"
+    },
+    {
+      "id": "Owl",
+      "frame": "blink6",
+      "alpha_bounds": [
+        295,
+        86,
+        512,
+        730
+      ],
+      "sha256": "ca3b718e942e9a17ddc2cd085da2b73b167249392e901bf8711d398b273f8823"
+    },
+    {
+      "id": "Owl",
+      "frame": "blink7",
+      "alpha_bounds": [
+        247,
+        90,
+        552,
+        732
+      ],
+      "sha256": "55baceace2721376a69a8bf0bd7532cd5b29af6f8a30f129064e3d80e6d11a76"
+    },
+    {
+      "id": "Owl",
+      "frame": "worried0",
+      "alpha_bounds": [
+        219,
+        92,
+        547,
+        728
+      ],
+      "sha256": "d6a4cba2d474fd37874d77fbb2c69cf2340fe7be88d9398e4981fa3f1b7000f8"
+    },
+    {
+      "id": "Owl",
+      "frame": "worried1",
+      "alpha_bounds": [
+        215,
+        95,
+        521,
+        732
+      ],
+      "sha256": "b2b6498aedd91d8aca0bd15901f31b831f437eb89d8362b4312b07c8344ba117"
+    },
+    {
+      "id": "Owl",
+      "frame": "worried2",
+      "alpha_bounds": [
+        261,
+        92,
+        478,
+        730
+      ],
+      "sha256": "3c425bb2d24726b20ab64e2267a985141415a184c73ae2b7e6bfbfc13fffb2d5"
+    },
+    {
+      "id": "Owl",
+      "frame": "worried3",
+      "alpha_bounds": [
+        227,
+        97,
+        522,
+        727
+      ],
+      "sha256": "a9c818b5c12e0bbac0354e52bbd978247cd9b658806ff166a7259d30e4ceac6b"
+    },
+    {
+      "id": "Owl",
+      "frame": "worried4",
+      "alpha_bounds": [
+        221,
+        96,
+        549,
+        727
+      ],
+      "sha256": "15d5cbdc1fa64d069bdd3d53e4b9dfaf25bbe9d522b9d30d084efa766982a537"
+    },
+    {
+      "id": "Owl",
+      "frame": "worried5",
+      "alpha_bounds": [
+        247,
+        87,
+        553,
+        727
+      ],
+      "sha256": "e893b2e1df360258e3bd6409b43d2f4e1ac5ce173aef83cd239b4248889699b4"
+    },
+    {
+      "id": "Owl",
+      "frame": "worried6",
+      "alpha_bounds": [
+        290,
+        83,
+        507,
+        730
+      ],
+      "sha256": "533400cec04174f1da829de4fd0fdd5ac136beeed5c7ab4cabdba8c717f56f67"
+    },
+    {
+      "id": "Owl",
+      "frame": "worried7",
+      "alpha_bounds": [
+        246,
+        85,
+        541,
+        732
+      ],
+      "sha256": "1499ac1b22c7d2d88bfb5562e3d467304dfc934260ffe34aa5ff24944708f17e"
+    },
+    {
+      "id": "Owl",
+      "frame": "smug0",
+      "alpha_bounds": [
+        221,
+        94,
+        551,
+        728
+      ],
+      "sha256": "fdd0f3bb277af8d419bd5413d25627bdd8da05d3a75c4a955ad6073fa1f56d21"
+    },
+    {
+      "id": "Owl",
+      "frame": "smug1",
+      "alpha_bounds": [
+        217,
+        85,
+        521,
+        732
+      ],
+      "sha256": "dc73ef9e34261e0ae43f2bfa2b30f1ed5ac22f716827a32607359c667d9e90df"
+    },
+    {
+      "id": "Owl",
+      "frame": "smug2",
+      "alpha_bounds": [
+        247,
+        81,
+        465,
+        730
+      ],
+      "sha256": "fa7666f7070cf65770fa8a537b8dbe6d0bc372af2faab947ca4fdec95967410e"
+    },
+    {
+      "id": "Owl",
+      "frame": "smug3",
+      "alpha_bounds": [
+        202,
+        83,
+        521,
+        727
+      ],
+      "sha256": "bae759ffec34f42022672b555fbf49326e6ec0b7edb7d382fdabeaeaf1df3073"
+    },
+    {
+      "id": "Owl",
+      "frame": "smug4",
+      "alpha_bounds": [
+        217,
+        91,
+        547,
+        727
+      ],
+      "sha256": "529429460f7f8e91b66d7676ac808f3d9ace4dea3dbdb071baade26ab1b2ef18"
+    },
+    {
+      "id": "Owl",
+      "frame": "smug5",
+      "alpha_bounds": [
+        247,
+        97,
+        551,
+        727
+      ],
+      "sha256": "8252eeaa7dc232771f720d96c0fb41cbe2d86e369841047bf8522d45889b1ebb"
+    },
+    {
+      "id": "Owl",
+      "frame": "smug6",
+      "alpha_bounds": [
+        303,
+        93,
+        521,
+        730
+      ],
+      "sha256": "6faa2311b1bce7cb3abae21312d25757786cb26abc9e54f9ff6ccc23345808ed"
+    },
+    {
+      "id": "Owl",
+      "frame": "smug7",
+      "alpha_bounds": [
+        247,
+        99,
+        566,
+        732
+      ],
+      "sha256": "151d8cca67abb77857ba9a5f5769ca47ea8df1be5c4ecc3f00a64e20d09916b4"
+    },
+    {
+      "id": "Owl",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        221,
+        96,
+        547,
+        728
+      ],
+      "sha256": "374a909e1473ab73b9042e95e83aed3e2acbfbd05b63c918099c552512672e1c"
+    },
+    {
+      "id": "Owl",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        222,
+        91,
+        521,
+        732
+      ],
+      "sha256": "c4c14caf31d0f5d4c86fc73270b48faebde2a3c1abc7e2c5742d3f9fc7d0e330"
+    },
+    {
+      "id": "Owl",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        265,
+        89,
+        482,
+        730
+      ],
+      "sha256": "39ca8fff0e18fb1275467110e2ac1a74f825894644147e96ef1678a2a92c8f47"
+    },
+    {
+      "id": "Owl",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        226,
+        95,
+        522,
+        727
+      ],
+      "sha256": "23fd80cd77656289729bd1c7e98810511bbd80db6ee7cc12585a509640c3f74d"
+    },
+    {
+      "id": "Owl",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        221,
+        101,
+        547,
+        727
+      ],
+      "sha256": "0db84e431e89b4d3f63421540ee3fc9ca0d59a455269a2204efdd9e4f46c854e"
+    },
+    {
+      "id": "Owl",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        247,
+        92,
+        546,
+        727
+      ],
+      "sha256": "e64e200081c61c049767e7c98d64008fc5669c70097f71f97cc3795814a2f39c"
+    },
+    {
+      "id": "Owl",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        286,
+        86,
+        503,
+        730
+      ],
+      "sha256": "48c4db72121bc56bb525cd2ac7e5e2a690d7cc54a1b08a710095891b661c68cf"
+    },
+    {
+      "id": "Owl",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        246,
+        88,
+        542,
+        732
+      ],
+      "sha256": "37150faf3cb0abe4187e4125706b7dc2370cb8282e78993a5bc006936ae39906"
+    },
+    {
+      "id": "Octopus",
+      "frame": "angle0",
+      "alpha_bounds": [
+        111,
+        94,
+        665,
+        722
+      ],
+      "sha256": "2b4dc2b94b30a9ee7d09bc106a5d7ce1cb97f2be3aca061710635478050de5b7"
+    },
+    {
+      "id": "Octopus",
+      "frame": "angle1",
+      "alpha_bounds": [
+        148,
+        94,
+        660,
+        743
+      ],
+      "sha256": "902acae63fdf208ed4ecfadd99ae4e3354ad93778b143ffdd79529535230c5c4"
+    },
+    {
+      "id": "Octopus",
+      "frame": "angle2",
+      "alpha_bounds": [
+        252,
+        94,
+        591,
+        758
+      ],
+      "sha256": "81983e5796f21a18bd9ae5e5058f9b838e40f47c68309a5200bf849cb1567ea0"
+    },
+    {
+      "id": "Octopus",
+      "frame": "angle3",
+      "alpha_bounds": [
+        130,
+        95,
+        658,
+        760
+      ],
+      "sha256": "9afc30e2bc3288d93916e8423781664a8820f91e81c2113d51813519f1dce697"
+    },
+    {
+      "id": "Octopus",
+      "frame": "angle4",
+      "alpha_bounds": [
+        103,
+        95,
+        657,
+        760
+      ],
+      "sha256": "0d96cb1746e6e5ffb61d53a1964f63ebe7de5f5cec76663aa74158ad4a84d0e5"
+    },
+    {
+      "id": "Octopus",
+      "frame": "angle5",
+      "alpha_bounds": [
+        108,
+        92,
+        620,
+        761
+      ],
+      "sha256": "90ea07cd381bb7cc1fc6fcc911b47a7b824c87aeb92b5f4b548f6485a561205d"
+    },
+    {
+      "id": "Octopus",
+      "frame": "angle6",
+      "alpha_bounds": [
+        177,
+        91,
+        516,
+        752
+      ],
+      "sha256": "99dda5efae96182722717d3154ccbcc822fbc0645f54634400b8d8ed7684e149"
+    },
+    {
+      "id": "Octopus",
+      "frame": "angle7",
+      "alpha_bounds": [
+        110,
+        94,
+        638,
+        737
+      ],
+      "sha256": "152736877a2f0ab11ff56d52dfd0ddc24e0b2d3e980da74009d8981aef76fbf8"
+    },
+    {
+      "id": "Octopus",
+      "frame": "blink0",
+      "alpha_bounds": [
+        111,
+        94,
+        665,
+        722
+      ],
+      "sha256": "1212120c5119c17747affefb59339ce07fc874a998f6af3c86e8338df7af34a7"
+    },
+    {
+      "id": "Octopus",
+      "frame": "blink1",
+      "alpha_bounds": [
+        148,
+        94,
+        660,
+        743
+      ],
+      "sha256": "921f4194a6eeecc14fcbd39a933144f8cc080a7936086edb7dfed7a633f2bd8e"
+    },
+    {
+      "id": "Octopus",
+      "frame": "blink2",
+      "alpha_bounds": [
+        252,
+        94,
+        591,
+        758
+      ],
+      "sha256": "d96e7dceee3d1bac0d5afcca1f7a4c07992ead8a837d2fbfb0f442fb8bf7c30a"
+    },
+    {
+      "id": "Octopus",
+      "frame": "blink3",
+      "alpha_bounds": [
+        130,
+        95,
+        658,
+        760
+      ],
+      "sha256": "7fd73cda20ba7bf82ce1c3151fd109b1b81754339544a1c21b04e98985bf9833"
+    },
+    {
+      "id": "Octopus",
+      "frame": "blink4",
+      "alpha_bounds": [
+        103,
+        95,
+        657,
+        760
+      ],
+      "sha256": "f6349f44490a55415076548988a47c0a8b18de86a6dfc23211eef64fd862734f"
+    },
+    {
+      "id": "Octopus",
+      "frame": "blink5",
+      "alpha_bounds": [
+        108,
+        92,
+        620,
+        761
+      ],
+      "sha256": "94535561a3f5d8cce12ad8b29916b062b790d2117f2df281d57504f983a3ac03"
+    },
+    {
+      "id": "Octopus",
+      "frame": "blink6",
+      "alpha_bounds": [
+        177,
+        91,
+        516,
+        752
+      ],
+      "sha256": "0afd99f6bfdd19329cb959fa2eb2173feed30dbdf2973f09d1ad9039d7c35fb5"
+    },
+    {
+      "id": "Octopus",
+      "frame": "blink7",
+      "alpha_bounds": [
+        110,
+        94,
+        638,
+        737
+      ],
+      "sha256": "7686d41d0d51b65c2a16011b816d7d86681a5d0a17876364da660bee9796fe7b"
+    },
+    {
+      "id": "Octopus",
+      "frame": "worried0",
+      "alpha_bounds": [
+        111,
+        94,
+        665,
+        722
+      ],
+      "sha256": "32d432e4db22394cd9a7940ae24ca932b0ab983b873ee8f597eb6d0cf4931455"
+    },
+    {
+      "id": "Octopus",
+      "frame": "worried1",
+      "alpha_bounds": [
+        148,
+        93,
+        660,
+        743
+      ],
+      "sha256": "1479135b466425d12e89da308d69341978607a375992bf33362cbfcd42e0b3b0"
+    },
+    {
+      "id": "Octopus",
+      "frame": "worried2",
+      "alpha_bounds": [
+        252,
+        94,
+        591,
+        758
+      ],
+      "sha256": "3cd89979973959fa8e42af282074091b424d8b6466438700f596fabb907deaf1"
+    },
+    {
+      "id": "Octopus",
+      "frame": "worried3",
+      "alpha_bounds": [
+        130,
+        96,
+        658,
+        760
+      ],
+      "sha256": "d8b32bebffaeb5cf0ad2fac54415cca306e2fcd4ba603a88aeb32eaba2f223b0"
+    },
+    {
+      "id": "Octopus",
+      "frame": "worried4",
+      "alpha_bounds": [
+        103,
+        96,
+        657,
+        760
+      ],
+      "sha256": "78c06a79cae774d4912e2f617a2cf6668317701a5331495bd69d30d7f538b886"
+    },
+    {
+      "id": "Octopus",
+      "frame": "worried5",
+      "alpha_bounds": [
+        108,
+        89,
+        620,
+        761
+      ],
+      "sha256": "dabd296cf665ed6dbf6c0240fa42ab43d1c6d567f684fba94db2aa3ec78f2ee2"
+    },
+    {
+      "id": "Octopus",
+      "frame": "worried6",
+      "alpha_bounds": [
+        177,
+        86,
+        516,
+        752
+      ],
+      "sha256": "8f6a0ebcbd7eb76c0ad624834eab797d03123dbd52395d801f54ef70aee2216f"
+    },
+    {
+      "id": "Octopus",
+      "frame": "worried7",
+      "alpha_bounds": [
+        110,
+        90,
+        638,
+        737
+      ],
+      "sha256": "7c10434faf43d9d4463350cd248375989716318f34c704bfb9e264a00608fec8"
+    },
+    {
+      "id": "Octopus",
+      "frame": "smug0",
+      "alpha_bounds": [
+        111,
+        96,
+        665,
+        722
+      ],
+      "sha256": "ed08d543972ce035b2869bbc6c81c8359fa96791ce3ed6ec51676286efdaedbc"
+    },
+    {
+      "id": "Octopus",
+      "frame": "smug1",
+      "alpha_bounds": [
+        148,
+        96,
+        660,
+        743
+      ],
+      "sha256": "c34413b0e3d5070c9a64fd761a0bf7e16632c2f91592e942ca16ee596d7e89b0"
+    },
+    {
+      "id": "Octopus",
+      "frame": "smug2",
+      "alpha_bounds": [
+        252,
+        96,
+        591,
+        758
+      ],
+      "sha256": "0b6887d433eef42b47e63eefa3d7f91e806cc0df9cc3bbe37227a3715601f940"
+    },
+    {
+      "id": "Octopus",
+      "frame": "smug3",
+      "alpha_bounds": [
+        130,
+        95,
+        658,
+        760
+      ],
+      "sha256": "28768647cfc2ad4488662f3c4f519a6d53ca1dc0be089d53a6f54164bcf413a6"
+    },
+    {
+      "id": "Octopus",
+      "frame": "smug4",
+      "alpha_bounds": [
+        103,
+        94,
+        657,
+        760
+      ],
+      "sha256": "1828890913a20359550a769257aa69e2cbaa694ef1d446f4ed64eef8ec35dad1"
+    },
+    {
+      "id": "Octopus",
+      "frame": "smug5",
+      "alpha_bounds": [
+        108,
+        93,
+        620,
+        761
+      ],
+      "sha256": "5f4efb46ccf66ef3979dbfc7ac78a0fa6d8a1b9638620b065c92e103bc3665f0"
+    },
+    {
+      "id": "Octopus",
+      "frame": "smug6",
+      "alpha_bounds": [
+        177,
+        94,
+        516,
+        752
+      ],
+      "sha256": "d97803a34585d4ed1804e42fa391b2286229a3f448696d7dd6484831ece7fc7b"
+    },
+    {
+      "id": "Octopus",
+      "frame": "smug7",
+      "alpha_bounds": [
+        110,
+        95,
+        638,
+        737
+      ],
+      "sha256": "9fe27059cf03fc39ab201ea740a9eee52de05f6d4a102b7071936b6b806020d0"
+    },
+    {
+      "id": "Octopus",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        111,
+        93,
+        665,
+        722
+      ],
+      "sha256": "05316425b3e3dbbfd5f1157cea0d8b9eb7392883d56e5feaf274f7c8e17a17bf"
+    },
+    {
+      "id": "Octopus",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        148,
+        93,
+        660,
+        743
+      ],
+      "sha256": "a0f4907856e24e90812b340ca3f8baa2b0219578c31349691b2978fe2e1a1684"
+    },
+    {
+      "id": "Octopus",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        252,
+        95,
+        591,
+        758
+      ],
+      "sha256": "218f5664f89063f6e819f9da3bda797d340d0957273a4c97b5399c06e85b1fe6"
+    },
+    {
+      "id": "Octopus",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        130,
+        96,
+        658,
+        760
+      ],
+      "sha256": "ee50930580b0c070a7a8a9447f71d0028dfa06532759b61e25aa4f1eeca4d3e1"
+    },
+    {
+      "id": "Octopus",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        103,
+        97,
+        657,
+        760
+      ],
+      "sha256": "28e105aeefff875289b4c3c85d65d5b2eea6b6ce8b6904a34800c4ce7097d4fa"
+    },
+    {
+      "id": "Octopus",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        108,
+        92,
+        620,
+        761
+      ],
+      "sha256": "5b4f051339858ed52b697e26775350fd90b51fc14dc1132e895ef38ba7d1bde3"
+    },
+    {
+      "id": "Octopus",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        177,
+        88,
+        516,
+        752
+      ],
+      "sha256": "a0eeb38f05fbcc3f4a6683206965dca30cfd4eca9d08992c645c1a7ecf17de29"
+    },
+    {
+      "id": "Octopus",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        110,
+        92,
+        638,
+        737
+      ],
+      "sha256": "eee1351713285750d8d56c9f564facf9bf262ef61a822bbd864e07c18fbc334f"
+    },
+    {
+      "id": "Rooster",
+      "frame": "angle0",
+      "alpha_bounds": [
+        164,
+        59,
+        618,
+        727
+      ],
+      "sha256": "f7f959ad4a80a857b254e008805df32dd5f690bd6da495c719108b7875e14df5"
+    },
+    {
+      "id": "Rooster",
+      "frame": "angle1",
+      "alpha_bounds": [
+        216,
+        59,
+        623,
+        730
+      ],
+      "sha256": "4900017d7eecef7bfbb0aee6bc500da0a252ce251251ff2a5a0567149c903525"
+    },
+    {
+      "id": "Rooster",
+      "frame": "angle2",
+      "alpha_bounds": [
+        227,
+        60,
+        509,
+        737
+      ],
+      "sha256": "4068452cd041c39b6697351a94f53ce129c5c032e1f8eb883bb770127dc84c5d"
+    },
+    {
+      "id": "Rooster",
+      "frame": "angle3",
+      "alpha_bounds": [
+        216,
+        60,
+        557,
+        737
+      ],
+      "sha256": "ab3190ea66b9251a8a4a370bee6b8876b73704bbd8d9c45adf1ca25449da75b3"
+    },
+    {
+      "id": "Rooster",
+      "frame": "angle4",
+      "alpha_bounds": [
+        150,
+        60,
+        604,
+        731
+      ],
+      "sha256": "150ce5a2425086723a5c16ec27e6ce4a537d0b1beee4438f200cbeefe5ac7f77"
+    },
+    {
+      "id": "Rooster",
+      "frame": "angle5",
+      "alpha_bounds": [
+        145,
+        60,
+        552,
+        737
+      ],
+      "sha256": "ee4ca4b4b9b6bf722aeb80af4770a36c66a04717aacddf92bfab4302dbc3406b"
+    },
+    {
+      "id": "Rooster",
+      "frame": "angle6",
+      "alpha_bounds": [
+        259,
+        60,
+        541,
+        736
+      ],
+      "sha256": "7a454fb53d624dc29f40534ae9807864d3e94bbc0a75baa92df1236b26163ea2"
+    },
+    {
+      "id": "Rooster",
+      "frame": "angle7",
+      "alpha_bounds": [
+        211,
+        59,
+        552,
+        730
+      ],
+      "sha256": "6a62454374a8ec7e706fd32cd651979a803d9e31c38dc64c86c648f3794eceb4"
+    },
+    {
+      "id": "Rooster",
+      "frame": "blink0",
+      "alpha_bounds": [
+        164,
+        59,
+        618,
+        727
+      ],
+      "sha256": "19dd88aadc97ba3b4e6a7c619efbac4841e5c4fe6b5c7002290adc5e19e903b4"
+    },
+    {
+      "id": "Rooster",
+      "frame": "blink1",
+      "alpha_bounds": [
+        216,
+        59,
+        623,
+        730
+      ],
+      "sha256": "8dce7d9d19da26d558479c0b6f37c3cf767ee022a8846efc1aa31c77346e7774"
+    },
+    {
+      "id": "Rooster",
+      "frame": "blink2",
+      "alpha_bounds": [
+        227,
+        60,
+        509,
+        737
+      ],
+      "sha256": "661a8354a8eacce95eafe3b4ee20078ae1df25f5f4bf0942c4a58e83199cee45"
+    },
+    {
+      "id": "Rooster",
+      "frame": "blink3",
+      "alpha_bounds": [
+        216,
+        60,
+        557,
+        737
+      ],
+      "sha256": "fad386219c206e94884ae3b5210f8cbd294bb24ea2fd29ecfedf3991253561ac"
+    },
+    {
+      "id": "Rooster",
+      "frame": "blink4",
+      "alpha_bounds": [
+        150,
+        60,
+        604,
+        731
+      ],
+      "sha256": "fcabc82ecced471d8285f55ded2f093dff3c14b39ae8501345b86bad7233c695"
+    },
+    {
+      "id": "Rooster",
+      "frame": "blink5",
+      "alpha_bounds": [
+        145,
+        60,
+        552,
+        737
+      ],
+      "sha256": "33e3f080188c5426ea738635b8ed6814bd03c9d7c8e2c017e402b9e3e5c3c50c"
+    },
+    {
+      "id": "Rooster",
+      "frame": "blink6",
+      "alpha_bounds": [
+        259,
+        60,
+        541,
+        736
+      ],
+      "sha256": "7221ea66f97baf8cf01cfb5602307a514b3c760a94a98d9987b6a27712a0c218"
+    },
+    {
+      "id": "Rooster",
+      "frame": "blink7",
+      "alpha_bounds": [
+        211,
+        59,
+        552,
+        730
+      ],
+      "sha256": "55facad21b33e16b53f56362babd1b42470b2e01285c58d4b30cfcbff16a3b69"
+    },
+    {
+      "id": "Rooster",
+      "frame": "worried0",
+      "alpha_bounds": [
+        164,
+        58,
+        618,
+        727
+      ],
+      "sha256": "b512c56d4233372057d8ee345bc8c1bca93ddefbb33062be6df70a8b2a893fea"
+    },
+    {
+      "id": "Rooster",
+      "frame": "worried1",
+      "alpha_bounds": [
+        216,
+        58,
+        623,
+        730
+      ],
+      "sha256": "760046f04e3301e140460315489b852237353582a73fa77facf3a6164dabb162"
+    },
+    {
+      "id": "Rooster",
+      "frame": "worried2",
+      "alpha_bounds": [
+        232,
+        59,
+        509,
+        737
+      ],
+      "sha256": "b6ef0b6ffe55dd665dc4cce4de84fba098ab1bfecf3a2ed426a039fb8d387137"
+    },
+    {
+      "id": "Rooster",
+      "frame": "worried3",
+      "alpha_bounds": [
+        216,
+        61,
+        557,
+        737
+      ],
+      "sha256": "cf39dbdff380c7fe4d58fb020feaec17a2c1b4b210e34a3db54e2459836402b9"
+    },
+    {
+      "id": "Rooster",
+      "frame": "worried4",
+      "alpha_bounds": [
+        150,
+        63,
+        604,
+        731
+      ],
+      "sha256": "2a111511d8e9cf3e0d162c55a6d988505b65ca274b08dd9416a71a00548a2bae"
+    },
+    {
+      "id": "Rooster",
+      "frame": "worried5",
+      "alpha_bounds": [
+        145,
+        64,
+        552,
+        737
+      ],
+      "sha256": "29334b340c0d9d7c8393a01feb300458392a13b5323418072764e44a0a875ca8"
+    },
+    {
+      "id": "Rooster",
+      "frame": "worried6",
+      "alpha_bounds": [
+        259,
+        62,
+        536,
+        736
+      ],
+      "sha256": "67e3115455972c2929112ba1491546ffabe04932846d9fcc5b9985f838fe584a"
+    },
+    {
+      "id": "Rooster",
+      "frame": "worried7",
+      "alpha_bounds": [
+        211,
+        60,
+        552,
+        730
+      ],
+      "sha256": "77ba1eed501d8055433aa5c96afb8fdbd1d74cc41237dbabb43c293eb7d1d45d"
+    },
+    {
+      "id": "Rooster",
+      "frame": "smug0",
+      "alpha_bounds": [
+        164,
+        62,
+        618,
+        727
+      ],
+      "sha256": "085695f0d623acd647810dfae96ebbdc83bd0e8ee5a8529fb51a4d76b19908d5"
+    },
+    {
+      "id": "Rooster",
+      "frame": "smug1",
+      "alpha_bounds": [
+        216,
+        63,
+        623,
+        730
+      ],
+      "sha256": "002c3a7bb5b2fb23f2ed3a11e420d385ad900f2057684879f75691a6e692ddb4"
+    },
+    {
+      "id": "Rooster",
+      "frame": "smug2",
+      "alpha_bounds": [
+        221,
+        63,
+        509,
+        737
+      ],
+      "sha256": "505779de436c9075c307c9c8e9600f7ad247b2c8d515d36830146cb80344feab"
+    },
+    {
+      "id": "Rooster",
+      "frame": "smug3",
+      "alpha_bounds": [
+        216,
+        61,
+        557,
+        737
+      ],
+      "sha256": "7ce2b3cfb1c3a80cd6a2a964875af04e0123679e5676e11867823dcd0d4bad56"
+    },
+    {
+      "id": "Rooster",
+      "frame": "smug4",
+      "alpha_bounds": [
+        150,
+        59,
+        604,
+        731
+      ],
+      "sha256": "08e3983782eccc85debb13011bd323911f95ec9636015060290ba4a79eafc14e"
+    },
+    {
+      "id": "Rooster",
+      "frame": "smug5",
+      "alpha_bounds": [
+        145,
+        58,
+        552,
+        737
+      ],
+      "sha256": "d9c2b46bd3b67cc86a5b5b09fc16075d3abcdba3d26185e32c3ddcba1cdfbfd0"
+    },
+    {
+      "id": "Rooster",
+      "frame": "smug6",
+      "alpha_bounds": [
+        259,
+        58,
+        547,
+        736
+      ],
+      "sha256": "a2e983556ac4fa5b4bfd23ab8c52544a08fa31d5412ed1472dfbb2af17e00f17"
+    },
+    {
+      "id": "Rooster",
+      "frame": "smug7",
+      "alpha_bounds": [
+        211,
+        60,
+        552,
+        730
+      ],
+      "sha256": "6120d19cd8d1574cc6a3ac9ca63c13634b8c10ed60e2df14340435bb434a6988"
+    },
+    {
+      "id": "Rooster",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        164,
+        58,
+        618,
+        727
+      ],
+      "sha256": "bf4afa727311e1b8eb04e18fcddfc77e5b3de2534692f050fa369e3d580e3d71"
+    },
+    {
+      "id": "Rooster",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        216,
+        58,
+        623,
+        730
+      ],
+      "sha256": "a6fe55d0f16d5e4edf50b3b27bf9ca9db959bcb53440fef2b9531ac5617505e2"
+    },
+    {
+      "id": "Rooster",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        235,
+        60,
+        509,
+        737
+      ],
+      "sha256": "1c9a8c20ad952dfd9b1b62593b140729f7aa52349697322e5e559bb5a48d21a7"
+    },
+    {
+      "id": "Rooster",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        216,
+        63,
+        557,
+        737
+      ],
+      "sha256": "a2bb6dc939224c7498870856ef2de0694aaff37b3fe883261fbe62f5f504b60f"
+    },
+    {
+      "id": "Rooster",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        150,
+        64,
+        604,
+        731
+      ],
+      "sha256": "45d78464dbb3f668e525609ab99c8af5cd6ef773d087a3d118be5ee81ff93254"
+    },
+    {
+      "id": "Rooster",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        145,
+        64,
+        552,
+        737
+      ],
+      "sha256": "07e5313c799d756c4b3ca39ac37db0e151958942ec3a32123d0506247b7a70f9"
+    },
+    {
+      "id": "Rooster",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        259,
+        62,
+        533,
+        736
+      ],
+      "sha256": "59cbc73906020b98cd276b6e538e1d987dcea521b3ec90c727de34e43f4042c0"
+    },
+    {
+      "id": "Rooster",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        211,
+        59,
+        552,
+        730
+      ],
+      "sha256": "a161f9c66ac8b3fee00ab40d2dd54f3ff22af19782dbc0bad942874edb0da4d2"
+    },
+    {
+      "id": "Ruby",
+      "frame": "angle0",
+      "alpha_bounds": [
+        232,
+        96,
+        590,
+        728
+      ],
+      "sha256": "7f13ce7975c977137f233387261ed367155d931724f7c4110ca9e2c5c7389134"
+    },
+    {
+      "id": "Ruby",
+      "frame": "angle1",
+      "alpha_bounds": [
+        236,
+        89,
+        570,
+        729
+      ],
+      "sha256": "0d56dda6f7eecda19cf820248e46d25abb162f15e521348832d02abba6ccb776"
+    },
+    {
+      "id": "Ruby",
+      "frame": "angle2",
+      "alpha_bounds": [
+        239,
+        87,
+        472,
+        731
+      ],
+      "sha256": "252266801d4b46851f991b1edc9131bc5eb0a4078617771059b8782fa2bccd8b"
+    },
+    {
+      "id": "Ruby",
+      "frame": "angle3",
+      "alpha_bounds": [
+        246,
+        90,
+        498,
+        731
+      ],
+      "sha256": "3da3a0796914cbd44ac42e8ec4bca8ae4b08a6a3bff1942ccba95158f71410c7"
+    },
+    {
+      "id": "Ruby",
+      "frame": "angle4",
+      "alpha_bounds": [
+        178,
+        97,
+        536,
+        730
+      ],
+      "sha256": "343cbb249e72ecaa7b27358a10273312048533ec356d2d5dbac85e12146d7c05"
+    },
+    {
+      "id": "Ruby",
+      "frame": "angle5",
+      "alpha_bounds": [
+        198,
+        90,
+        532,
+        731
+      ],
+      "sha256": "173ef0053e8677a3846cac29e8724cd00231e2f593e8dac2d0f379232d960ee2"
+    },
+    {
+      "id": "Ruby",
+      "frame": "angle6",
+      "alpha_bounds": [
+        296,
+        87,
+        529,
+        731
+      ],
+      "sha256": "30b49d5a33bca1910fca34b8b50a448998c64af60582075c48706d008cd95dc1"
+    },
+    {
+      "id": "Ruby",
+      "frame": "angle7",
+      "alpha_bounds": [
+        270,
+        89,
+        522,
+        729
+      ],
+      "sha256": "d6e14d4581823bb0cd287211da6e15b5731d3b736a9042cc1c20b3ca82a9acdb"
+    },
+    {
+      "id": "Ruby",
+      "frame": "blink0",
+      "alpha_bounds": [
+        232,
+        96,
+        590,
+        728
+      ],
+      "sha256": "b2abd61a8ca2be40b00a8ac7c37421ac1263f721269ce0fded2300d9c0f0916a"
+    },
+    {
+      "id": "Ruby",
+      "frame": "blink1",
+      "alpha_bounds": [
+        236,
+        89,
+        570,
+        729
+      ],
+      "sha256": "a236603e867d59fff64d89797fafa38995b7efa240eb138fec22c23e6defa9f9"
+    },
+    {
+      "id": "Ruby",
+      "frame": "blink2",
+      "alpha_bounds": [
+        239,
+        87,
+        472,
+        731
+      ],
+      "sha256": "bb6a2895c512fd61976de65b951802ab2ec272a7dacc88119f0bdc9d9fca47bd"
+    },
+    {
+      "id": "Ruby",
+      "frame": "blink3",
+      "alpha_bounds": [
+        246,
+        90,
+        498,
+        731
+      ],
+      "sha256": "eaa94befb8e1737d1d6bb8baf0e174166d8bb64f1b4c63b6f1e96701377fa01e"
+    },
+    {
+      "id": "Ruby",
+      "frame": "blink4",
+      "alpha_bounds": [
+        178,
+        97,
+        536,
+        730
+      ],
+      "sha256": "51cdea964e47918e1fd839b5a8211af87be0f4a49ac1386faf597bc260940eae"
+    },
+    {
+      "id": "Ruby",
+      "frame": "blink5",
+      "alpha_bounds": [
+        198,
+        90,
+        532,
+        731
+      ],
+      "sha256": "ed36ce276aa67e9b2a21ba5bf2a9dc627d3d491dd4c9a4c845e71d556e3b07af"
+    },
+    {
+      "id": "Ruby",
+      "frame": "blink6",
+      "alpha_bounds": [
+        296,
+        87,
+        529,
+        731
+      ],
+      "sha256": "78372bfa8564877627cf7db1f5d923dbf9691100205f1474fe561705b2107a6d"
+    },
+    {
+      "id": "Ruby",
+      "frame": "blink7",
+      "alpha_bounds": [
+        270,
+        89,
+        522,
+        729
+      ],
+      "sha256": "9cf679da564872fd91dead7be76462828270f952e7efa1283f91268af5307dd7"
+    },
+    {
+      "id": "Ruby",
+      "frame": "worried0",
+      "alpha_bounds": [
+        232,
+        91,
+        590,
+        728
+      ],
+      "sha256": "9d881757bf1f71bb74344339939a175ba8f24e6b850caf1f2356fcbc724f9b79"
+    },
+    {
+      "id": "Ruby",
+      "frame": "worried1",
+      "alpha_bounds": [
+        236,
+        93,
+        570,
+        729
+      ],
+      "sha256": "c51a1cba7a806925a16eae090c606f0ab282549ecc4da081379f120ffe46f37b"
+    },
+    {
+      "id": "Ruby",
+      "frame": "worried2",
+      "alpha_bounds": [
+        239,
+        91,
+        472,
+        731
+      ],
+      "sha256": "b78941e716f4aa16b1a0c8e793eb370e615dfaee094583703d153373ffd23c79"
+    },
+    {
+      "id": "Ruby",
+      "frame": "worried3",
+      "alpha_bounds": [
+        246,
+        95,
+        500,
+        731
+      ],
+      "sha256": "48d96a43a1f73a953d1c6ff8e7da8650a06847d29fadfb4a41341710f948bb21"
+    },
+    {
+      "id": "Ruby",
+      "frame": "worried4",
+      "alpha_bounds": [
+        178,
+        95,
+        536,
+        730
+      ],
+      "sha256": "331c7ba34caea87aeb00ab0b354fd98848f6de087ed6e6cf7cccc7ef7a640e68"
+    },
+    {
+      "id": "Ruby",
+      "frame": "worried5",
+      "alpha_bounds": [
+        198,
+        88,
+        532,
+        731
+      ],
+      "sha256": "bca63863cbfc87d1b7fea3cc999e78b8de1ff9b65dee1a1410959f241fb791a2"
+    },
+    {
+      "id": "Ruby",
+      "frame": "worried6",
+      "alpha_bounds": [
+        296,
+        85,
+        529,
+        731
+      ],
+      "sha256": "39c16900e2708aa860436a02a0750e4a22b9e5cc977d0a9c460d86554b488a85"
+    },
+    {
+      "id": "Ruby",
+      "frame": "worried7",
+      "alpha_bounds": [
+        268,
+        86,
+        522,
+        729
+      ],
+      "sha256": "8ffc5ba7db72ac2a245b0247c26ad2df197c457f84a6d2f3d8c384f30f9a2538"
+    },
+    {
+      "id": "Ruby",
+      "frame": "smug0",
+      "alpha_bounds": [
+        232,
+        93,
+        590,
+        728
+      ],
+      "sha256": "824000a7c4b7b23d7dbf1fe72f6eac8b029ea10e78bf8ad186efc3fdc3358774"
+    },
+    {
+      "id": "Ruby",
+      "frame": "smug1",
+      "alpha_bounds": [
+        236,
+        87,
+        570,
+        729
+      ],
+      "sha256": "2f7068cb16696e5b49daf926b7a4c52cff7d788381f2d78b139825ec1eaef668"
+    },
+    {
+      "id": "Ruby",
+      "frame": "smug2",
+      "alpha_bounds": [
+        239,
+        84,
+        472,
+        731
+      ],
+      "sha256": "f0fa3e2e3fa7a18f43d1c2c1ad72139b2a64e6f9487d2387ca30fbf2570ac875"
+    },
+    {
+      "id": "Ruby",
+      "frame": "smug3",
+      "alpha_bounds": [
+        246,
+        85,
+        498,
+        731
+      ],
+      "sha256": "e3a99a3ad0aa099a49fef72ac0488449a3d282a1904c00e8beb7ab56f9ffce0f"
+    },
+    {
+      "id": "Ruby",
+      "frame": "smug4",
+      "alpha_bounds": [
+        178,
+        90,
+        536,
+        730
+      ],
+      "sha256": "72b099f8b2ad9a0ff1d05229816c5329d00d21515f1625eae56a71dab6213969"
+    },
+    {
+      "id": "Ruby",
+      "frame": "smug5",
+      "alpha_bounds": [
+        198,
+        94,
+        532,
+        731
+      ],
+      "sha256": "cb676b75d8a9d11bd23d0dbb806af795f5a3ba30491e223d0d019afbe13d3ffa"
+    },
+    {
+      "id": "Ruby",
+      "frame": "smug6",
+      "alpha_bounds": [
+        296,
+        92,
+        529,
+        731
+      ],
+      "sha256": "60043ec118c36ec26dcf8c4b9bff0b6fb2a832f0a1610a646f35d7d9e1f0ba4f"
+    },
+    {
+      "id": "Ruby",
+      "frame": "smug7",
+      "alpha_bounds": [
+        270,
+        96,
+        522,
+        729
+      ],
+      "sha256": "c56ef08ed96eb711d05ef5582199ff8ebe8f662d1b36d46757038e762372e58a"
+    },
+    {
+      "id": "Ruby",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        232,
+        93,
+        590,
+        728
+      ],
+      "sha256": "81433ba0e87e66402ed47d29dcc1c0cd43b8c7966d3e92c78fa438b30c1ad1b9"
+    },
+    {
+      "id": "Ruby",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        236,
+        90,
+        570,
+        729
+      ],
+      "sha256": "fc97556c5cc5ef34c5e52748a55e7bb54ce83b2769862a4edee8a62021f614f2"
+    },
+    {
+      "id": "Ruby",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        239,
+        89,
+        474,
+        731
+      ],
+      "sha256": "429d8a7c513a6e29ae37f4ae54901bd1dcd91ed2f884ed17e1dbb12d5e5d2bbc"
+    },
+    {
+      "id": "Ruby",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        246,
+        94,
+        499,
+        731
+      ],
+      "sha256": "a2a7d45e44d2ec5cb70ee79f7bc8ebbdcf835e8a48177bffaa3e3ed676622d31"
+    },
+    {
+      "id": "Ruby",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        178,
+        98,
+        536,
+        730
+      ],
+      "sha256": "8cd5b14b05b9d6c5da37a9dcb73d49cb260380f01900516cfbd2b2f8eb6a03d2"
+    },
+    {
+      "id": "Ruby",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        198,
+        91,
+        532,
+        731
+      ],
+      "sha256": "972ef5350a5e4d0faab25a047190fe8235303647a2fd66c2f63a7f9f44a805aa"
+    },
+    {
+      "id": "Ruby",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        294,
+        87,
+        529,
+        731
+      ],
+      "sha256": "95a7b8f0371c97e6a53c44e4f3e3f941f48b631d8686dba1cee6087ffafccab6"
+    },
+    {
+      "id": "Ruby",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        269,
+        88,
+        522,
+        729
+      ],
+      "sha256": "38732913bbfb2bc03826d61e6cb5b6b9bf75568cb9d02107ed63fea391d495ea"
+    },
+    {
+      "id": "Dorian",
+      "frame": "angle0",
+      "alpha_bounds": [
+        169,
+        86,
+        603,
+        741
+      ],
+      "sha256": "e33ea271ee654f0f1dea27f8d0b9b7ced4e38e233d30ab879d42c0a5c829ab1b"
+    },
+    {
+      "id": "Dorian",
+      "frame": "angle1",
+      "alpha_bounds": [
+        203,
+        79,
+        586,
+        744
+      ],
+      "sha256": "e31f5a57e02c53400f7e77561439a989854e6bdb1f419e80f65a993b1eb86138"
+    },
+    {
+      "id": "Dorian",
+      "frame": "angle2",
+      "alpha_bounds": [
+        208,
+        77,
+        478,
+        744
+      ],
+      "sha256": "fdbd053ed78b58f9b1bc2e8e8c86d8a14e5db0b5b461b5a0b3784fd96f5767a2"
+    },
+    {
+      "id": "Dorian",
+      "frame": "angle3",
+      "alpha_bounds": [
+        221,
+        80,
+        554,
+        741
+      ],
+      "sha256": "72b188f3ba24fad3067d91e0e86f45dc98ff12dd6dc98a3ebbc21a03a34eb829"
+    },
+    {
+      "id": "Dorian",
+      "frame": "angle4",
+      "alpha_bounds": [
+        165,
+        87,
+        599,
+        737
+      ],
+      "sha256": "50440c1f6e5141511a290791769bcc4773b4383ae5b67288d96335465f86194b"
+    },
+    {
+      "id": "Dorian",
+      "frame": "angle5",
+      "alpha_bounds": [
+        182,
+        80,
+        565,
+        741
+      ],
+      "sha256": "7725a521db5fe0c2ef5a77c53d16f583e683f1ff8d4f8bc7a375ab0391fae547"
+    },
+    {
+      "id": "Dorian",
+      "frame": "angle6",
+      "alpha_bounds": [
+        290,
+        77,
+        560,
+        744
+      ],
+      "sha256": "50c34a87ee8b387800ac3e70396840d402381e3ccb77a643d791258d1e480695"
+    },
+    {
+      "id": "Dorian",
+      "frame": "angle7",
+      "alpha_bounds": [
+        214,
+        79,
+        547,
+        744
+      ],
+      "sha256": "7f16081d69866c3699565a54ad542bd89959625d38e726e3250b76751d4b3737"
+    },
+    {
+      "id": "Dorian",
+      "frame": "blink0",
+      "alpha_bounds": [
+        169,
+        86,
+        603,
+        741
+      ],
+      "sha256": "c23e4dc8e4ce6f19b5657cb83862c66d578fa0f2ab9b42579b2bb1ae6e0b21c8"
+    },
+    {
+      "id": "Dorian",
+      "frame": "blink1",
+      "alpha_bounds": [
+        203,
+        79,
+        586,
+        744
+      ],
+      "sha256": "9f780f2f49ef373084a65d0fd200226f53e2a7277d0d92d45b4876ec87408145"
+    },
+    {
+      "id": "Dorian",
+      "frame": "blink2",
+      "alpha_bounds": [
+        208,
+        77,
+        478,
+        744
+      ],
+      "sha256": "de237b629a13f9a110f384811d45467278bf4867519de54a4ed7ce628659edb2"
+    },
+    {
+      "id": "Dorian",
+      "frame": "blink3",
+      "alpha_bounds": [
+        221,
+        80,
+        554,
+        741
+      ],
+      "sha256": "4bbb9eee74a319ac6b2ce7f82107e51d41266775b4ca507287a10c45ae9cf5a3"
+    },
+    {
+      "id": "Dorian",
+      "frame": "blink4",
+      "alpha_bounds": [
+        165,
+        87,
+        599,
+        737
+      ],
+      "sha256": "cbafcbe2eb3791346f41b937eeaee366155dc2e794ef25384424db2aa5eb2078"
+    },
+    {
+      "id": "Dorian",
+      "frame": "blink5",
+      "alpha_bounds": [
+        182,
+        80,
+        565,
+        741
+      ],
+      "sha256": "e97f2948b86ce3fa62fe36cb900b8ba17f61ff593577740dfb7abe8b7807c27e"
+    },
+    {
+      "id": "Dorian",
+      "frame": "blink6",
+      "alpha_bounds": [
+        290,
+        77,
+        560,
+        744
+      ],
+      "sha256": "e64df6964fb862e9d70e222570fb1925668b013348960e2997134f43631bcabc"
+    },
+    {
+      "id": "Dorian",
+      "frame": "blink7",
+      "alpha_bounds": [
+        214,
+        79,
+        547,
+        744
+      ],
+      "sha256": "6bc6faf708becf02e7a94a51801648fe6eb932de8524052388578ef759abbcf3"
+    },
+    {
+      "id": "Dorian",
+      "frame": "worried0",
+      "alpha_bounds": [
+        169,
+        81,
+        603,
+        741
+      ],
+      "sha256": "2438181e15382d6de660b0f377489287fc03dc88e95e59f828e631eaa5127e42"
+    },
+    {
+      "id": "Dorian",
+      "frame": "worried1",
+      "alpha_bounds": [
+        203,
+        83,
+        586,
+        744
+      ],
+      "sha256": "b26f50e3485f0e8af6a669f44a3e98bf80bd81ba2d6668c794f2d85563e100ba"
+    },
+    {
+      "id": "Dorian",
+      "frame": "worried2",
+      "alpha_bounds": [
+        213,
+        81,
+        478,
+        744
+      ],
+      "sha256": "729ba29c2041b79cc7b7847b87f2bc8c78ef1d2c2206977e361e5c88921f6cc7"
+    },
+    {
+      "id": "Dorian",
+      "frame": "worried3",
+      "alpha_bounds": [
+        221,
+        85,
+        554,
+        741
+      ],
+      "sha256": "5a17bd44979ab8a929071f4e41e8ef1384a77e62b62440ecca521d41a8fcad46"
+    },
+    {
+      "id": "Dorian",
+      "frame": "worried4",
+      "alpha_bounds": [
+        165,
+        85,
+        599,
+        737
+      ],
+      "sha256": "1d4970a17ced9d887858607667e6e7c908f93bc4895ce460faa837137b671190"
+    },
+    {
+      "id": "Dorian",
+      "frame": "worried5",
+      "alpha_bounds": [
+        182,
+        79,
+        565,
+        741
+      ],
+      "sha256": "7b8db3c5b975157108e41cafec340cf39c04195065a43319d15c3131e347424a"
+    },
+    {
+      "id": "Dorian",
+      "frame": "worried6",
+      "alpha_bounds": [
+        290,
+        75,
+        555,
+        744
+      ],
+      "sha256": "a4b71d45e5488620905ac0f98dc49e4680545badffca1663958ae8287b3541ab"
+    },
+    {
+      "id": "Dorian",
+      "frame": "worried7",
+      "alpha_bounds": [
+        214,
+        76,
+        547,
+        744
+      ],
+      "sha256": "f251c483a812d144e22077bdd097355e3a150fd9ce5841b4fdb5fabb512fb1ed"
+    },
+    {
+      "id": "Dorian",
+      "frame": "smug0",
+      "alpha_bounds": [
+        169,
+        83,
+        603,
+        741
+      ],
+      "sha256": "59276775a79872db77bdc19e2b266df85cb3cd78804a4e72e097770c48a3be20"
+    },
+    {
+      "id": "Dorian",
+      "frame": "smug1",
+      "alpha_bounds": [
+        203,
+        77,
+        586,
+        744
+      ],
+      "sha256": "40d34dec78229440549bdd8d64bf16a69f79d33144a317c9cd880dec6b516af3"
+    },
+    {
+      "id": "Dorian",
+      "frame": "smug2",
+      "alpha_bounds": [
+        203,
+        74,
+        478,
+        744
+      ],
+      "sha256": "65580b3a3d8d9e66dcf0d28333b8a3d316cfb7bc1149c1789b50448ba436c533"
+    },
+    {
+      "id": "Dorian",
+      "frame": "smug3",
+      "alpha_bounds": [
+        221,
+        75,
+        554,
+        741
+      ],
+      "sha256": "3eb7399f9fd17b13072832295f593dd1f1840c21beea07fc6891d342cdc38586"
+    },
+    {
+      "id": "Dorian",
+      "frame": "smug4",
+      "alpha_bounds": [
+        165,
+        80,
+        599,
+        737
+      ],
+      "sha256": "69190805531e8a50a500be96ce4f70883bde25e9a2d582eb0aefd098bf2cbf74"
+    },
+    {
+      "id": "Dorian",
+      "frame": "smug5",
+      "alpha_bounds": [
+        182,
+        84,
+        565,
+        741
+      ],
+      "sha256": "6f69284a0c96727d1488ca065b13220902297825a9d9d8d4f78edb7f139a8588"
+    },
+    {
+      "id": "Dorian",
+      "frame": "smug6",
+      "alpha_bounds": [
+        290,
+        82,
+        565,
+        744
+      ],
+      "sha256": "ef2f237b72e51f37d30e00716ede0a1946c63b4dd5f1e12d3bb55c98164908af"
+    },
+    {
+      "id": "Dorian",
+      "frame": "smug7",
+      "alpha_bounds": [
+        214,
+        86,
+        547,
+        744
+      ],
+      "sha256": "b39a9b9e3823522795f00a46e8b77ef9d4c8943004c9c42b9ec0c5c42e7cb76a"
+    },
+    {
+      "id": "Dorian",
+      "frame": "shocked0",
+      "alpha_bounds": [
+        169,
+        83,
+        603,
+        741
+      ],
+      "sha256": "b76103388735fc6f0d216db77e10f11fe62d82d51da8eb4a0acd3beb17033c3a"
+    },
+    {
+      "id": "Dorian",
+      "frame": "shocked1",
+      "alpha_bounds": [
+        203,
+        80,
+        586,
+        744
+      ],
+      "sha256": "0a128c54e9ab5b6acf7c0c24cc3bc46db336dbd7c0293ef415db9d3f1be04051"
+    },
+    {
+      "id": "Dorian",
+      "frame": "shocked2",
+      "alpha_bounds": [
+        215,
+        79,
+        478,
+        744
+      ],
+      "sha256": "ceca0523c818c0285be26e4568c5867e4092b001c9c84e996366f9e6d8eed22f"
+    },
+    {
+      "id": "Dorian",
+      "frame": "shocked3",
+      "alpha_bounds": [
+        221,
+        84,
+        554,
+        741
+      ],
+      "sha256": "060689fc89c447bfc9f6fc67aa6c3032c13e73511f269b270a1fdc077593cbce"
+    },
+    {
+      "id": "Dorian",
+      "frame": "shocked4",
+      "alpha_bounds": [
+        165,
+        89,
+        599,
+        737
+      ],
+      "sha256": "402bd4cf11f8cbd2e8f2b25865cda1be7df5a0339c48c98319256b428d31d225"
+    },
+    {
+      "id": "Dorian",
+      "frame": "shocked5",
+      "alpha_bounds": [
+        182,
+        82,
+        565,
+        741
+      ],
+      "sha256": "4117529fe71e8b4374a40b3895093907bd26881fd10c3c543d82461e6077f2a2"
+    },
+    {
+      "id": "Dorian",
+      "frame": "shocked6",
+      "alpha_bounds": [
+        290,
+        77,
+        552,
+        744
+      ],
+      "sha256": "e9587de0441760f81b7b6f73619db0f26ff6aa61f263b83dee56d0c0ffaa7c8d"
+    },
+    {
+      "id": "Dorian",
+      "frame": "shocked7",
+      "alpha_bounds": [
+        214,
+        78,
+        547,
+        744
+      ],
+      "sha256": "25f978b26cafd4055d20c75466850f4c17bf587f691c5a6a796042a9649e0820"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "MadameVex",
+  "original": "ArtSource/Bodies/v3/MadameVex.blend",
+  "editable_pose_frames": {
+    "angle": 1,
+    "worried": 10,
+    "smug": 20,
+    "shocked": 30,
+    "blink": 40
+  },
+  "rendered_expressions": [
+    "angle",
+    "blink",
+    "worried",
+    "smug",
+    "shocked"
+  ],
+  "original_blend_preserved": true,
+  "angles": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "size": [
+    768,
+    768
+  ],
+  "neutral_face_preserved": true,
+  "body_source": "ArtSource/Bodies/v3/MadameVex.blend",
+  "anatomy_revision": 3,
+  "neutral_fix": false,
+  "changes": [
+    "rigid articulated beaks with contained keratin palates; no external oral artwork for birds",
+    "modeled upper eyelids",
+    "lower face mesh shape keys",
+    "coherent attached lip contours and mouth interiors",
+    "posed brows",
+    "whole-head gesture and attached accessories"
+  ],
+  "historical_original": "ArtSource/MadameVex.blend",
+  "builder": "tools/art/refine_expressions_v3.py"
+}

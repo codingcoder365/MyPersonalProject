@@ -1,0 +1,161 @@
+{
+  "version": 3,
+  "scope": "Original lower-body geometry and wardrobe; unchanged original heads, muzzles, beaks and upper neck matrices. Ruby owned by separate anatomy pass.",
+  "script": "tools/art/build_bodies_v3.py",
+  "script_sha256": "6892352b7f8663bbcfbe5d0bcf5d10bb6cb12bf7b5a43f4099c934967bc6e683",
+  "render_contract": {
+    "front": "-Y",
+    "angles_degrees": [
+      0,
+      45,
+      90
+    ],
+    "camera_target": [
+      0,
+      0,
+      1.48
+    ],
+    "ortho_height": 3.25,
+    "proof_resolution": [
+      512,
+      512
+    ],
+    "source_resolution": [
+      768,
+      768
+    ]
+  },
+  "characters": [
+    {
+      "id": "Rook",
+      "design": "Compact barrel torso, rolled workshirt, battered oxblood vest, patch pocket and worn cuffs.",
+      "original_sha256": "6b36944ef0d4000ad14777759db23fa31af5bdb66e6f03b03b0cfc8364bf44e9",
+      "protected_head_objects": 62,
+      "source": "Rook.blend",
+      "source_sha256": "f076b27b925fee022c57070dd6d10764229c3a1efff54a9b664e37efaf1e3d32",
+      "proofs": [
+        "proofs/Rook/angle0.png",
+        "proofs/Rook/angle1.png",
+        "proofs/Rook/angle2.png"
+      ]
+    },
+    {
+      "id": "LuckyLou",
+      "design": "Slender slouch in an oversized asymmetric petrol coat, patched elbow, loose striped tie and uneven cuffs.",
+      "original_sha256": "064210075dec00b3b563bb0fd5098ea1159cca996738a17c412aea36c59840e3",
+      "protected_head_objects": 67,
+      "source": "LuckyLou.blend",
+      "source_sha256": "0fc1d1f62dfb096c7a25d228a81f835d08cd247f5ca7ded9d6e902c88a7bad6b",
+      "proofs": [
+        "proofs/LuckyLou/angle0.png",
+        "proofs/LuckyLou/angle1.png",
+        "proofs/LuckyLou/angle2.png"
+      ]
+    },
+    {
+      "id": "MadameVex",
+      "design": "Preserved serpentine coils with asymmetric plum silk drape, scalloped gold fringe and layered coil jewelry.",
+      "original_sha256": "e9ffb7b7841ab00c448f3899dbd75c1a9369aa9e3dbea46799a3a954effefcc5",
+      "protected_head_objects": 88,
+      "source": "MadameVex.blend",
+      "source_sha256": "63a83a7189c2af00272323e8953220e55e7444755198e7c4d1a10672e41ad564",
+      "proofs": [
+        "proofs/MadameVex/angle0.png",
+        "proofs/MadameVex/angle1.png",
+        "proofs/MadameVex/angle2.png"
+      ]
+    },
+    {
+      "id": "BigTony",
+      "design": "Heavy low belly stretching a tight midnight suit, wide power lapels, strained button and substantial fists.",
+      "original_sha256": "d70e193e3dad2b073e8e964244fbb7f0bd5fbba211b46ab3891f4f7d55fa7f20",
+      "protected_head_objects": 47,
+      "source": "BigTony.blend",
+      "source_sha256": "b14f7ba94156a96aeeea2b12527a85354db3ecddc5393d8bc0e48ba02ac62419",
+      "proofs": [
+        "proofs/BigTony/angle0.png",
+        "proofs/BigTony/angle1.png",
+        "proofs/BigTony/angle2.png"
+      ]
+    },
+    {
+      "id": "Fox",
+      "design": "Narrow tailored emerald frock coat, long split tails, high waistcoat, watch fob and neat narrow sleeves.",
+      "original_sha256": "d77c09ab1d35049dedf63490bbe4dbc504a0eac8b0027aa3c10665a55318e9b1",
+      "protected_head_objects": 42,
+      "source": "Fox.blend",
+      "source_sha256": "3596f56718f786e01e9e1721adcc1ff55e8a859f12a0cb00fa61ef2c5b6e039d",
+      "proofs": [
+        "proofs/Fox/angle0.png",
+        "proofs/Fox/angle1.png",
+        "proofs/Fox/angle2.png"
+      ]
+    },
+    {
+      "id": "Frog",
+      "design": "Broad low bookkeeper waistcoat, squat webbed feet, sleeve garters, tucked ledger and pocket pencil.",
+      "original_sha256": "d5b583b8903641ddf10178e7f8f360a276d2871735ae8f0928dd863ce68c2d41",
+      "protected_head_objects": 32,
+      "source": "Frog.blend",
+      "source_sha256": "ce05cfe5cbf72d467e51a059d4f35be5d9635256607cbd06dc43e6c7aed492bb",
+      "proofs": [
+        "proofs/Frog/angle0.png",
+        "proofs/Frog/angle1.png",
+        "proofs/Frog/angle2.png"
+      ]
+    },
+    {
+      "id": "Owl",
+      "design": "Long narrow professor coat with hanging feather sleeves, small bow, book pocket and old watch.",
+      "original_sha256": "ac64ed10bc043c540f50f3255cd306c07d2335a791530f3dc7f5c0a55f32b6f3",
+      "protected_head_objects": 37,
+      "source": "Owl.blend",
+      "source_sha256": "eab8eb9dfff1ab4cf9aae267079cb1c3cd8afb597bbcde08b49576d2e3db77b8",
+      "proofs": [
+        "proofs/Owl/angle0.png",
+        "proofs/Owl/angle1.png",
+        "proofs/Owl/angle2.png"
+      ]
+    },
+    {
+      "id": "Octopus",
+      "design": "Soft rounded cropped jacket and eight distinct curling arms, four flared cuffs and visible suction cups.",
+      "original_sha256": "bfda7e26239d2c5c55647e16a44f9be9ac2904b2eed2da86603c89c531af1903",
+      "protected_head_objects": 30,
+      "source": "Octopus.blend",
+      "source_sha256": "2e8ef42ae27cccfbd3aae116e7657dc1361f7ce7636fc127347df617afd00c25",
+      "proofs": [
+        "proofs/Octopus/angle0.png",
+        "proofs/Octopus/angle1.png",
+        "proofs/Octopus/angle2.png"
+      ]
+    },
+    {
+      "id": "Rooster",
+      "design": "Top-heavy showman silhouette, blue cutaway coat, cream feather shoulders, gold braid and red waistcoat.",
+      "original_sha256": "c757db7ab4cf37dab675c9347753fd7416a014f843566529fe6227da72ffdf18",
+      "protected_head_objects": 41,
+      "source": "Rooster.blend",
+      "source_sha256": "a6eaaa61986e1ff91d0a116182d1f7ab45dcc536249f5b5647e827328123b747",
+      "proofs": [
+        "proofs/Rooster/angle0.png",
+        "proofs/Rooster/angle1.png",
+        "proofs/Rooster/angle2.png"
+      ]
+    },
+    {
+      "id": "Dorian",
+      "design": "Broad structured shoulders above a trim waist, peak lapels, open collar, folded silk and tailored cuff details.",
+      "original_sha256": "fd5a4dd57e733e948430cc01862bc4618d9dc44603228ea342a1dd09c62f29cd",
+      "protected_head_objects": 55,
+      "source": "Dorian.blend",
+      "source_sha256": "523df2b8493790b6aa8b0ff2a2c342bc785378b04852355b3bf1e4e20fac4cf5",
+      "proofs": [
+        "proofs/Dorian/angle0.png",
+        "proofs/Dorian/angle1.png",
+        "proofs/Dorian/angle2.png"
+      ]
+    }
+  ],
+  "accessory_filter": "Only whole words tail or monocle survive below z1.45; anatomical neck/head objects are protected separately by world bounds and geometry fingerprints."
+}

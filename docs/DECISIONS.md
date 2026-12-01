@@ -112,3 +112,20 @@ Builders are `tools/art/refine_expressions.py` and `tools/art/build_glamour_cast
 
 ## 61. Unused Poker chairs have neutral public fields
 Poker internally marks unused slots as folded to exclude them from turn queues. Copying that flag into a public view made the strict client reject two/three-player Poker snapshots as invalid inactive seats. Project Poker bet/fold/coward/all-in fields only for participating players. Keep the engine's internal exclusion and the client's strict validation unchanged. Actual host-to-client round trips cover start, deal, each private hand and a public spectator.
+
+
+## 62. Anatomical expressions and differentiated silhouettes
+The user expanded the anatomical mouth correction to the whole body. Each active actor now has a distinct build and wardrobe: compact Rook, narrow Lou, coiled Vex, heavy Tony, tapered Velvet, squat Pockets, scholarly Owl, multi-armed Eight-Ball, feather-shouldered Rudy and broad-shouldered Dorian. Ruby retains her adult fitted burgundy gown, with a fuller modeled bust and central cleavage inside its sweetheart neckline. This supersedes decision60's neutral/blink preservation rule for the current runtime revision; historical base, v1 and v2 Blender sources stay intact.
+
+Bird reactions articulate their existing upper/lower beaks rather than placing a mouth over them. Mammal jaws, teeth and lips follow their own muzzles; the frog and octopus retain their tooth-free anatomy. All eight directions and five expressions are rendered consistently. Public cards must finish turning before outcome reactions, dialogue, sound and the House verdict are released. Cancellation or replacement clears pending presentation cues; no private GameView is retained by the cue queue.
+
+## 63. Automatic table finding with honest bot fill
+Find me a table searches compatible mode/punishment rooms, preferring fuller human tables. If none succeeds, it opens a public room and waits briefly before starting with explicit House bots. No bot impersonates a matchmaking user. Arrivals receive a bounded settling period, and a quick join must establish a seated authenticated session rather than silently accepting spectator status. Cancel/leave invalidates asynchronous work. Manual hosting and immediate bot play remain available.
+
+Voice remains off on entry and requires opt-in plus push-to-talk. A small options drawer exposes received volume, authenticated player speaking indicators and individual mute. It never infers identity from audio payloads. Tests use a synthetic codec; real multi-account Internet voice requires a separate playtest.
+
+## 64. Quiet room interactions yield to the game
+The bell, lucky dice and jukebox use small nonblocking hints near the prop instead of the HUD's action-error toast. Optional toys pause during public reveals, punishment and results. A single quiet toy audio channel has its own cooldown, separate from gameplay effect voices. The jukebox owns its amber indicator; toggling music must never change the imported pendant bulb. Existing storm levels, colors and music arrangements are preserved.
+
+## 65. The Devil reaches from the bottom-right
+The latest user instruction replaces decision49's destination-side entry. Each gesture latches a bottom-right source, then reaches to the target and withdraws along that same origin. Camera movement cannot flip the hand midway. The service shadow follows the shared cosmetic pose. Restrained path variations remain; the revolver still locks its cylinder before the announced result, and the Moonshine tray still shuffles before serving.

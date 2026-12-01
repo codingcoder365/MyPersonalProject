@@ -1,0 +1,9 @@
+{
+  "id": "Ruby",
+  "source": "Ruby.blend",
+  "source_sha256": "3f3ba37cc8873e367665727fdcc1e89e24a57db55010e8ec2b717ccbf2c04a6d",
+  "builder": "tools/art/build_glamour_cast_v3.py",
+  "design": "Preserved adult cat lounge singer identity, continuous rounded upper-bust and gown surface with a modeled central cleavage valley; lower sweetheart neckline; no separate breast spheres or painted cleavage curve.",
+  "coverage": "Gown covers lower bust; no explicit anatomy.",
+  "historical_source_preserved": "ArtSource/Ruby.blend"
+}

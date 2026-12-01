@@ -6,7 +6,7 @@ For the artist and for whoever builds the Presentation layer. The current direct
 
 - **3D:** the bar, the table, props (the revolver on the felt, chip stacks, bottles), lighting, and the camera. The room is a backdrop and should never compete with the characters.
 - **2D:** characters, cards, UI, speech bubbles, and effects like the "BANG!" flag.
-- Current actors use eight camera-relative Blender renders, each with neutral/blink/worried/smug/shocked expressions. There are 14 matching models: the three bots, all ten player avatars and the House.
+- Current actors use eight camera-relative Blender renders, each with neutral/blink/worried/smug/shocked expressions. The active lineup has eight selectable players, three House bots and the Devil; retired characters and all original Blender sources remain available.
 - Body motion and reactions are composed in Unity: individual breathing/sway rhythms, attention toward the active player, speaking nods, accusation lean, caught recoil, relief, victory, folds and floating ghosts. Skeletal animation remains an optional later improvement.
 - **Technique reference only:** MOUSE: P.I. For Hire (Unity) uses a fully 3D world with 2D characters, objects, and UI. Borrow the structure, not the 1930s rubber-hose look. Note their discipline: interactive things are styled to pop, background 3D is muted and outline-free, and characters ignore scene lighting so they always read the same.
 
@@ -22,7 +22,7 @@ Keep the room's timber, rust, faded cloth and cold recesses muted. Warm amber, c
 
 The December 2026 polish follows a public-stakes rhythm: calm room motion, brief card anticipation, a single reaction, then recovery. During a revolver spin the ensemble stills, the score ducks and room fill dims without hiding the table. Cards turn before the verdict lands. Window lightning stays localized, with delayed thunder; do not use repeated full-screen flashes. Dice and jukebox interactions are optional little discoveries. Classic, Moonshine and Gilded are conventional playing cards at the true 512:712 aspect, with modest paper corners; House remains the illustrated alternative.
 
-The active score now uses three officially downloaded Suno Pro takes, edited into level-matched loops: Rain Checks After Midnight for normal play, Cheap Suits, Good Cards for the menu/lobby, and a voice-free excerpt of Everyone Is Watching for sustained high public stakes. The sparse high-stakes take is still warm rather than frightening; quieting it under the revolver supplies the dramatic contrast. Independent arrangements crossfade as complete mixes on two AudioSources, with hysteresis and dwell to avoid rapid song changes. They never stack as synchronized stems. The original procedural stems remain a missing-asset fallback and their short result cues remain active. Loop wraps were checked numerically and by Suno's music-listening model; final human taste review remains useful. Editable source WAVs, paid-download provenance and exact edit points live in ArtSource/Music/Suno/.
+The active score now uses four officially downloaded Suno Pro takes, edited into level-matched loops: Rain Checks After Midnight for normal play, Cheap Suits, Good Cards for the menu/lobby, a voice-free excerpt of Everyone Is Watching for sustained high public stakes, and Last Call for the final stretch. The sparse high-stakes take is still warm rather than frightening; quieting it under the revolver supplies the dramatic contrast. Independent arrangements crossfade as complete mixes on two AudioSources, with hysteresis and dwell to avoid rapid song changes. They never stack as synchronized stems. The original procedural stems remain a missing-asset fallback and their short result cues remain active. Loop wraps were checked numerically and by Suno's music-listening model; final human taste review remains useful. Editable source WAVs, paid-download provenance and exact edit points live in ArtSource/Music/Suno/.
 
 The following A/B/C options are historical exploration references, not the current room brief.
 
@@ -71,6 +71,13 @@ All characters are cartoon degenerates at the Devil's table: funny, sleazy, a bi
 
 ### Expression and animation set (per character)
 Idle (breathing, fidgets) · Thinking · Smug (just played) · Sweating (being stared at) · Calling "Liar!" (pointing, slamming the table) · Caught lying · Picking up the gun (gulp) · Surviving (relief or bravado) · Death gag · Ghost (floating, translucent, still reacting) · Winning.
+
+### Facial anatomy and acting
+Expressions must belong to the character's existing face. Rudy and Professor Plumage open their beaks at a hinge; neither has a second smile, lips or a tongue pasted across the outside. Pockets keeps a broad frog mouth and soft throat, and Eight-Ball uses a small soft fold rather than human teeth. Lou's long incisors remain rooted in his muzzle, Dorian retains his distinctive canine, and Tony's tusk stays attached to his jaw. Ruby's lipstick follows her muzzle instead of floating in front of it. Vex's mouth follows her scaled lower face. Brows, eyelids and modest head motion should carry most of the expression; every reaction does not need an open mouth.
+
+Review front, both three-quarter views and profiles before rendering all eight directions. Mouth corners must follow the face surface, cavities must have depth behind the opening, and teeth must remain attached through the pose. A mouth that looks acceptable from the front but becomes a floating strip in profile is unfinished. Keep versioned editable facial scenes separate from the original Blender files.
+
+For a challenged hand, the public cards flip first. Outcome-specific acting, dialogue and sound follow the completed reveal, with smaller staggered witness reactions. Repeated snapshots must not replay the beat, and leaving or replacing a scene cancels pending reactions.
 
 ## 5. The revolver moment (the trailer shot)
 

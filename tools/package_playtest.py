@@ -52,23 +52,29 @@ another connected player inherits room controls automatically.
 Phones have 10 seconds to reconnect. After that, bot-fill rooms replace the missing
 player with a bot; friends-only rooms count the departure as a forfeit.
 Play online: sign in to the Steam desktop client, then host or join a table.
+Find me a table searches compatible open rooms first. If none is available,
+it opens a public table, waits briefly for players, then fills empty seats with
+clearly identified House bots. Cancel search returns to the menu.
 This development build uses Steam App 480 with a Racket-only lobby filter.
 Online players need separate Steam accounts and the same build.
 
 Chat: open Chat, type and press Enter or Send. Close it to keep the table clear.
 Voice: off when joining. Click Voice on, then hold V to speak; release to stop.
+Voice Settings shows speaking players, individual mute buttons and received volume.
 Typing, focus loss, sound mute, leaving and shutdown stop microphone capture.
 Emotes: six original drawn cast stickers, with distinct gestures, a cooldown and local mute.
 Reactions settle, then drift gently upward as they fade.
 Characters have small turn-time habits: cap dips, glances and nods. These are cosmetic,
 use no private cards or future outcomes, and never change the rules or odds.
 The Lineup includes Ruby and Dorian alongside the original six playable characters.
+The cast has distinct builds and outfits, with species-specific modeled expressions.
 Played cards fan and flip on the felt before a compact Truth / Lied verdict.
 Hover or tap player names to inspect their public risk. Important stakes remain visible.
 House rules: Moonshine is the default; Revolver uses the same game rules and odds.
 The Devil spikes one shared serving tray, then shuffles and passes it to the drinker.
 The green ripple fades before the shuffle. Remaining shots still belong to each player.
 The tray shuffles before each serve; the sip happens when the glass reaches the mouth.
+The Devil reaches in from the bottom-right; his shadow follows the same gesture.
 The optional revolver spins, locks and holds for tension before a public shot or click.
 Cards: cycle Classic, House, Moonshine and Gilded from the menu.
 The larger hand and table cards include clear rank/suit indices.
@@ -77,6 +83,8 @@ Music: separate menu, table and tension arrangements; accusations, reveals,
 punishment and late-game risk change the score. The jukebox toggles music alone.
 Last Call adds a finale groove after half the starting table is eliminated, or
 when a player survives three shots in a two-player Deck game.
+Hover the bell, dice or jukebox for a small interaction hint. Optional toy sounds
+stay quieter than game cues, and room toys pause during reveals and punishments.
 
 Validation includes rules/network/UI tests, synthetic voice tests, real Steam
 host/search/start/leave, QR decoding, and Windows Direct3D 11 launch checks.
