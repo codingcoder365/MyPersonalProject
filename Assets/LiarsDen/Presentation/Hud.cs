@@ -34,6 +34,7 @@ namespace LiarsDen.Presentation
         RectTransform root, worldLayer, tableLayer, readout, readoutRow;
         CanvasGroup tableLayerGroup;
         bool focus;
+        GameMode? readoutMode;
         Text house, message, readoutTitle, readoutClaim, pileLabel, toastText;
         Text room;
         CanvasGroup toastGroup, bangGroup;
@@ -248,6 +249,23 @@ namespace LiarsDen.Presentation
 
         void RenderReadout(GameView v)
         {
+            if (readoutMode != v.Mode)
+            {
+                readoutMode = v.Mode;
+                // Keep captions below the cards, clear of the jug and inner seat details.
+                if (v.Mode == GameMode.Deck)
+                {
+                    readoutRow.anchoredPosition = new Vector2(0, -3);
+                    readoutTitle.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -66), new Vector2(520, 30));
+                    readoutClaim.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -98), new Vector2(650, 30));
+                }
+                else
+                {
+                    readoutRow.anchoredPosition = new Vector2(0, -42);
+                    readoutTitle.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -105), new Vector2(520, 30));
+                    readoutClaim.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -137), new Vector2(650, 30));
+                }
+            }
             // The public reveal owns the felt's center until its cards and verdict have finished.
             // Do not place a stale claim or pile count underneath that physical reveal.
             bool revealing = v.Scene != null && v.Scene.Kind == SceneKind.DeckReveal;
@@ -295,7 +313,7 @@ namespace LiarsDen.Presentation
                 }
                 readoutClaim.text = P.AllIn >= 0
                     ? $"<b>{Ui.Esc(v.Players[P.AllIn].Name)}</b> · ALL IN"
-                    : $"POT  {P.Pot} bullets";
+                    : $"POT  {P.Pot}" + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? " shots" : " bullets");
             }
         }
 

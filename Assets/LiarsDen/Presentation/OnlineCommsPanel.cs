@@ -29,7 +29,7 @@ namespace LiarsDen.Presentation
         Button chatButton, voiceButton, sendButton, voiceOptionsButton;
         Text voiceHint, drawerVoiceHint, volumeValue, emptyVoiceRoster;
         Slider volumeSlider;
-        bool voiceExpanded;
+        bool voiceExpanded, voiceAvailable = true;
         float voiceVolume = 1f;
         sealed class VoiceRow
         {
@@ -65,7 +65,7 @@ namespace LiarsDen.Presentation
             chatButton = Ui.Button(root, "Chat toggle", "Chat", PlaceholderArt.Hex("263a34"), PlaceholderArt.Bone, ToggleChat, 20);
             ((RectTransform)chatButton.transform).Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(112, 42));
             voiceButton = Ui.Button(root, "Voice opt-in", "Voice off · Hold V", PlaceholderArt.Hex("302f2c"), PlaceholderArt.Bone,
-                () => OnVoiceEnabled?.Invoke(!voiceEnabled), 18);
+                () => { if (visible && voiceAvailable) OnVoiceEnabled?.Invoke(!voiceEnabled); }, 18);
             ((RectTransform)voiceButton.transform).Place(Vector2.zero, Vector2.zero, new Vector2(120, 0), new Vector2(206, 42));
             voiceOptionsButton = Ui.Button(root, "Voice options", "Settings", PlaceholderArt.Hex("302f2c"), PlaceholderArt.Bone,
                 () => SetVoiceExpanded(!voiceExpanded), 18);
@@ -212,7 +212,7 @@ namespace LiarsDen.Presentation
                         row.Muted = peer.Muted; row.Speaking = peer.Speaking;
                         row.Status.text = peer.Muted ? "Muted" : peer.Speaking ? "Talking" : "Quiet";
                         row.Indicator.color = peer.Muted ? PlaceholderArt.Hex("967868") : peer.Speaking ? PlaceholderArt.Hex("8fcf9b") : PlaceholderArt.Hex("68736b");
-                        Ui.SetButton(row.Mute, peer.Muted ? "Unmute" : "Mute", true);
+                        Ui.SetButton(row.Mute, peer.Muted ? "Unmute" : "Mute", voiceAvailable);
                     }
                     row.Root.gameObject.SetActive(true);
                 }
@@ -232,7 +232,7 @@ namespace LiarsDen.Presentation
 
         void TogglePeerMute(VoiceRow row)
         {
-            if (visible && voiceExpanded && row.Id != 0 && row.Root.gameObject.activeInHierarchy)
+            if (visible && voiceAvailable && voiceExpanded && row.Id != 0 && row.Root.gameObject.activeInHierarchy)
                 OnPeerMute?.Invoke(row.Id, !row.Muted);
         }
 
@@ -283,11 +283,26 @@ namespace LiarsDen.Presentation
             string clean = Plain(status, 110);
             if (voiceEnabled == enabled && talking == isTalking && voiceStatus == clean) return;
             voiceEnabled = enabled; talking = isTalking; voiceStatus = clean;
+            RefreshVoiceStatus();
+        }
+
+        /// <summary>Seat eligibility comes from the controller, never from a local opt-in click.</summary>
+        public void SetVoiceAvailable(bool value)
+        {
+            if (voiceAvailable == value) return;
+            voiceAvailable = value;
+            foreach (var row in voiceRows) if (row != null) row.Mute.interactable = value;
+            RefreshVoiceStatus();
+        }
+
+        void RefreshVoiceStatus()
+        {
             if (!voiceButton) return;
-            Ui.SetButton(voiceButton, isTalking ? "Talking · release V" : enabled ? "Voice on · Hold V" : "Voice off · Hold V", true);
-            voiceButton.targetGraphic.color = isTalking ? PlaceholderArt.Hex("466e42") : enabled ? PlaceholderArt.Hex("315747") : PlaceholderArt.Hex("302f2c");
-            voiceHint.text = clean;
-            if (drawerVoiceHint) drawerVoiceHint.text = clean;
+            Ui.SetButton(voiceButton, !voiceAvailable ? "Voice · players only" : talking ? "Talking · release V" : voiceEnabled ? "Voice on · Hold V" : "Voice off · Hold V", voiceAvailable);
+            voiceButton.targetGraphic.color = voiceAvailable && talking ? PlaceholderArt.Hex("466e42") : voiceAvailable && voiceEnabled ? PlaceholderArt.Hex("315747") : PlaceholderArt.Hex("302f2c");
+            string hint = voiceAvailable ? voiceStatus : "Voice is for seated players.";
+            voiceHint.text = hint;
+            if (drawerVoiceHint) drawerVoiceHint.text = hint;
         }
 
         public void AddMessage(string sender, string text)

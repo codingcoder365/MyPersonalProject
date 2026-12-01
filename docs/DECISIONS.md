@@ -129,3 +129,6 @@ The bell, lucky dice and jukebox use small nonblocking hints near the prop inste
 
 ## 65. The Devil reaches from the bottom-right
 The latest user instruction replaces decision49's destination-side entry. Each gesture latches a bottom-right source, then reaches to the target and withdraws along that same origin. Camera movement cannot flip the hand midway. The service shadow follows the shared cosmetic pose. Restrained path variations remain; the revolver still locks its cylinder before the announced result, and the Moonshine tray still shuffles before serving.
+
+## 66. Metadata repaints preserve cosmetic deals and role eligibility
+A held fan follows character motion continuously, while only a public card-count change restarts its layout transition. Repeated snapshots must preserve deal delays and opacity. Captions and community cards stay clear of player risk labels. Spectator voice controls explain seat eligibility and cannot opt in or mute through stale callbacks; receiving a seat never supplies microphone consent.

@@ -155,6 +155,64 @@ namespace LiarsDen.Presentation.Tests
         }
 
         [UnityTest]
+        public IEnumerator SpectatorVoiceExplainsUnavailableControls_AndSeatReturnNeedsFreshOptIn()
+        {
+            var go = new GameObject("Spectator voice options test", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var panel = go.AddComponent<OnlineCommsPanel>();
+                panel.Build((RectTransform)go.transform); panel.SetVisible(true);
+                var codec = new FakeCodec();
+                var voice = go.AddComponent<PlayerVoiceChat>();
+                voice.Configure(_ => { }, id => id == 7, codec);
+                voice.SendMessage("OnApplicationFocus", true);
+                int optIns = 0, peerMutes = 0;
+                panel.OnVoiceEnabled = value => { optIns++; voice.SetVoiceEnabled(value); };
+                panel.OnPeerMute = (_, __) => peerMutes++;
+                panel.SetVoiceAvailable(false);
+                panel.SetVoiceStatus(voice.VoiceEnabled, voice.IsRecording, voice.Status);
+                panel.SetVoicePeers(new[] { new VoicePeerStatus(7, "Seated guest", false, false) });
+                var root = go.transform.Find("Online Chat and Voice");
+                var optIn = root.Find("Voice opt-in").GetComponent<Button>();
+                var drawer = root.Find("Voice settings");
+                var peerMute = drawer.Find("Voice peer 0/Mute player").GetComponent<Button>();
+                Assert.That(optIn.interactable, Is.False);
+                Assert.That(optIn.GetComponentInChildren<Text>().text, Does.Contain("players only"));
+                root.Find("Voice options").GetComponent<Button>().onClick.Invoke();
+                Assert.That(panel.VoiceOptionsOpen, Is.True, "Playback settings remain discoverable while watching.");
+                Assert.That(drawer.Find("Voice status").GetComponent<Text>().text, Is.EqualTo("Voice is for seated players."));
+                Assert.That(peerMute.interactable, Is.False);
+                optIn.onClick.Invoke(); peerMute.onClick.Invoke();
+                Assert.That(optIns, Is.Zero, "A stale click cannot opt a spectator into voice.");
+                Assert.That(peerMutes, Is.Zero, "Unavailable receive controls cannot pretend to change mute state.");
+                Assert.That(codec.Starts, Is.Zero);
+
+                voice.SetOnline(true);
+                panel.SetVoiceAvailable(true);
+                panel.SetVoiceStatus(voice.VoiceEnabled, voice.IsRecording, voice.Status);
+                Assert.That(optIn.interactable, Is.True);
+                Assert.That(peerMute.interactable, Is.True);
+                Assert.That(voice.VoiceEnabled, Is.False, "Obtaining a seat is not microphone consent.");
+                optIn.onClick.Invoke();
+                Assert.That(optIns, Is.EqualTo(1));
+                Assert.That(voice.VoiceEnabled, Is.True);
+                Assert.That(codec.Starts, Is.Zero, "Explicit opt-in still requires a fresh push-to-talk press.");
+
+                voice.SetOnline(false); panel.SetVoiceAvailable(false);
+                panel.SetVoiceStatus(voice.VoiceEnabled, voice.IsRecording, voice.Status);
+                panel.SetVoicePeers(new[] { new VoicePeerStatus(7, "Seated guest", true, false) });
+                Assert.That(peerMute.interactable, Is.False, "Roster refresh cannot re-enable unavailable controls.");
+                panel.SetVisible(false);
+                panel.SetVoiceAvailable(true); optIn.onClick.Invoke();
+                Assert.That(optIns, Is.EqualTo(1), "A hidden previous-room button cannot enable voice.");
+                Assert.That(voice.VoiceEnabled, Is.False);
+                Assert.That(codec.Starts, Is.Zero);
+            }
+            finally { Object.Destroy(go); }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator ReceiveVolumeAppliesToExistingAndNewStreams_WithoutStartingCapture()
         {
             var go = new GameObject("Synthetic receive volume test");

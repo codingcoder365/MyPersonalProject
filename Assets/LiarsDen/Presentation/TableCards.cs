@@ -22,6 +22,7 @@ namespace LiarsDen.Presentation
         readonly List<Flyer> flyers = new List<Flyer>();
         readonly List<SpriteRenderer> spareFlyers = new List<SpriteRenderer>();
         readonly int[] seatCount = new int[4];
+        readonly int[] laidOutCount = { -1, -1, -1, -1 };
         int pileCount, lastPile, lastDealEvent = -1;
         bool seatMotion;
         int artRevision = -1;
@@ -66,6 +67,7 @@ namespace LiarsDen.Presentation
             for (int i = 0; i < 4; i++)
             {
                 seatCount[i] = 0;
+                laidOutCount[i] = -1;
                 selectedCounts[i] = 0;
                 foreach (var card in seatCards[i]) card.Card.gameObject.SetActive(false);
             }
@@ -205,6 +207,9 @@ namespace LiarsDen.Presentation
             {
                 var list = seatCards[s];
                 int n = seatCount[s];
+                bool fanChanged = laidOutCount[s] != n;
+                laidOutCount[s] = n;
+                bool held = holders != null && s < holders.Length && holders[s];
                 while (list.Count < n)
                 {
                     var card = MakeCard("Seat " + s + " card");
@@ -233,7 +238,9 @@ namespace LiarsDen.Presentation
                         card.Card.color = new Color(1, 1, 1, 0);
                         seatMotion = true;
                     }
-                    else if ((card.To - target).sqrMagnitude > 0.000001f || Quaternion.Angle(card.ToRot, rotation) > 0.1f)
+                    // AnimateSeats already follows a held card's moving hand and selection lift.
+                    // Repaints must not mistake that motion for a new fan and cancel a queued deal.
+                    else if (fanChanged || !held && ((card.To - target).sqrMagnitude > 0.000001f || Quaternion.Angle(card.ToRot, rotation) > 0.1f))
                     {
                         card.From = card.Card.transform.position;
                         card.FromRot = card.Card.transform.rotation;

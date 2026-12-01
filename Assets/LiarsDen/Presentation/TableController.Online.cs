@@ -283,6 +283,7 @@ namespace LiarsDen.Presentation
             bool participant = connected && (session != null ? session.HostPlays : remote.LatestView != null ? remote.LatestView.Me >= 0 : remote.Seated);
             comms.SetVisible(connected);
             comms.SetInputEnabled(participant);
+            comms.SetVoiceAvailable(participant);
             playerVoice.SetOnline(participant);
             playerVoice.SetTyping(comms.Focused);
             comms.SetVoiceStatus(playerVoice.VoiceEnabled, playerVoice.IsRecording, playerVoice.Status);

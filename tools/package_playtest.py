@@ -61,6 +61,7 @@ Online players need separate Steam accounts and the same build.
 Chat: open Chat, type and press Enter or Send. Close it to keep the table clear.
 Voice: off when joining. Click Voice on, then hold V to speak; release to stop.
 Voice Settings shows speaking players, individual mute buttons and received volume.
+Spectators can open settings; voice becomes available when they take a player seat.
 Typing, focus loss, sound mute, leaving and shutdown stop microphone capture.
 Emotes: six original drawn cast stickers, with distinct gestures, a cooldown and local mute.
 Reactions settle, then drift gently upward as they fade.
