@@ -1,0 +1,53 @@
+{
+  "project": "The Racket",
+  "provider": "Suno",
+  "generated_and_downloaded_utc": "2026-12-01",
+  "generation_plan": "Pro Plan (monthly)",
+  "download_plan": "Pro Plan (monthly)",
+  "model": "v6",
+  "authorization": "User requested catchy hype music if existing score was insufficient; prior paid-download authorization persists.",
+  "generation_calls": 1,
+  "generated_take_ids": [
+    "8a9adf3a-47f5-4a0c-9878-50462f2a9ada",
+    "4b426ad0-629e-49c9-aa95-9932e71d89c4"
+  ],
+  "generation_credits_used": 10,
+  "generation_credits_remaining_after": 2490,
+  "download_credits_used": 1,
+  "download_credits_remaining_after": 16,
+  "provenance": "Official Suno audio-download WAV; full source master retained with SHA256. No reference artist, voice, or recording used.",
+  "rights_references": [
+    "https://suno.com/terms",
+    "https://help.suno.com/en/articles/13614785"
+  ],
+  "selection": "Take2: model describes bouncy catchy dark-comic groove; take1 was brighter folk-pop. No singing/speech/humming reported. Take2 does have a whistle-like instrumental lead despite the requested exclusion.",
+  "review_method": "Suno audio-listen/analysis model, not human listening. Loop boundaries use measured downbeats; wrap and loudness measured locally.",
+  "editing": "16 measured bars, raised-cosine180ms lead-in crossblend; natural low-slope wrap within2ms of downbeat; normalized to existing -21LUFS ceiling, PCM16 stereo; no pitch/speed changes.",
+  "boundary_alignment_offset_seconds": 0.0012708333333333332,
+  "loop": {
+    "name": "LastCall",
+    "clip_id": "4b426ad0-629e-49c9-aa95-9932e71d89c4",
+    "title": "The Racket \u2014 Last Call",
+    "take": 2,
+    "role": "late-game public finale",
+    "start": 35.03537083333334,
+    "end": 69.94571083333334,
+    "blend": 0.18,
+    "source_file": "ArtSource/Music/Suno/LastCall.source.wav",
+    "source_sha256": "26cf7dfbea640ee4b599143560ff3eaa8489e93131ead859959b65ef4c97ab12",
+    "source_format": "PCM_16",
+    "output_file": "Assets/LiarsDen/Resources/Audio/Music/Suno/Racket_LastCall.wav",
+    "output_sha256": "a6c0b60e2567718257597a96e9c359397a836c7b64a0794d8ef798cb34d5f52c",
+    "gain_db": -6.6134,
+    "song_url": "https://suno.com/song/4b426ad0-629e-49c9-aa95-9932e71d89c4",
+    "sample_rate": 48000,
+    "frames": 1675696,
+    "channels": 2,
+    "duration_seconds": 34.910333,
+    "integrated_lufs": -21.0,
+    "peak_dbfs": -9.403,
+    "true_peak_dbtp": -9.397,
+    "boundary_jump": 0.00076294,
+    "nonfinite_samples": 0
+  }
+}

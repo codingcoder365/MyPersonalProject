@@ -67,6 +67,59 @@ namespace LiarsDen.Net.Tests
             Assert.That(client.Scores.Sum(x => x.Wins), Is.EqualTo(1));
         }
 
+        [TestCase(2)]
+        [TestCase(3)]
+        public void FriendsOnlyPokerStartAndDealRoundTripWithNeutralEmptySlotsAndPrivateHands(int humans)
+        {
+            var wire = new Wire();
+            var room = new HostSession(wire, new Random(7), "ABCD") { FillEmptySeats = false, Mode = GameMode.Poker };
+            var clients = new List<ClientSession>();
+            for (int connection = 1; connection <= humans; connection++)
+            {
+                Join(room, connection, "private-identity-" + connection);
+                clients.Add(Client(room, wire, connection));
+            }
+            Assert.That(room.Start(0, new Random(8)), Is.True);
+            Join(room, 99, "watcher", 1); // A mid-game join remains a spectator even with empty slots.
+            var watcher = Client(room, wire, 99);
+            for (int stage = 0; stage < 2; stage++)
+            {
+                if (stage == 1) room.Tick(room.Game.Wait.At);
+                for (int connection = 1; connection <= humans; connection++)
+                {
+                    var client = clients[connection - 1];
+                    string message = wire.Last(connection, "state");
+                    Assert.That(client.Receive(message), Is.True, client.LastError);
+                    var view = client.LatestView;
+                    Assert.That(view.Me, Is.EqualTo(connection - 1));
+                    Assert.That(view.Hand.Count, Is.EqualTo(stage == 0 ? 0 : 2));
+                    CollectionAssert.AreEqual(room.Game.Players[view.Me].Hand, view.Hand);
+                    Assert.That(message, Does.Not.Contain("private-identity-"));
+                    foreach (var player in view.Players.Skip(humans))
+                    {
+                        Assert.That(player.Participating, Is.False);
+                        Assert.That(player.Alive || player.Human || player.Folded || player.Coward || player.AllIn, Is.False);
+                        Assert.That(player.Cards + player.Shots + player.Bet, Is.Zero);
+                    }
+                }
+                Assert.That(watcher.Receive(wire.Last(99, "state")), Is.True, watcher.LastError);
+                Assert.That(watcher.LatestView.Me, Is.EqualTo(-1));
+                Assert.That(watcher.LatestView.Hand, Is.Null);
+                Assert.That(watcher.SendAction(GameAction.Call()), Is.False);
+                var raw = (Dictionary<string, object>)JsonReader.Parse(Protocol.ViewJson(watcher.LatestView));
+                Assert.That(raw.ContainsKey("hand"), Is.False);
+                var slots = (List<object>)raw["players"];
+                foreach (Dictionary<string, object> slot in slots) Assert.That(slot.ContainsKey("hand"), Is.False);
+                if (stage == 1)
+                {
+                    Assert.That(room.Game.Poker.Folded[humans], Is.True, "Internal queue exclusion is unchanged.");
+                    ((Dictionary<string, object>)slots[humans])["folded"] = true;
+                    Assert.That(ViewReader.TryRead(raw, out _, out var error), Is.False, "Strict inactive-slot validation must stay in force.");
+                    Assert.That(error, Does.Contain("inactive player slot"));
+                }
+            }
+        }
+
         [Test]
         public void SimultaneousExpiryAwardsHouseAndDefaultStillUsesBotTakeover()
         {

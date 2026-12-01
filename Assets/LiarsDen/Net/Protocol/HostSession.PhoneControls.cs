@@ -45,6 +45,14 @@ namespace LiarsDen.Net
         {
             if (peer == null || !peers.Contains(peer)) return false;
             if (!InGame) return peer.Connected && SeatedInLobby().Contains(peer);
+            if (SeatedPhoneHost(peer)) return true;
+            // Recover an abandoned result screen without granting any live-game authority.
+            // Disconnected seated peers remain in this list until their reconnect grace expires.
+            return Game.Over && !peers.Exists(SeatedPhoneHost);
+        }
+
+        bool SeatedPhoneHost(Peer peer)
+        {
             return peer.Seat >= 0 && peer.Seat < Game.Players.Length &&
                 Game.Players[peer.Seat].Participating && Game.Players[peer.Seat].Human;
         }
@@ -56,7 +64,7 @@ namespace LiarsDen.Net
             else
             {
                 // A lobby owner may be temporarily absent from the connected seating preview.
-                // Once a game starts, a watching peer cannot retain control over its seated humans.
+                // A waiting phone may recover a finished table only after every seated human leaves.
                 if (phoneHost != null && (!peers.Contains(phoneHost) ||
                     (InGame || phoneHost.Connected) && !EligiblePhoneHost(phoneHost))) phoneHost = null;
                 if (phoneHost == null)

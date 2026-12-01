@@ -248,12 +248,12 @@ namespace LiarsDen.Presentation.Tests
         }
 
         [UnityTest]
-        public IEnumerator LineupCastScreen_SixPlayersStareAtThePick_HouseTabIsReadOnly_AndSoloAvatarSticks()
+        public IEnumerator LineupCastScreen_EightPlayersStareAtThePick_HouseTabIsReadOnly_AndSoloAvatarSticks()
         {
             ComponentAt<Button>("Menu/CharacterPreview").onClick.Invoke();
             var preview=ui.GetComponent<CharacterPreview>();
             yield return null;
-            string[] players={"Rook","Fox","Frog","Owl","Octopus","Rooster"};
+            string[] players={"Rook","Fox","Frog","Owl","Octopus","Rooster","Ruby","Dorian"};
             Assert.That(preview.Lineup.Select(g=>g.Id).ToArray(),Is.EqualTo(players));
             Assert.That(preview.Lineup.Select(g=>g.Emoji).ToArray(),Is.EqualTo(Content.Avatars),"Core, phones and the lineup share one cast");
             foreach(var guest in DirectionalCharacterArt.Guests)
@@ -428,7 +428,12 @@ namespace LiarsDen.Presentation.Tests
             var session = controller.Session;
             string roomCode = session.Code;
             ui.GetComponent<Overlay>().OnAgain.Invoke();
-            yield return null;
+            Assert.That(controller.Game, Is.Not.Null, "A stale TV callback cannot bypass the phone host.");
+            GameEngine.Forfeit(controller.Game, new[] { 1, 2, 3 }, 0);
+            session.MarkDirty();
+            yield return WaitUntil(() => controller.Game.Over, "The finished game permits a phone rematch.");
+            yield return Send(phones[0], "{\"op\":\"room\",\"action\":\"rematch\"}");
+            yield return WaitUntil(() => controller.Game == null, "The phone host returns to the lobby.");
             Assert.That(controller.Session, Is.SameAs(session));
             Assert.That(controller.Game, Is.Null);
             Assert.That(session.Code, Is.EqualTo(roomCode));
@@ -481,6 +486,20 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(controller.Session, Is.Null); Assert.That(controller.Game, Is.Null);
             yield return AssertListenerClosed(port);
             yield return SoloStarts(GameMode.Poker, 2);
+        }
+
+        [UnityTest]
+        public IEnumerator DestroyingUiBeforeHostStillDisposesListener()
+        {
+            controller.HostGame(GameMode.Deck);
+            int port = controller.PhonePort;
+            Assert.That(PortIsListening(port), Is.True);
+            controller.enabled = false;
+            UnityEngine.Object.DestroyImmediate(ui.gameObject);
+            UnityEngine.Object.Destroy(controller.gameObject);
+            yield return null;
+            Assert.That(controller == null, Is.True);
+            yield return AssertListenerClosed(port);
         }
 
         [UnityTest]

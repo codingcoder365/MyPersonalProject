@@ -46,8 +46,8 @@ namespace LiarsDen.Presentation
             var sfx = GetComponent<Sfx>();
             muted = sfx && sfx.Muted;
             jukeboxEnabled = PlayerPrefs.GetInt("racket.jukebox", 1) != 0;
-            themes = new[] { Load("Suno/Racket_CheapSuits"), Load("Suno/Racket_AfterHours"), Load("Suno/Racket_HeldBreath") };
-            generated = themes[0] || themes[1] || themes[2];
+            themes = new[] { Load("Suno/Racket_CheapSuits"), Load("Suno/Racket_AfterHours"), Load("Suno/Racket_HeldBreath"), Load("Suno/Racket_LastCall") };
+            generated = themes[0] || themes[1] || themes[2] || themes[3];
             if (generated)
                 decks = new[] { MakeSource(null, true), MakeSource(null, true) };
             else
@@ -88,10 +88,11 @@ namespace LiarsDen.Presentation
         {
             if (themes == null) return null;
             if (themes[(int)theme]) return themes[(int)theme];
+            if (theme == MusicTheme.LastCall && themes[(int)MusicTheme.HeldBreath]) return themes[(int)MusicTheme.HeldBreath];
             // A partially installed soundtrack stays usable without mixing unrelated fallback stems into it.
             if (themes[(int)MusicTheme.AfterHours]) return themes[(int)MusicTheme.AfterHours];
             if (themes[(int)MusicTheme.Menu]) return themes[(int)MusicTheme.Menu];
-            return themes[(int)MusicTheme.HeldBreath];
+            return themes[(int)MusicTheme.HeldBreath] ? themes[(int)MusicTheme.HeldBreath] : themes[(int)MusicTheme.LastCall];
         }
 
         /// <summary>Null is menu/lobby. Only public stakes and scenes are read; no view/hand reference is retained.</summary>

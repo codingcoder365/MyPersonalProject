@@ -98,8 +98,26 @@ namespace LiarsDen.Presentation.Tests
         public IEnumerator RematchReturnsToOnlineWaiting_ThenLeaveClearsRemoteTable()
         {
             Connect();
+            wire.Host.FillEmptySeats = false;
             wire.Start(GameMode.Deck);
             yield return AssertHand(5);
+
+            // Interrupt a real public reveal, rather than merely returning from an ordinary turn.
+            // Both humans act through HostSession; the rendering client consumes its serialized view.
+            Assert.That(controller.Act(GameAction.Play(0)), Is.Null);
+            wire.Now = wire.Host.Game.Wait.At; wire.Host.Tick(wire.Now);
+            Assert.That(wire.Host.ActLocal(GameAction.Liar(), wire.Now), Is.Null);
+            wire.Now = wire.Host.Game.Wait.At; wire.Host.Tick(wire.Now);
+            Assert.That(wire.Client.LatestView.Scene.Kind, Is.EqualTo(SceneKind.DeckReveal));
+            var reveal = Field<TableReveal>("tableReveal");
+            double revealDeadline = Time.realtimeSinceStartupAsDouble + 20;
+            while (!reveal.VerdictReady && Time.realtimeSinceStartupAsDouble < revealDeadline) yield return null;
+            Assert.That(reveal.VerdictReady, Is.True, "The remote public card must actually open before testing lobby cleanup.");
+            Assert.That(reveal.GetComponentsInChildren<CardWidget>().Length, Is.EqualTo(1));
+            var revealedFace = reveal.transform.Find("Card 0/Body/Classic Face").GetComponent<Image>();
+            Assert.That(revealedFace.enabled, Is.True);
+            Assert.That(revealedFace.sprite, Is.SameAs(CardArtwork.Face(wire.Client.LatestView.Scene.Cards[0])));
+
             int previousVersion = wire.Client.LatestView.Version;
             wire.Host.BackToLobby(++wire.Now);
             Assert.That(wire.Client.LatestView, Is.Null);
@@ -108,6 +126,10 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(ui.Find("Emotes").gameObject.activeInHierarchy, Is.False);
             Assert.That(controller.Game, Is.Null);
             AssertPhysicalCardsCleared();
+            AssertTableRevealCleared();
+            yield return null;
+            yield return null;
+            AssertTableRevealCleared();
 
             wire.Start(GameMode.Poker, false);
             Assert.That(wire.Client.LatestView.Version, Is.LessThan(previousVersion), "A new match accepts the host's reset version.");
@@ -131,6 +153,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(ui.Find("Controls").gameObject.activeInHierarchy, Is.False);
             Assert.That(ui.Find("Emotes").gameObject.activeInHierarchy, Is.False);
             AssertPhysicalCardsCleared();
+            AssertTableRevealCleared();
             Assert.That(wire.Client.Receive(staleState), Is.False, "A delayed former-room state cannot reopen the table after Leave.");
             Assert.That(ui.Find("Menu").gameObject.activeInHierarchy, Is.True);
             AssertNoNativeTransport();
@@ -211,6 +234,22 @@ namespace LiarsDen.Presentation.Tests
             var cards = Field<TableCards>("tableCards");
             Assert.That(cards.GetComponentsInChildren<SpriteRenderer>().Any(r => r.enabled), Is.False);
             for (int seat = 0; seat < 4; seat++) Assert.That(cards.SelectedCount(seat), Is.Zero);
+        }
+
+        void AssertTableRevealCleared()
+        {
+            var reveal = Field<TableReveal>("tableReveal");
+            Assert.That(reveal.Showing, Is.False, "Table Reveal is a direct canvas child and must be cleared separately from HUD/Overlay.");
+            Assert.That(reveal.CardCount, Is.Zero);
+            Assert.That(reveal.SceneId, Is.EqualTo(-1));
+            Assert.That(reveal.GetComponent<CanvasGroup>().alpha, Is.Zero);
+            foreach (var card in reveal.GetComponentsInChildren<CardWidget>(true))
+            {
+                Assert.That(card.gameObject.activeSelf, Is.False);
+                Assert.That(card.transform.Find("Body/Back").GetComponent<Image>().enabled, Is.True);
+                Assert.That(card.transform.Find("Body/Classic Face").GetComponent<Image>().enabled, Is.False);
+                Assert.That(card.transform.Find("Body/Cast Portrait").GetComponent<Image>().enabled, Is.False);
+            }
         }
 
         sealed class Wire : IPeerTransport

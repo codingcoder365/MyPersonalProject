@@ -78,8 +78,20 @@ test('only the current phone host sees and sends rematch; transfer does not repl
   p.click('room-again');assert.deepEqual(p.roomActions,['rematch']);assert.deepEqual(p.actions,[]);assert.deepEqual(p.emotes,[]);
   p.render({}, {roomControls:true,phoneHost:false,phoneHostName:'Friend',scores,matches:1});
   assert.doesNotMatch(p.node('.ovbox').innerHTML,/data-act="room-again"/);p.click('room-again');assert.deepEqual(p.roomActions,['rematch']);
-  const watcher=setup('deck',null,{role:'host'});watcher.render({me:-1,hand:[],over:true,myTurn:false,result},{roomControls:true,phoneHost:true});
-  watcher.click('room-again');watcher.click('room-invite');assert.deepEqual(watcher.roomActions,[],'Spectator UI never grants owner controls.');
+  const watcher=setup('deck',null,{role:'host'});watcher.render({me:-1,hand:[],over:true,myTurn:false,result},{roomControls:true,phoneHost:false});
+  watcher.click('room-again');watcher.click('room-invite');assert.deepEqual(watcher.roomActions,[],'Ordinary spectators have no room controls.');
+});
+
+test('a server-appointed replacement host can recover a finished room without receiving a private seat',()=>{
+  const watcher=setup('deck',null,{role:'host'}),result={winner:1,name:'The House',emoji:'😈'};
+  watcher.render({me:-1,hand:[],over:false,myTurn:false},{roomControls:true,phoneHost:true});
+  watcher.click('room-again');watcher.click('room-invite');assert.deepEqual(watcher.roomActions,[],'Watching a live game never grants room actions.');
+  watcher.render({over:true,result},{roomControls:true,phoneHost:true});
+  assert.match(watcher.node('.ovbox').innerHTML,/data-act="room-again"/);
+  watcher.click('room-again');assert.deepEqual(watcher.roomActions,['rematch']);
+  assert.deepEqual(watcher.actions,[]);assert.deepEqual(watcher.counts,[]);assert.deepEqual(watcher.emotes,[]);
+  watcher.render({}, {roomControls:true,phoneHost:false});watcher.click('room-again');
+  assert.deepEqual(watcher.roomActions,['rematch'],'A later authority change revokes the callback immediately.');
 });
 
 test('the rules-only TV cue does not replace private gameplay or expose future pull outcomes',()=>{

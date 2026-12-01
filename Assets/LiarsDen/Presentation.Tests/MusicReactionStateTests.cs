@@ -44,7 +44,6 @@ namespace LiarsDen.Presentation.Tests
         }
 
         [TestCase(3, 4)]
-        [TestCase(0, 2)]
         public void VisibleDeckWearAndFinalDuelEscalateWithoutNeedingExtremeDanger(int shots, int alive)
         {
             var score = new MusicReactionState(); var view = View();

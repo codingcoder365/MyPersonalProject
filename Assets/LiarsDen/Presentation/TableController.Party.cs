@@ -10,6 +10,7 @@ namespace LiarsDen.Presentation
         Vector3 partyPile;
         RoomInvitePanel roomInvite;
         PartyQuickRules quickRules;
+        TableReveal tableReveal;
         bool CanEditDesktopLobby => session != null && !session.InGame && !session.PhoneControlsEnabled;
 
         void BuildRoomInvites(RectTransform canvasRoot)
@@ -107,6 +108,7 @@ namespace LiarsDen.Presentation
 
         void ShowPartyScores()
         {
+            overlay.SetPhoneControl(session != null && session.PhoneControlsEnabled, session?.PhoneHostName);
             if (remote != null) overlay.SetRoomScore(remote.Scores, remote.Matches);
             else if (session != null) overlay.SetRoomScore(session.Scores, session.Matches);
             else overlay.SetRoomScore(null, 0);

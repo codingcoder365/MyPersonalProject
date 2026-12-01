@@ -122,7 +122,7 @@ namespace LiarsDen.Presentation
             visuals = new GameObject("House shadow surfaces").transform;
             visuals.SetParent(transform, false);
             penumbra = MakeSurface("Wall penumbra", -22, .064f);
-            wall = MakeSurface("Horned wall shadow", -21, .034f);
+            wall = MakeSurface("Horned wall shadow", -21, .026f);
             felt = MakeSurface("Faint felt shadow", -20, .045f);
             return true;
         }
@@ -183,10 +183,10 @@ namespace LiarsDen.Presentation
         {
             var rotation = Quaternion.Euler(0, 0, roll);
             // Both layers are black soft darkening, with a broad aligned penumbra and no outline or glow.
-            SetSurface(wall, position, rotation, scale, weight * .27f);
+            SetSurface(wall, position, rotation, scale, weight * .39f);
             SetSurface(penumbra, position + new Vector3(0, -.008f, .006f), rotation,
-                Vector3.Scale(scale, new Vector3(1.075f, 1.035f, 1)), weight * .075f);
-            SetSurface(felt, feltPosition, Quaternion.Euler(90, feltYaw, 0), new Vector3(.68f, .75f, 1), weight * .052f);
+                Vector3.Scale(scale, new Vector3(1.075f, 1.035f, 1)), weight * .095f);
+            SetSurface(felt, feltPosition, Quaternion.Euler(90, feltYaw, 0), new Vector3(.68f, .75f, 1), weight * .070f);
         }
 
         static void SetSurface(SpriteRenderer renderer, Vector3 position, Quaternion rotation, Vector3 scale, float opacity)

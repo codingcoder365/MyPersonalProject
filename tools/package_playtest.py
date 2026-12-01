@@ -62,6 +62,8 @@ Emotes: six original drawn cast stickers, with distinct gestures, a cooldown and
 Reactions settle, then drift gently upward as they fade.
 Characters have small turn-time habits: cap dips, glances and nods. These are cosmetic,
 use no private cards or future outcomes, and never change the rules or odds.
+The Lineup includes Ruby and Dorian alongside the original six playable characters.
+Played cards fan and flip on the felt before a compact Truth / Lied verdict.
 Hover or tap player names to inspect their public risk. Important stakes remain visible.
 House rules: Moonshine is the default; Revolver uses the same game rules and odds.
 The Devil spikes one shared serving tray, then shuffles and passes it to the drinker.
@@ -73,6 +75,8 @@ The larger hand and table cards include clear rank/suit indices.
 Waiting cards stay readable; only your turn enables picking them.
 Music: separate menu, table and tension arrangements; accusations, reveals,
 punishment and late-game risk change the score. The jukebox toggles music alone.
+Last Call adds a finale groove after half the starting table is eliminated, or
+when a player survives three shots in a two-player Deck game.
 
 Validation includes rules/network/UI tests, synthetic voice tests, real Steam
 host/search/start/leave, QR decoding, and Windows Direct3D 11 launch checks.
@@ -81,7 +85,7 @@ Host migration is not implemented; if the host leaves, return to online play.
 This is a development build. A production Steam App ID is required for release.
 
 Credits and licenses are in Licenses and the source repository's docs/CONTENT_SOURCES.md.
-Music: three Suno Pro instrumental loop edits, with source provenance in the repository.
+Music: four Suno instrumental loop edits, with source provenance in the repository.
 """, encoding="utf-8")
 
 args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -30,7 +30,7 @@ namespace LiarsDen.Presentation
             }
         }
 
-        // The lineup is deliberately small: six players you can be, three House regulars who fill empty seats, and the Devil.
+        // Eight players you can be, three House regulars who fill empty seats, and the Devil.
         // Retired renders stay on disk and still resolve (older phones or saves may carry their emoji).
         public static readonly Guest[] Guests = {
             new Guest("Rook","🦝","Rook","THAT WATCH LOOKS FAMILIAR.","Quick hands. Quicker excuses.\nDefinitely paid for the waistcoat.",1.15f,1f,
@@ -51,6 +51,12 @@ namespace LiarsDen.Presentation
             new Guest("Rooster","🐔","Rudy","EVERY ENTRANCE IS AN ENCORE.","Has never made a quiet bet.\nWould like you to admire the feathers.",1.25f,1.25f,
                 Role.Player,"Never once making a quiet bet.","Puffs up. Way up.",
                 new[]{"Hold your applause.","Cock-a-doodle-DOUBT.","Was that a lie? It was spectacular."},"e5483b"),
+            new Guest("Ruby","🐱","Ruby","EVERY HEART HAS A COVER CHARGE.","A velvet voice in a satin dress.\nMakes a bad hand sound like an invitation.",.76f,1.06f,
+                Role.Player,"An encore. And an unpaid tab.","Tilts her chin. Lets the room wait.",
+                new[]{"Darling, that was your opening act.","Eyes up. The bluff's over here.","One more hand? You asked so nicely."},"c56475"),
+            new Guest("Dorian","🐺","Dorian","GOOD TAILOR. BAD INTENTIONS.","Smiles like he knows your secrets.\nHis tailor is the only honest man he knows.",.82f,1.02f,
+                Role.Player,"Taking your chips. Remembering your name.","Smooths a lapel. Holds the gaze.",
+                new[]{"After you. I insist.","Careful. I remember compliments.","The suit is rented. The confidence isn't."},"7ca8b9"),
 
             new Guest("LuckyLou","🐀","Lucky Lou","RAT. GAMBLER. TERRIBLE ALIBI.","A borrowed suit. A loaded grin.\nLuck is a personality, apparently.",1.25f,.9f,
                 Role.House,"Bluffs often. Believes almost anyone.","Slips one lie in with the truth.",
@@ -90,6 +96,8 @@ namespace LiarsDen.Presentation
 
         public static Guest ForEmoji(string emoji)
         {
+            // Active roles take priority over legacy renders that share an emoji (Dorian / retired Graves).
+            foreach(var guest in Guests)if(guest.Emoji==emoji&&guest.Kind!=Role.Retired)return guest;
             foreach(var guest in Guests)if(guest.Emoji==emoji)return guest;
             return ById(emoji=="🐭"?"LuckyLou":"Rook");
         }

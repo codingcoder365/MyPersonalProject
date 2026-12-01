@@ -3,8 +3,8 @@ using LiarsDen.Core;
 
 namespace LiarsDen.Presentation
 {
-    public enum MusicTheme { Menu, AfterHours, HeldBreath }
-    public enum MusicContext { Menu, Table, RisingStakes, Accusation, Reveal, Showdown, Pull, Aftermath, Recovery }
+    public enum MusicTheme { Menu, AfterHours, HeldBreath, LastCall }
+    public enum MusicContext { Menu, Table, RisingStakes, Accusation, Reveal, Showdown, Pull, Aftermath, Recovery, Finale }
 
     /// <summary>
     /// Public-event musical pacing, independent of Unity/audio. It retains only decisions and clocks,
@@ -14,12 +14,14 @@ namespace LiarsDen.Presentation
     {
         public const float RiskEnter = .42f, RiskExit = .30f;
         public const double RiskConfirmation = .65, CalmRecovery = 3.0, MinimumTensePhrase = 4.5, EventTail = 2.4;
-        bool riskLatched, eventActive;
+        bool riskLatched, eventActive, finaleLatched;
         double risingSince = double.NaN, calmSince = double.NaN, heldSince, holdUntil;
         MusicContext eventContext;
 
         public MusicTheme Theme { get; private set; } = MusicTheme.Menu;
         public MusicContext Context { get; private set; } = MusicContext.Menu;
+        public int StartingPlayers { get; private set; }
+        public bool FinaleReached => finaleLatched;
 
         public void Observe(GameView view, float publicDanger, double now)
         {
@@ -27,13 +29,29 @@ namespace LiarsDen.Presentation
             if (view == null || view.Over)
             {
                 Theme = MusicTheme.Menu; Context = MusicContext.Menu;
-                riskLatched = eventActive = false;
+                riskLatched = eventActive = finaleLatched = false;
+                StartingPlayers = 0;
                 risingSince = calmSince = double.NaN; holdUntil = heldSince = 0;
                 return;
             }
 
             eventContext = PublicEvent(view);
             eventActive = eventContext != MusicContext.Table;
+            int participants = 0, alive = 0; bool threeSurvived = false;
+            if (view.Players != null) foreach (var player in view.Players)
+            {
+                if (player == null || !player.Participating) continue;
+                participants++;
+                if (!player.Alive) continue;
+                alive++;
+                if (view.Mode == GameMode.Deck && player.Shots >= 3) threeSurvived = true;
+            }
+            // Fixed public participating slots include eliminated seats, including for late joiners.
+            // Empty friends-only slots never inflate the original field or count as deaths.
+            if (StartingPlayers == 0 && participants >= 2) StartingPlayers = participants;
+            if (StartingPlayers >= 2 && alive > 0 &&
+                ((StartingPlayers - alive) * 2 >= StartingPlayers || (StartingPlayers == 2 && threeSurvived)))
+                finaleLatched = true;
             bool visibleHighStakes = VisibleHighStakes(view);
             if (float.IsNaN(publicDanger) || float.IsInfinity(publicDanger)) publicDanger = 0;
             if (visibleHighStakes || publicDanger >= RiskEnter) riskLatched = true;
@@ -63,6 +81,14 @@ namespace LiarsDen.Presentation
         public void Advance(double now)
         {
             if (!ValidClock(now) || Theme == MusicTheme.Menu) return;
+            if (!eventActive && finaleLatched)
+            {
+                // Public reveals/pulls retain their immediate held-breath cue, then the match's
+                // final stretch returns to its groove without risk oscillations restarting it.
+                if (now >= holdUntil) Theme = MusicTheme.LastCall;
+                Context = Theme == MusicTheme.LastCall ? MusicContext.Finale : MusicContext.Recovery;
+                return;
+            }
             if (!eventActive && riskLatched && !double.IsNaN(risingSince) && now - risingSince >= RiskConfirmation)
                 EnterTense(now);
             else if (!eventActive && !riskLatched && Theme == MusicTheme.HeldBreath && !double.IsNaN(calmSince)

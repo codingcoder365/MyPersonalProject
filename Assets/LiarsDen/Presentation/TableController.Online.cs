@@ -157,7 +157,7 @@ namespace LiarsDen.Presentation
             music.Apply(null); atmosphere.Apply(null);
             director.Interactive = false; director.Release();
             foreach (var c in chars) { c.Shaking = false; c.gameObject.SetActive(false); }
-            tableCards.Clear(); tableEmotes.Clear(); emotePicker.SetVisible(false);
+            tableCards.Clear(); tableReveal?.Clear(); tableEmotes.Clear(); emotePicker.SetVisible(false);
             gun.Shaking = false; gun.GoHome(); moonshine.GoHome(); UpdatePunishmentProps();
             hud.SetVisible(false); controls.SetVisible(false); overlay.Hide();
             menu.SetVisible(false); lobby.SetVisible(false); characterPreview.Hide();

@@ -20,7 +20,7 @@ namespace LiarsDen.Presentation
         Text rank, oppositeRank, big, word;
         Image readableIndex;
         Text indexLabel;
-        CardSuitGraphic indexSuit;
+        CardSuitGraphic indexSuit, acePip;
         bool readableIndexEnabled;
         CardFaceGraphic portrait;
         CanvasGroup opacity;
@@ -87,6 +87,12 @@ namespace LiarsDen.Presentation
             w.classicFace.raycastTarget = false;
             w.classicFace.enabled = false;
             AddArtShadow(w.classicFace);
+            // The licensed Classic Ace has a very small center pip. A standard vector suit at
+            // a readable size preserves its complete face, corners and conventional appearance.
+            var ace = Ui.Rect("Readable Ace", w.body);
+            ace.Place(Vector2.one * .5f, Vector2.one * .5f, Vector2.zero, new Vector2(width * .46f, width * .54f));
+            w.acePip = ace.gameObject.AddComponent<CardSuitGraphic>();
+            w.acePip.raycastTarget = false; w.acePip.enabled = false;
             var backRt = Ui.Rect("Back", w.body);
             backRt.Fill();
             w.back = backRt.gameObject.AddComponent<Image>();
@@ -186,6 +192,7 @@ namespace LiarsDen.Presentation
             back.enabled = false;
             RefreshReadableIndex(c);
             classicFace.enabled = false;
+            acePip.enabled = false;
             HidePips();
             if (CardArtwork.IsTraditional)
             {
@@ -227,6 +234,7 @@ namespace LiarsDen.Presentation
             back.enabled = true;
             readableIndex.gameObject.SetActive(false);
             rank.enabled = oppositeRank.enabled = big.enabled = word.enabled = portrait.enabled = castPortrait.enabled = classicFace.enabled = false;
+            acePip.enabled = false;
             HidePips();
             displayingFace = false;
             requestedFaceKnown = pendingFace = false;
@@ -252,6 +260,12 @@ namespace LiarsDen.Presentation
             PaperSurface(!artwork);
             classicFace.sprite = artwork;
             classicFace.enabled = artwork != null;
+            acePip.enabled = artwork && c.Rank == 14 && !c.IsJoker && CardArtwork.CurrentStyle == CardStyle.Classic;
+            if (acePip.enabled)
+            {
+                acePip.SetSuit(c.IsDeckCard ? 3 : c.Suit);
+                acePip.color = !c.IsDeckCard && (c.Suit == 1 || c.Suit == 2) ? PlaceholderArt.Hex("a31624") : Color.black;
+            }
             rank.text = oppositeRank.text = c.IsDeckCard ? (c.IsJoker ? "JOKER" : c.Code) : Names.RankLabel(c.Rank);
             rank.enabled = oppositeRank.enabled = big.enabled = word.enabled = false;
             if (artwork) return;

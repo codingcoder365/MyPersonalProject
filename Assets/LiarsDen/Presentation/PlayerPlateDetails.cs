@@ -12,7 +12,7 @@ namespace LiarsDen.Presentation
         Button button;
         RectTransform panel;
         Text label;
-        Image underline;
+        Image detailMark;
         CanvasGroup anchorGroup;
         bool available = true, hovered, selected, pinned, pendingHover;
         float hoverAt, closeAt;
@@ -31,9 +31,14 @@ namespace LiarsDen.Presentation
             detail.button.targetGraphic = hit;
             detail.button.transition = Selectable.Transition.None;
             detail.button.onClick.AddListener(detail.TogglePinned);
-            detail.underline = Ui.Panel(plate, "Details affordance", new Color(.9f, .84f, .69f, .2f), false);
-            detail.underline.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, .5f),
-                new Vector2(0, -29), new Vector2(96, 1.5f));
+            // A steady information mark is unambiguous; a long hover-brightened line flickered
+            // whenever the world-anchored nameplate drifted beneath a stationary mouse.
+            detail.detailMark = Ui.Panel(plate, "Details affordance", new Color(.9f, .84f, .69f, .18f), false);
+            detail.detailMark.sprite = PlaceholderArt.Circle;
+            detail.detailMark.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, .5f),
+                new Vector2(-98, -13), new Vector2(14, 14));
+            var info = Ui.Label(detail.detailMark.transform, "Info", "i", 12, new Color(.9f, .84f, .69f, .70f));
+            info.rectTransform.Fill();
             var bg = Ui.Panel(plate, "Player details", new Color(.11f, .12f, .14f, .97f));
             detail.panel = bg.rectTransform;
             detail.panel.Place(new Vector2(.5f, 1), new Vector2(.5f, 0), new Vector2(0, 10), new Vector2(250, 66));
@@ -66,7 +71,6 @@ namespace LiarsDen.Presentation
             if (panel) panel.gameObject.SetActive(false);
             pinned = pendingHover = hovered = selected = false;
             if (openPlate == this) openPlate = null;
-            if (underline) underline.color = new Color(.9f, .84f, .69f, .2f);
         }
 
         void Open()
@@ -76,7 +80,6 @@ namespace LiarsDen.Presentation
             openPlate = this;
             if (!IsOpen) closeAt = Time.unscaledTime + 5;
             panel.gameObject.SetActive(true);
-            underline.color = new Color(.9f, .84f, .69f, .8f);
             pendingHover = false;
         }
 

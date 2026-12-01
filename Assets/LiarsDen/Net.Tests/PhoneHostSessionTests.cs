@@ -78,7 +78,7 @@ namespace LiarsDen.Net.Tests
         }
 
         [Test]
-        public void GhostOwnersRemainEligibleButFifthAndSixthSpectatorsNeverOwnOrReceivePrivateViews()
+        public void GhostOwnersRemainEligibleAndLiveSpectatorsNeverOwnOrReceivePrivateViews()
         {
             var wire = new Wire(); var room = Room(wire);
             for (int i = 1; i <= 6; i++) Join(room, i);
@@ -99,8 +99,9 @@ namespace LiarsDen.Net.Tests
             Assert.That(wire.Last(5, "state"), Does.Not.Contain("secret-"));
             room.OnDisconnected(2, 10300); room.OnDisconnected(3, 10300); room.OnDisconnected(4, 10300);
             room.Tick(20300);
-            Assert.That(room.HasPhoneHost, Is.False);
-            Command(room, 5, "rematch", 20301); Assert.That(calls, Is.EqualTo(2));
+            Assert.That(room.Game.Over, Is.True);
+            Assert.That(room.IsPhoneHost(Peer(room, 5)), Is.True, "An abandoned finished table can be recovered.");
+            Command(room, 5, "rematch", 20301); Assert.That(calls, Is.EqualTo(3));
         }
 
         [TestCase("\"mode\":\"poker\",\"punishment\":\"invalid\"")]

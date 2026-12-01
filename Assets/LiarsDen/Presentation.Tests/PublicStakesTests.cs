@@ -16,9 +16,15 @@ namespace LiarsDen.Presentation.Tests
             var music = new MusicReactionState();
             music.Observe(view, PublicStakes.Danger(view), 0); music.Advance(5);
             Assert.That(music.Theme, Is.EqualTo(MusicTheme.AfterHours));
+            Assert.That(music.StartingPlayers, Is.EqualTo(2), "Empty chairs must not inflate the starting field.");
+            Assert.That(music.FinaleReached, Is.False);
+            view.Players[0].Shots = 2;
+            music.Observe(view, PublicStakes.Danger(view), 5.1); music.Advance(5.9);
+            Assert.That(music.Theme, Is.EqualTo(MusicTheme.AfterHours), "Two survived shots are below the two-player finale threshold.");
             view.Players[0].Shots = 3;
             music.Observe(view, PublicStakes.Danger(view), 6); music.Advance(7);
-            Assert.That(music.Theme, Is.EqualTo(MusicTheme.HeldBreath), "Real public danger still escalates a two-person table.");
+            Assert.That(music.Theme, Is.EqualTo(MusicTheme.LastCall), "Three survived shots explicitly start the two-player finale groove.");
+            Assert.That(music.Context, Is.EqualTo(MusicContext.Finale));
         }
 
         [Test]

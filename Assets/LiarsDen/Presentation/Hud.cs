@@ -88,12 +88,15 @@ namespace LiarsDen.Presentation
                 var plate = new Plate { Bg = Ui.Panel(tableLayer, "Plate " + i, Color.clear) };
                 plate.Root = plate.Bg.rectTransform;
                 plate.Root.sizeDelta = new Vector2(228, 52);
-                WorldAnchor.Attach(plate.Root, () => ch.TableSpot, Vector2.zero);
+                // Keep the type below the ornamental cocktail feet and held-card silhouettes.
+                WorldAnchor.Attach(plate.Root, () => ch.TableSpot, new Vector2(0, -32));
                 plate.Active = Ui.Panel(plate.Root, "Active", PlaceholderArt.Brass);
                 plate.Active.sprite = PlaceholderArt.Circle;
                 plate.Active.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(-112, -13), new Vector2(7, 7));
                 plate.Name = Ui.Label(plate.Root, "Name", "", 24, PlaceholderArt.Bone, TextAnchor.UpperCenter, FontStyle.Normal, true);
-                plate.Name.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(214, 28));
+                plate.Name.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(8, 0), new Vector2(174, 28));
+                plate.Name.resizeTextForBestFit = true; plate.Name.resizeTextMinSize = 18; plate.Name.resizeTextMaxSize = 24;
+                plate.Name.verticalOverflow = VerticalWrapMode.Truncate;
                 plate.Meta = Ui.Label(plate.Root, "Meta", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
                 plate.Meta.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-55, 2), new Vector2(110, 22));
                 plate.Odds = Ui.Label(plate.Root, "Odds", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
@@ -137,7 +140,7 @@ namespace LiarsDen.Presentation
             room = Ui.Label(root, "Room", "", 18, PlaceholderArt.Bone, TextAnchor.UpperLeft, FontStyle.Bold, true);
             room.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -62), new Vector2(1250, 38));
             var lookHint = Ui.Label(root, "Look Hint", "Right-drag to look  ·  Home to center", 16, new Color(.8f,.78f,.68f,.75f), TextAnchor.UpperRight);
-            lookHint.rectTransform.Place(new Vector2(1,1),new Vector2(1,1),new Vector2(-26,-60),new Vector2(460,26));
+            lookHint.rectTransform.Place(new Vector2(1,1),new Vector2(1,1),new Vector2(-26,-82),new Vector2(460,26));
             var leave = Ui.Button(root, "Leave", "Leave", PlaceholderArt.Panel, PlaceholderArt.Bone, () => OnLeave?.Invoke(), 22);
             ((RectTransform)leave.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -18), new Vector2(120, 48));
             muteButton = Ui.Button(root, "Mute", "Sound: on", PlaceholderArt.Panel, PlaceholderArt.Bone, ToggleMute, 22);
@@ -245,6 +248,11 @@ namespace LiarsDen.Presentation
 
         void RenderReadout(GameView v)
         {
+            // The public reveal owns the felt's center until its cards and verdict have finished.
+            // Do not place a stale claim or pile count underneath that physical reveal.
+            bool revealing = v.Scene != null && v.Scene.Kind == SceneKind.DeckReveal;
+            readout.gameObject.SetActive(!revealing);
+            if (revealing) return;
             foreach (var c in readoutCards) c.gameObject.SetActive(false);
             pileLabel.gameObject.SetActive(false);
             if (v.Mode == GameMode.Deck)

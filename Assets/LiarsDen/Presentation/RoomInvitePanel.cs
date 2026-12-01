@@ -68,8 +68,9 @@ namespace LiarsDen.Presentation
         }
         public void Close()
         {
+            if (!this) return;
             gameObject.SetActive(false);
-            qr.SetText(null);
+            if (qr) qr.SetText(null);
             if (EventSystem.current && previousSelection && previousSelection.activeInHierarchy)
                 EventSystem.current.SetSelectedGameObject(previousSelection);
             previousSelection = null;

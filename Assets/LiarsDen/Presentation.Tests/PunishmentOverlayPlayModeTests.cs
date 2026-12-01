@@ -87,10 +87,13 @@ namespace LiarsDen.Presentation.Tests
                 Lied = true, Table = Card.King, Cards = new List<Card> { Card.Queen }, Truth = new List<bool> { false } };
             overlay.Render(view);
             double deadline = Time.realtimeSinceStartupAsDouble + 4;
-            var footer = Label("Panel/Footer");
+            var footer = Label("Deck Verdict/Footer");
+            Assert.That(canvas.transform.Find("Overlay/Panel").gameObject.activeSelf, Is.False, "Deck reveals leave the acting and table visible.");
+            Assert.That(Label("Deck Verdict/Title").text, Is.EqualTo("Cards on the table…"));
             while (!footer.gameObject.activeSelf && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             Assert.That(footer.gameObject.activeSelf, Is.True);
-            Assert.That(footer.text, Does.Contain("drinks a shot"));
+            Assert.That(Label("Deck Verdict/Title").text, Is.EqualTo("Lied."));
+            Assert.That(footer.text, Does.Contain("must drink a shot"));
             PunishmentSettings.SetStyle(PunishmentStyle.Revolver);
             view.Scene.Id++;
             overlay.Render(view);
@@ -99,6 +102,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(footer.gameObject.activeSelf, Is.False, "hiding must cancel the delayed verdict rather than reveal stale text later");
             Assert.That(canvas.transform.Find("Overlay/Panel").gameObject.activeSelf, Is.False);
             Assert.That(canvas.transform.Find("Overlay/Revolver Banner").gameObject.activeSelf, Is.False);
+            Assert.That(canvas.transform.Find("Overlay/Deck Verdict").gameObject.activeSelf, Is.False);
         }
 
         Text Label(string path) => canvas.transform.Find("Overlay/" + path).GetComponent<Text>();

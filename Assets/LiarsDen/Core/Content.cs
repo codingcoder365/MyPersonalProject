@@ -67,10 +67,10 @@ namespace LiarsDen.Core
             new[] { "Phew.", "Still here, baby.", "Not today." });
 
         /// <summary>
-        /// The six playable regulars: Rook, Velvet, Pockets, Professor Plumage, Eight-Ball, Rudy (a deliberately small cast,
-        /// 2026-12-01). Protocol falls back to the first entry for anything else, including retired avatars.
+        /// The eight playable regulars: Rook, Velvet, Pockets, Professor Plumage, Eight-Ball, Rudy, Ruby and Dorian.
+        /// Protocol falls back to the first entry for anything else, including retired avatars.
         /// </summary>
-        public static readonly string[] Avatars = { "🦝", "🦊", "🐸", "🦉", "🐙", "🐔" };
+        public static readonly string[] Avatars = { "🦝", "🦊", "🐸", "🦉", "🐙", "🐔", "🐱", "🐺" };
 
         public static readonly string[] HouseLines =
         {

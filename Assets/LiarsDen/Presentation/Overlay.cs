@@ -13,27 +13,30 @@ namespace LiarsDen.Presentation
     /// </summary>
     public sealed class Overlay : MonoBehaviour
     {
-        RectTransform root, panel, rows, buttons, banner;
-        Text title, body, footer, bannerWho, bannerResult;
+        RectTransform root, panel, rows, buttons, banner, deckBanner;
+        Text title, body, footer, bannerWho, bannerResult, deckTitle, deckFooter;
         RoomLeaderboard roomScore;
         bool showingGameOver;
-        CanvasGroup panelGroup, bannerGroup;
+        bool phoneControlled;
+        string phoneHostName;
+        CanvasGroup panelGroup, bannerGroup, deckGroup;
         string key = "";
-        float panelIn, bannerIn;
-        bool panelOn, bannerOn;
+        float panelIn, bannerIn, deckIn;
+        bool panelOn, bannerOn, deckOn;
         float verdictAt = -1, verdictIn = -1, resultIn = -1;
         string verdictTitle, verdictFooter;
         Color verdictColor;
-        readonly List<CardWidget> verdictCards = new List<CardWidget>();
-        readonly List<Color> verdictRings = new List<Color>();
+        int deckSceneId = -1;
 
         public Action OnAgain, OnLeave;
+        /// <summary>The table fan owns the flip clock; only show a verdict once its last face has settled.</summary>
+        public Func<int, bool> DeckRevealReady;
         static bool Moonshine => PunishmentSettings.Style == PunishmentStyle.Moonshine;
 
         static string Odds(string value) => !Moonshine || string.IsNullOrEmpty(value) ? value
             : value.Replace("loaded", "spiked").Replace("jams 5% of the time", "5% chance to spit it out");
         /// <summary>Moonshine is shot-glass roulette: the Devil spiked the shots and shuffled them (ShotGlassRow).</summary>
-        static string Pays => Moonshine ? "drinks a shot" : "takes the gun";
+        static string Pays => Moonshine ? "must drink a shot" : "must take the gun";
         ShotGlassRow glasses;
 
         public void Build(RectTransform canvasRoot)
@@ -79,18 +82,32 @@ namespace LiarsDen.Presentation
             glasses = ShotGlassRow.Create(banner, 58f);
             ((RectTransform)glasses.transform).Place(new Vector2(.5f, 1f), new Vector2(.5f, 1f), new Vector2(0, -62), Vector2.zero);
 
+            var deckBg = Ui.Panel(root, "Deck Verdict", new Color(PlaceholderArt.Panel.r, PlaceholderArt.Panel.g, PlaceholderArt.Panel.b, .78f));
+            deckBg.raycastTarget = false;
+            deckBanner = deckBg.rectTransform;
+            deckBanner.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 200), new Vector2(640, 84));
+            deckGroup = deckBanner.gameObject.AddComponent<CanvasGroup>();
+            deckGroup.blocksRaycasts = false; deckGroup.interactable = false;
+            deckTitle = Ui.Label(deckBanner, "Title", "", 34, PlaceholderArt.Bone, TextAnchor.MiddleCenter);
+            deckTitle.font = Ui.DisplayFont;
+            deckTitle.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -5), new Vector2(620, 42));
+            deckFooter = Ui.Label(deckBanner, "Footer", "", 23, PlaceholderArt.Bone, TextAnchor.MiddleCenter);
+            deckFooter.rectTransform.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 6), new Vector2(620, 31));
+
             Hide();
         }
 
         public void Hide()
         {
             key = "";
-            panelOn = bannerOn = false;
-            panelIn = bannerIn = 0f;
+            panelOn = bannerOn = deckOn = false;
+            panelIn = bannerIn = deckIn = 0f;
             verdictAt = verdictIn = resultIn = -1;
-            verdictCards.Clear(); verdictRings.Clear();
+            deckSceneId = -1;
             panel.gameObject.SetActive(false);
             banner.gameObject.SetActive(false);
+            deckBanner.gameObject.SetActive(false);
+            deckFooter.gameObject.SetActive(false);
             if (glasses) glasses.Clear();
             showingGameOver = false;
             // Lobby/round transitions hide this panel but retain the previous rank baseline.
@@ -110,6 +127,22 @@ namespace LiarsDen.Presentation
             }
         }
 
+        public void SetPhoneControl(bool controlled, string hostName)
+        {
+            phoneControlled = controlled;
+            phoneHostName = hostName;
+            if (showingGameOver) UpdatePhoneResultControls();
+        }
+
+        void UpdatePhoneResultControls()
+        {
+            var again = buttons.Find("Again");
+            if (again) again.gameObject.SetActive(!phoneControlled);
+            if (phoneControlled)
+                SetFooter((string.IsNullOrEmpty(phoneHostName) ? "The phone host" : Ui.Esc(phoneHostName)) + " chooses the next game on their phone.");
+            else footer.gameObject.SetActive(false);
+        }
+
         public void Render(GameView v)
         {
             var s = v.Scene;
@@ -118,11 +151,12 @@ namespace LiarsDen.Presentation
             key = k;
             showingGameOver = v.Over;
             verdictAt = verdictIn = resultIn = -1;
-            verdictCards.Clear(); verdictRings.Clear();
+            deckSceneId = -1;
             title.rectTransform.localScale = Vector3.one;
             bannerResult.rectTransform.localScale = Vector3.one;
+            deckTitle.rectTransform.localScale = Vector3.one;
 
-            panelOn = bannerOn = false;
+            panelOn = bannerOn = deckOn = false;
             if (v.Over) ShowOver(v);
             else if (s != null && s.Kind == SceneKind.DeckReveal) ShowReveal(v, s);
             else if (s != null && s.Kind == SceneKind.Showdown) ShowShowdown(v, s);
@@ -130,8 +164,10 @@ namespace LiarsDen.Presentation
 
             if (panelOn && !panel.gameObject.activeSelf) panelIn = 0f;
             if (bannerOn && !banner.gameObject.activeSelf) bannerIn = 0f;
+            if (deckOn && !deckBanner.gameObject.activeSelf) deckIn = 0f;
             panel.gameObject.SetActive(panelOn);
             banner.gameObject.SetActive(bannerOn);
+            deckBanner.gameObject.SetActive(deckOn);
         }
 
         string Name(GameView v, int pid) => pid >= 0 && pid < v.Players.Length ? Ui.Esc(v.Players[pid].Name) : "?";
@@ -154,22 +190,17 @@ namespace LiarsDen.Presentation
 
         void ShowReveal(GameView v, Scene s)
         {
-            string claim = s.Cards.Count == 1 ? Names.DeckSingular(s.Table) : Names.DeckPlural(s.Table);
-            Reset(s.Lied ? "Liar!" : "Truth!", s.Lied ? PlaceholderArt.HellRed : PlaceholderArt.Good,
-                $"<b>{Name(v, s.Accused)}</b> claimed {s.Cards.Count} {claim}:");
-            var row = NewRow(150f);
-            for (int i = 0; i < s.Cards.Count; i++)
-            {
-                var c = CardWidget.Create(row, 100f);
-                c.Deal(i * .055f, (i - (s.Cards.Count - 1) * .5f) * 2);
-                c.ShowFace(s.Cards[i]);
-                c.SetRing(Color.clear);
-                verdictCards.Add(c); verdictRings.Add(s.Truth[i] ? PlaceholderArt.Good : PlaceholderArt.HellRed);
-            }
-            SetFooter(s.Lied ? $"<b>{Name(v, s.Accused)}</b> {Pays}." : $"<b>{Name(v, s.Caller)}</b> was wrong and {Pays}.");
-            verdictTitle = title.text; verdictColor = title.color; verdictFooter = footer.text;
-            title.text = "Let's see…"; title.color = PlaceholderArt.Bone; footer.gameObject.SetActive(false);
-            verdictAt = Time.unscaledTime + .30f + (s.Cards.Count - 1) * .055f;
+            if (s.Cards == null || s.Cards.Count < 1 || s.Cards.Count > 3 || s.Truth == null || s.Truth.Count != s.Cards.Count) return;
+            bool lied = false;
+            for (int i = 0; i < s.Truth.Count; i++) if (!s.Truth[i]) lied = true;
+            verdictTitle = lied ? "Lied." : "Truth.";
+            verdictColor = lied ? PlaceholderArt.HellRed : PlaceholderArt.Good;
+            verdictFooter = lied ? $"<b>{Name(v, s.Accused)}</b> {Pays}." : $"<b>{Name(v, s.Caller)}</b> called it wrong and {Pays}.";
+            deckTitle.text = "Cards on the table…"; deckTitle.color = PlaceholderArt.Bone; deckTitle.fontSize = 26;
+            deckFooter.text = ""; deckFooter.gameObject.SetActive(false);
+            deckSceneId = s.Id; deckOn = true;
+            // Standalone previews have a bounded fallback. In a game, TableReveal is the sole timing authority.
+            verdictAt = Time.unscaledTime + TableReveal.VerdictDelay(s.Cards.Count);
         }
 
         void ShowShowdown(GameView v, Scene s)
@@ -276,6 +307,7 @@ namespace LiarsDen.Presentation
             ((RectTransform)again.transform).sizeDelta = new Vector2(240, 64);
             var leave = Ui.Button(buttons, "Leave", "Leave", new Color(1, 1, 1, 0.12f), PlaceholderArt.Bone, () => OnLeave?.Invoke(), 28);
             ((RectTransform)leave.transform).sizeDelta = new Vector2(200, 64);
+            UpdatePhoneResultControls();
         }
 
         RectTransform NewRow(float height)
@@ -299,16 +331,17 @@ namespace LiarsDen.Presentation
         void Update()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
-            if (verdictAt >= 0 && Time.unscaledTime >= verdictAt)
+            if (verdictAt >= 0 && (DeckRevealReady != null ? DeckRevealReady(deckSceneId) : Time.unscaledTime >= verdictAt))
             {
                 verdictAt = -1; verdictIn = 0;
-                title.text = verdictTitle; title.color = verdictColor; SetFooter(verdictFooter);
-                for (int i = 0; i < verdictCards.Count; i++) if (verdictCards[i]) verdictCards[i].SetRing(verdictRings[i]);
+                deckTitle.text = verdictTitle; deckTitle.color = verdictColor; deckTitle.fontSize = 34;
+                deckFooter.text = Ui.FixYou(verdictFooter.Replace("<b>You</b>", "You"));
+                deckFooter.gameObject.SetActive(true);
             }
             if (verdictIn >= 0)
             {
                 verdictIn = Mathf.Min(1, verdictIn + dt * 3.8f);
-                title.rectTransform.localScale = Vector3.one * (1 + Mathf.Sin(verdictIn * Mathf.PI) * .065f);
+                deckTitle.rectTransform.localScale = Vector3.one * (1 + Mathf.Sin(verdictIn * Mathf.PI) * .045f);
             }
             if (resultIn >= 0)
             {
@@ -325,6 +358,11 @@ namespace LiarsDen.Presentation
             {
                 bannerIn = Mathf.MoveTowards(bannerIn, 1f, dt * 5f);
                 bannerGroup.alpha = bannerIn;
+            }
+            if (deckOn)
+            {
+                deckIn = Mathf.MoveTowards(deckIn, 1f, dt * 6f);
+                deckGroup.alpha = deckIn;
             }
         }
     }

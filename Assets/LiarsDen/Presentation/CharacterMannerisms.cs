@@ -69,6 +69,19 @@ namespace LiarsDen.Presentation
                     pose.Offset.y = Mathf.Abs(doubleBeat) * .024f;
                     pose.Expression = "smug";
                     break;
+                case "Ruby": // An unhurried chin lift and a singer's small sway.
+                    pose.Offset.x = envelope * side * .019f;
+                    pose.Offset.y = envelope * .012f;
+                    pose.Roll = -envelope * side * 2.2f;
+                    pose.Expression = t > .22f && t < .36f ? "blink" : "smug";
+                    break;
+                case "Dorian": // Straighten a lapel, settle the shoulders, hold the look.
+                    pose.Width = envelope * .013f;
+                    pose.Height = envelope * .008f;
+                    pose.Offset.y = Mathf.Abs(doubleBeat) * .011f;
+                    pose.Roll = doubleBeat * side * 1.2f;
+                    pose.Expression = t < .28f ? "blink" : "smug";
+                    break;
                 default:
                     pose.Roll = envelope * side * 1.8f;
                     pose.Expression = "blink";
@@ -90,6 +103,8 @@ namespace LiarsDen.Presentation
                 case "Owl": return "Precisely as calculated!";
                 case "Octopus": return "Eight hands. One winner!";
                 case "Rooster": return "Hold your applause!";
+                case "Ruby": return "That's my encore, darling!";
+                case "Dorian": return "Pleasure doing business with you.";
                 default: return "The House always collects!";
             }
         }

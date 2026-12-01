@@ -123,7 +123,9 @@ namespace LiarsDen.Core
                     Pid = p.Pid, Participating = p.Participating, Name = p.Name, Emoji = p.Emoji, Human = p.Human, Alive = p.Alive,
                     Cards = p.Hand.Count, Shots = p.Gun.Shots,
                 };
-                if (poker)
+                // Poker's internal Folded=true also excludes unused slots from turn queues.
+                // An empty public seat is not a player who folded: retain neutral defaults.
+                if (poker && p.Participating)
                 {
                     o.Bet = ph.Bets[p.Pid];
                     o.Folded = ph.Folded[p.Pid];

@@ -390,7 +390,11 @@ namespace LiarsDen.Net
 
             if (InGame)
             {
-                if (GameEngine.Tick(Game, now)) changed = dirty = true;
+                if (GameEngine.Tick(Game, now))
+                {
+                    changed = dirty = true;
+                    if (Game.Over) RefreshPhoneHost();
+                }
                 if (scores.Record(Game)) changed = dirty = true;
                 RefreshSelections();
                 if ((dirty && now - lastPush >= PushIntervalMs) || now - lastPush >= KeepAliveMs) Push(now, false);
@@ -441,7 +445,7 @@ namespace LiarsDen.Net
             foreach (var p in peers)
             {
                 if (!p.Connected) continue;
-                if (p.Seat >= 0) SendState(p, null);
+                if (p.Seat >= 0 || IsPhoneHost(p)) SendState(p, null);
                 else SendState(p, watch ?? (watch = StateJson("watch", GameEngine.View(Game, -1))));
             }
         }
@@ -451,7 +455,7 @@ namespace LiarsDen.Net
             if (!p.Connected || Game == null) return;
             // Private: each seated player's view goes to that player's connection only.
             string json = p.Seat >= 0 ? StateJson("player", GameEngine.View(Game, p.Seat), p)
-                : spectatorJson ?? StateJson("watch", GameEngine.View(Game, -1));
+                : spectatorJson ?? StateJson("watch", GameEngine.View(Game, -1), p);
             transport.Send(p.Connection, json);
         }
 

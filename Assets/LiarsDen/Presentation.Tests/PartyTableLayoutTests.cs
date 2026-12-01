@@ -146,6 +146,10 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(controller.Game.Players[1].Human, Is.True, "A friends-only departure cannot silently become a bot.");
             Assert.That(session.Scores.Single(s => s.Name == "PhoneFriend0").Wins, Is.EqualTo(1));
             Assert.That(At<RoomLeaderboard>("Overlay/Panel/Room Score").Matches, Is.EqualTo(1));
+            Assert.That(At<Button>("Overlay/Panel/Buttons/Again").gameObject.activeInHierarchy, Is.False);
+            var completedGame = controller.Game;
+            ui.GetComponent<Overlay>().OnAgain.Invoke();
+            Assert.That(controller.Game, Is.SameAs(completedGame), "A stale TV callback cannot rematch a phone-owned room.");
             Assert.That(At<RoomLeaderboard>("Overlay/Panel/Room Score").GetComponentsInChildren<Text>(true).Any(t => t.name == "Name" && t.text == "PhoneFriend0"), Is.True);
             yield return SendRoom(0, "\"action\":\"rematch\"");
             yield return Until(() => controller.Game == null && At<RectTransform>("Lobby").gameObject.activeInHierarchy,

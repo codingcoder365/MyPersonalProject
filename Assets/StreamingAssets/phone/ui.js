@@ -40,7 +40,7 @@ function sfx(n){
   }
 }
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SCORE_CAST={'🐀':'LuckyLou','🐍':'MadameVex','🐷':'BigTony','🦝':'Rook','🦊':'Fox','🐸':'Frog','🦉':'Owl','🐙':'Octopus','🐔':'Rooster','😈':'Devil'};
+const SCORE_CAST={'🐀':'LuckyLou','🐍':'MadameVex','🐷':'BigTony','🦝':'Rook','🦊':'Fox','🐸':'Frog','🦉':'Owl','🐙':'Octopus','🐔':'Rooster','🐱':'Ruby','🐺':'Dorian','😈':'Devil'};
 const SCORE_STEP=66;
 // Only public, bounded room metadata enters this renderer. Identity is the opaque host ID, never a name or seat.
 function roomScores(metadata){
@@ -211,8 +211,8 @@ function create(host, opts){
   const seenEmotes={}, emoteTimers={};
   let punishment='revolver'; // Older hosts omitted presentation metadata and used the revolver.
   let roomMetadata=null, previousRoomMetadata=null, scoreBoard=null;
-  function ownsRoom(){return !disposed && role==='player' && V && V.me>=0 &&
-    V.players.some(p=>p.pid===V.me && p.participating!==false) && roomMetadata &&
+  function ownsRoom(){return !disposed && V && (V.over || role==='player' && V.me>=0 &&
+    V.players.some(p=>p.pid===V.me && p.participating!==false)) && roomMetadata &&
     roomMetadata.roomControls===true && roomMetadata.phoneHost===true && typeof opts.onRoomAction==='function';}
   const moonshine=()=>punishment==='moonshine';
   function punishmentText(value){

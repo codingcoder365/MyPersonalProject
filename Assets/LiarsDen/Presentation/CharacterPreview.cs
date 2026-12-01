@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace LiarsDen.Presentation
 {
     /// <summary>
-    /// "The Lineup": the cast screen. The six playable regulars stand in a police lineup; the pick steps into the
+    /// "The Lineup": the cast screen. The playable regulars stand in a police lineup; the pick steps into the
     /// spotlight and delivers a line while everyone else turns to stare. A rap sheet carries each one's habit and
     /// (unreliable) tell. The House tab shows the three bots who fill empty seats, with how they really play.
     /// Looks only: every avatar plays by the same rules.
@@ -31,6 +31,7 @@ namespace LiarsDen.Presentation
             public RectTransform Root, Figure;
             public Image Art;
             public Text Plate;
+            public float Size;
             public float Seed, Scale = 1f, Light = 1f, Hop = 1f, TurnAt;
             public int Facing;
             public string Face = "angle";
@@ -95,9 +96,9 @@ namespace LiarsDen.Presentation
             subtitle.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(72, -126), new Vector2(1000, 38));
 
             playersTab = Ui.Button(root, "PlayersTab", "THE PLAYERS", PlaceholderArt.Brass, PlaceholderArt.Ink, () => { Tap(); ShowHouse(false); }, 21);
-            ((RectTransform)playersTab.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(-284, -40), new Vector2(230, 52));
+            ((RectTransform)playersTab.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(-284, -92), new Vector2(230, 52));
             houseTab = Ui.Button(root, "HouseTab", "THE HOUSE", PlaceholderArt.Brass, PlaceholderArt.Ink, () => { Tap(); ShowHouse(true); }, 21);
-            ((RectTransform)houseTab.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -40), new Vector2(230, 52));
+            ((RectTransform)houseTab.transform).Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -92), new Vector2(230, 52));
 
             // Speech bubble with a little tail.
             var bubbleBg = Ui.Panel(root, "Quote Bubble", PlaceholderArt.Bone);
@@ -241,15 +242,17 @@ namespace LiarsDen.Presentation
             lineup = guests;
             foreach (var slot in slots) if (slot.Root) Destroy(slot.Root.gameObject);
             slots.Clear();
-            float spacing = guests.Length > 4 ? 270f : 340f;
+            // Keep all eight choices, including their selected pop, within the 1920-wide design frame.
+            float spacing = guests.Length > 6 ? 220f : guests.Length > 4 ? 270f : 340f;
+            float figureSize = guests.Length > 6 ? 290f : FigureSize;
             for (int i = 0; i < guests.Length; i++)
             {
                 var guest = guests[i];
                 var slotRoot = Ui.Rect("Slot " + guest.Id, stage);
-                slotRoot.Place(new Vector2(.5f, .5f), new Vector2(.5f, 0f), new Vector2((i - (guests.Length - 1) * .5f) * spacing, Baseline), new Vector2(spacing - 10, FigureSize));
+                slotRoot.Place(new Vector2(.5f, .5f), new Vector2(.5f, 0f), new Vector2((i - (guests.Length - 1) * .5f) * spacing, Baseline), new Vector2(spacing - 10, figureSize));
 
                 var figure = Ui.Rect("Figure", slotRoot);
-                figure.Place(new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0, -FigureSize * .06f), new Vector2(FigureSize, FigureSize));
+                figure.Place(new Vector2(.5f, 0f), new Vector2(.5f, 0f), new Vector2(0, -figureSize * .06f), new Vector2(figureSize, figureSize));
                 var art = figure.gameObject.AddComponent<Image>();
                 art.preserveAspect = true;
                 art.raycastTarget = true;
@@ -270,7 +273,7 @@ namespace LiarsDen.Presentation
 
                 slots.Add(new Slot
                 {
-                    Guest = guest, Root = slotRoot, Figure = figure, Art = art, Plate = plateText,
+                    Guest = guest, Root = slotRoot, Figure = figure, Art = art, Plate = plateText, Size = figureSize,
                     Seed = i * 1.7f + guest.Tempo, BlinkAt = Time.unscaledTime + 1f + i * .53f,
                 });
             }
@@ -333,7 +336,7 @@ namespace LiarsDen.Presentation
                 float bob = Mathf.Sin((now + slot.Seed) * 1.9f * slot.Guest.Tempo) * 4f * slot.Guest.Swagger;
                 float hop = Mathf.Sin(slot.Hop * Mathf.PI) * 30f;
                 slot.Figure.localScale = new Vector3(1f, 1f, 1f) * slot.Scale;
-                slot.Figure.anchoredPosition = new Vector2(Mathf.Sin((now + slot.Seed) * 1.1f) * 2f * slot.Guest.Swagger, -FigureSize * .06f + bob + hop);
+                slot.Figure.anchoredPosition = new Vector2(Mathf.Sin((now + slot.Seed) * 1.1f) * 2f * slot.Guest.Swagger, -slot.Size * .06f + bob + hop);
                 var shade = new Color(.3f, .34f, .37f);
                 slot.Art.color = Color.Lerp(shade, Color.white, slot.Light);
                 slot.Plate.color = Color.Lerp(new Color(1, 1, 1, .5f), PlaceholderArt.Brass, slot.Light);
@@ -360,7 +363,7 @@ namespace LiarsDen.Presentation
 
             if (now >= quoteAt) { quote++; quoteAt = now + 3.6f; SetQuote(); }
             bubblePop = Mathf.Max(0f, bubblePop - dt * 4f);
-            float headTop = Baseline - FigureSize * .06f + FigureSize * pick.Scale * .9f;
+            float headTop = Baseline - pick.Size * .06f + pick.Size * pick.Scale * .9f;
             bubble.anchoredPosition = new Vector2(Mathf.Clamp(x + 40f, -720f, 720f), headTop + 22f + Mathf.Sin(now * 2.4f) * 3f);
             bubble.localScale = Vector3.one * (1f + Mathf.Sin(bubblePop * Mathf.PI) * .08f);
             sheetPop = Mathf.Max(0f, sheetPop - dt * 3.5f);

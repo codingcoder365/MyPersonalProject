@@ -154,7 +154,7 @@ namespace LiarsDen.Presentation
             controls.SelectionChanged = count => { tableCards.SetSelectedCount(Seat, count); if (remote != null) remote.SendChoice(count); else session?.SetLocalChoice(count); };
             overlay = canvasGo.AddComponent<Overlay>();
             overlay.Build(canvasRoot);
-            overlay.OnAgain = PlayAgain;
+            overlay.OnAgain = () => { if (session == null || !session.PhoneControlsEnabled) PlayAgain(); };
             overlay.OnLeave = Leave;
             menu = canvasGo.AddComponent<MenuScreen>();
             menu.Build(canvasRoot, mode);
@@ -182,6 +182,9 @@ namespace LiarsDen.Presentation
             BuildTutorial(canvasGo, canvasRoot); // last, so the Devil's panel draws on top
             BuildShotGlasses(tableCenter);       // moonshine spike-and-shuffle trays (TableController.ShotGlasses.cs)
             BuildRoomInvites(canvasRoot);
+            tableReveal = TableReveal.Create(canvasRoot, cam, tableCenter + new Vector3(0, 0, -.6f));
+            tableReveal.PilePoint = partyPile;
+            overlay.DeckRevealReady = tableReveal.IsReadyFor;
 
             ShowMenu();
             if (autoStart) StartGame(mode);
@@ -189,6 +192,7 @@ namespace LiarsDen.Presentation
 
         void ShowMenu()
         {
+            tableReveal?.Clear();
             roomInvite?.Close();
             roomInvite?.SetRoom(null, null);
             director.Interactive = false;
@@ -264,6 +268,7 @@ namespace LiarsDen.Presentation
 
         void ShowLobby()
         {
+            tableReveal?.Clear();
             roomInvite?.Close();
             quickRules?.Hide();
             if (onlineMode) { ShowOnlineWaiting(); return; }
@@ -303,9 +308,11 @@ namespace LiarsDen.Presentation
 
         void StopHosting()
         {
-            overlay?.SetRoomScore(null, 0);
-            roomInvite?.Close();
-            quickRules?.Hide();
+            // Scene teardown may destroy the UI before its controller.
+            if (tableReveal) tableReveal.Clear();
+            if (overlay) overlay.SetRoomScore(null, 0);
+            if (roomInvite) roomInvite.Close();
+            if (quickRules) quickRules.Hide();
             if (session != null) session.PhoneCommandRequested -= HandlePhoneRoomCommand;
             StopOnline();
             server?.Dispose();
@@ -320,6 +327,7 @@ namespace LiarsDen.Presentation
 
         void BeginTable(GameView incoming = null)
         {
+            tableReveal?.Clear();
             roomInvite?.Close();
             quickRules?.Hide();
             moonshineGame = PunishmentSettings.Style == PunishmentStyle.Moonshine;
@@ -462,6 +470,7 @@ namespace LiarsDen.Presentation
             ShowPartyScores();
             overlay.Render(v);
             tableCards.Render(v);
+            tableReveal.Apply(v);
             if (session != null)
             {
                 for (int i = 0; i < chars.Length; i++)
