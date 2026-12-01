@@ -32,11 +32,40 @@ namespace LiarsDen.Presentation
         // Blender model (optional).
         Transform model, cylinder, hammer, hand;
         float axisSign = 1f; // +1 if the import kept the barrel on +X, -1 if it mirrored it
-        float cylinderAngle, spinVelocity, hammerAngle, handAmount;
-        bool presented, wasShaking;
+        float cylinderAngle, spinStart, prepareAge, hammerAngle, handAmount;
+        bool presented, shaking, resolved;
+        int servingSide;
+        Vector3 shoulder;
+        // The public result arrives no sooner than 1.7 seconds. Finish the mechanism early,
+        // leaving a visible, motionless beat without predicting when/how the result will arrive.
+        public const float CylinderSpinSeconds = .95f;
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
 
-        public bool Shaking { get; set; }
+        public bool Shaking
+        {
+            get => shaking;
+            set
+            {
+                if (value == shaking) return;
+                shaking = value;
+                if (value)
+                {
+                    prepareAge = 0;
+                    spinStart = Mathf.Round(cylinderAngle / 60f) * 60f;
+                    resolved = false;
+                }
+                else FinishPull();
+            }
+        }
+        public bool CylinderSpinning => shaking && !resolved && prepareAge < CylinderSpinSeconds;
+        public bool HammerCocked => !resolved && Mathf.Abs(hammerAngle) > HammerCockDegrees - 1;
+        public float CylinderAngle => cylinderAngle;
+        public bool Presented => presented;
+        public DealerPresence Presence => new DealerPresence
+        {
+            Active = HandVisible && handAmount > .001f, Position = shoulder, Hand = hand ? hand.position : transform.position,
+            Side = servingSide, Weight = handAmount, Variation = 0
+        };
 
         /// <summary>True when the Blender model replaced the primitive placeholder.</summary>
         public bool HasModel => model;
@@ -66,7 +95,9 @@ namespace LiarsDen.Presentation
             var toCam = cam ? (cam.transform.position - head).normalized : Vector3.back;
             // Held above and to the outer side (the empty side of the table for this seat), angled down into the
             // temple: the Devil's arm reaches in from the upper corner instead of across the next player's face.
-            float side = cam && Vector3.Dot(head - cam.transform.position, right) < 0f ? -1f : 1f;
+            float side = head.x < 0 ? -1f : 1f;
+            servingSide = (int)side;
+            shoulder = new Vector3(side * 3.15f, head.y + .15f, -.2f);
             targetPos = head + right * (0.5f * side) + toCam * 0.22f + Vector3.up * 0.27f;
             var dir = (head - targetPos).normalized;
             // Align local +X (the barrel) with dir, grip pointing down.
@@ -87,14 +118,27 @@ namespace LiarsDen.Presentation
 
         public void Kick()
         {
+            FinishPull();
             kick = 1f;
-            hammerAngle = 0f; // the hammer has fallen
+        }
+
+        /// <summary>Public click/bang (including a late result snapshot): lock before the hammer drops.</summary>
+        public void FinishPull()
+        {
+            shaking = false;
+            resolved = true;
+            shake = 0;
+            cylinderAngle = Mathf.Round(cylinderAngle / 60f) * 60f;
+            hammerAngle = 0;
+            if (cylinder) cylinder.localRotation = Quaternion.Euler(cylinderAngle, 0, 0);
+            if (hammer) hammer.localRotation = Quaternion.identity;
         }
 
         void Update()
         {
-            float dt = Time.deltaTime;
-            shake = Mathf.MoveTowards(shake, Shaking ? 1f : 0f, dt * 5f);
+            float dt = Time.unscaledDeltaTime;
+            if (shaking && !resolved) prepareAge += dt;
+            shake = Mathf.MoveTowards(shake, CylinderSpinning ? .3f : 0f, dt * 5f);
             kick = Mathf.MoveTowards(kick, 0f, dt * 3f);
             float k = 1f - Mathf.Exp(-dt * 7f);
             curPos = Vector3.Lerp(curPos, targetPos, k);
@@ -109,31 +153,22 @@ namespace LiarsDen.Presentation
         void AnimateParts(float dt)
         {
             if (!model) return;
-            bool spinning = Shaking;
-            if (spinning && !wasShaking) spinVelocity = 1080f; // flick the cylinder
-            wasShaking = spinning;
-
             if (cylinder)
             {
-                if (spinning)
+                if (shaking && !resolved)
                 {
-                    spinVelocity = Mathf.Max(70f, spinVelocity * Mathf.Exp(-dt * 1.5f));
-                    cylinderAngle = Mathf.Repeat(cylinderAngle + spinVelocity * dt, 360f);
-                }
-                else
-                {
-                    // Settle on a chamber.
-                    float chamber = Mathf.Round(cylinderAngle / 60f) * 60f;
-                    cylinderAngle = Mathf.MoveTowardsAngle(cylinderAngle, chamber, dt * 300f);
+                    float t = Mathf.Clamp01(prepareAge / CylinderSpinSeconds);
+                    float remaining = 1 - t;
+                    cylinderAngle = spinStart + 1140f * (1 - remaining * remaining * remaining);
                 }
                 cylinder.localRotation = Quaternion.Euler(cylinderAngle, 0f, 0f);
             }
 
             if (hammer)
             {
-                // Cock slowly while the cylinder spins; snap forward the moment the result lands.
-                float target = spinning ? HammerCockDegrees * axisSign : 0f;
-                hammerAngle = Mathf.MoveTowards(hammerAngle, target, dt * (spinning ? 120f : 1200f));
+                // Keep it cocked throughout the quiet beat; only a public result releases it.
+                float target = shaking && !resolved ? HammerCockDegrees * axisSign : 0f;
+                hammerAngle = Mathf.MoveTowards(hammerAngle, target, dt * (resolved ? 1200f : 120f));
                 hammer.localRotation = Quaternion.Euler(0f, 0f, hammerAngle);
             }
 

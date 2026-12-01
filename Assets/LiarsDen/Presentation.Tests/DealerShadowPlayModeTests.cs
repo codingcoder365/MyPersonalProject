@@ -54,6 +54,9 @@ namespace LiarsDen.Presentation.Tests
                 effect.Apply(Deal(8)); Assert.That(effect.Playing, Is.True);
                 var surfaces = effect.GetComponentsInChildren<SpriteRenderer>(true);
                 var sprite = surfaces[0].sprite;
+                var cachedSprite = DirectionalCharacterArt.Frame("Devil", 0);
+                Assert.That(sprite, Is.Not.SameAs(cachedSprite), "The feathered shadow owns its full-rectangle sprite geometry.");
+                Assert.That(sprite.texture, Is.SameAs(cachedSprite.texture), "The source Devil artwork remains cache-owned.");
                 var shader = Resources.Load<Shader>("Shaders/DevilShadow");
                 Assert.That(shader, Is.Not.Null, "The shadow shader is a build-included Resources asset.");
                 var material = surfaces[0].sharedMaterial;
@@ -79,7 +82,9 @@ namespace LiarsDen.Presentation.Tests
                 yield return null;
                 yield return null;
                 Assert.That(owner.GetComponentsInChildren<SpriteRenderer>(true), Is.Empty);
-                Assert.That(sprite, Is.Not.Null, "The cache owns the reused Devil sprite.");
+                Assert.That(sprite == null, Is.True, "The shadow releases its owned sprite geometry.");
+                Assert.That(cachedSprite != null, Is.True, "The cache still owns the original Devil sprite.");
+                Assert.That(cachedSprite.texture != null, Is.True, "Destroying the shadow never destroys character art.");
                 if (ownsMaterial) Assert.That(material == null, Is.True, "Destroying the effect releases its owned material.");
             }
             finally { Object.Destroy(owner); }

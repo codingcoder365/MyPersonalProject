@@ -1,0 +1,55 @@
+{
+  "title": "The Racket original drawn cast emotes",
+  "version": 1,
+  "authorship": "Original SVG paths authored in code for this project; no image-model output or third-party assets.",
+  "authoring": "Codex-assisted vector work",
+  "format": "512x512 RGBA PNG; transparent; no text; SVG editable sources",
+  "renderer": "resvg-py 0.5.0; deterministic vector rasterization",
+  "style": "Asymmetric silhouettes, dark irregular outlines, flat muted ink and paper palette. No gradients or glossy shading.",
+  "regenerate": "python tools/art/draw_emotes.py --output ArtSource/Emotes --renderer-path work/emote-render-deps",
+  "dependency": "resvg-py==0.5.0 (system install is also supported; then omit --renderer-path)",
+  "files": [
+    {
+      "id": "laugh",
+      "cast": "LuckyLou",
+      "source": "laugh.svg",
+      "png": "laugh.png",
+      "sha256": "8eaa303c43cab15b79e5522700d393cb817f3136ec2971c6b042a3cf68eed419"
+    },
+    {
+      "id": "suspect",
+      "cast": "MadameVex",
+      "source": "suspect.svg",
+      "png": "suspect.png",
+      "sha256": "d17dbab52f44cf61acf9eaa89a6fdfcb2da188287292d6e3532d9ff6a64aea64"
+    },
+    {
+      "id": "panic",
+      "cast": "Rook",
+      "source": "panic.svg",
+      "png": "panic.png",
+      "sha256": "2b7ee8b90dd2691fddcf4bc2c3af499675585248f7041517354d54b2a924be3c"
+    },
+    {
+      "id": "gg",
+      "cast": "BigTony",
+      "source": "gg.svg",
+      "png": "gg.png",
+      "sha256": "995e4ec545c7571c8b797d0b7108a8c40a85c77fee2637fca5e08bf08c0acba3"
+    },
+    {
+      "id": "taunt",
+      "cast": "Devil",
+      "source": "taunt.svg",
+      "png": "taunt.png",
+      "sha256": "5d2b64ccb3d80eb73b3c8bc08f5664c6b7ce7527ea010778e15dcb0c59d311eb"
+    },
+    {
+      "id": "cheers",
+      "cast": "LuckyLou",
+      "source": "cheers.svg",
+      "png": "cheers.png",
+      "sha256": "a52c6bc09177bde68aa8125c542424d103d8da9346154ad33cf3aef5ae115933"
+    }
+  ]
+}

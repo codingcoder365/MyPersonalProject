@@ -16,7 +16,10 @@ namespace LiarsDen.Presentation
         public const int ShotsPerTray = 6;
         const float GlassHeight = .13f, Spacing = .088f, BoardHeight = .014f;
         const float PopTime = .35f, DevilDelay = .55f, SwapTime = .17f;
-        const float PassTime = .42f, TickTime = .52f, FlyTime = .34f, ReturnTime = .4f;
+        const float PassTime = .62f, TickTime = .18f, FlyTime = .28f, ReturnTime = .4f;
+        const float ServiceSwapTime = .10f;
+        const int ServiceSwapCount = 3;
+        public const float SipAtSeconds = ServiceSwapTime * ServiceSwapCount + PassTime + TickTime + FlyTime;
         const int Swaps = 5;
 
         public Func<GameView> ViewSource;
@@ -48,7 +51,7 @@ namespace LiarsDen.Presentation
         PoisonRipple ripple;
         Material boardMaterial;
         AudioSource voice;
-        AudioClip clink, drip;
+        AudioClip clink, drip, sip;
         Sfx sfx;
         static Sprite[] sprites;
         readonly System.Random shuffle = new System.Random();
@@ -62,10 +65,16 @@ namespace LiarsDen.Presentation
         Glass drinkGlass;
         float choosingAt, drinkAt, resultAt = -1, nextTick, tickInterval;
         bool drinkSpiked;
+        float serviceShuffleAt = -1;
+        int serviceSwaps;
+        bool sipPending, sipIssued;
         enum Travel { None, Serving, Returning }
         Travel travel;
         Vector3 passFrom, passTo;
         float passAt;
+        DealerMotion.Plan passPlan;
+        int passSerial;
+        bool hasPassPlan;
 
         public static float TimeScale = 1;
         static float clock;
@@ -87,6 +96,10 @@ namespace LiarsDen.Presentation
         public bool IntroPlaying => introAt >= 0;
         public int SpikesLanded => spikesLanded;
         public bool Drinking => drinkGlass != null;
+        public bool Shuffling => serviceShuffleAt >= 0;
+        public int ServiceSwaps => serviceSwaps;
+        public bool AtMouth => drinkGlass != null && (resultAt >= 0 || Now >= drinkAt + FlyTime);
+        public int SipsPlayed { get; private set; }
         public bool Serving => travel == Travel.Serving;
         public bool Returning => travel == Travel.Returning;
         public int ServedSeat => displayedSeat;
@@ -97,6 +110,8 @@ namespace LiarsDen.Presentation
         public Vector3? DrinkPosition => drinkGlass != null ? drinkGlass.T.position : (Vector3?)null;
         public DevilSpike Devil => devil;
         public DealerTrayHand ServingHand => hand;
+        public DealerPresence Presence => hand && hand.Presence.Active ? hand.Presence
+            : devil ? devil.Presence : default;
         public PoisonRipple Ripple => ripple;
         public IReadOnlyList<SpriteRenderer> GlassRenderers => glassRenderers;
         public int DisplayedEmptyGlasses => Count(GlassState.Empty);
@@ -121,6 +136,7 @@ namespace LiarsDen.Presentation
             var t = go.AddComponent<ShotTrays>();
             t.cast = cast; t.tableCenter = tableCenter;
             t.devil = DevilSpike.Create();
+            t.devil.TableCenter = tableCenter;
             t.devil.transform.SetParent(go.transform, true);
             t.hand = DealerTrayHand.Create(go.transform);
             t.ripple = PoisonRipple.Create(go.transform);
@@ -169,6 +185,7 @@ namespace LiarsDen.Presentation
         void Update()
         {
             if (!cam) cam = Camera.main;
+            SyncMute();
             var view = ViewSource?.Invoke();
             bool wanted = Wanted != null && Wanted() && view != null && view.Mode == GameMode.Deck && view.Players != null;
             if (!wanted) { if (showing) Hide(); return; }
@@ -189,7 +206,9 @@ namespace LiarsDen.Presentation
             introPending = true;
             introAt = shuffleAt = -1;
             spikesLanded = 0; devilSent = false; swapsDone = Swaps;
+            SipsPlayed = 0;
             ResetDrink(); travel = Travel.None;
+            hasPassPlan = false;
             devil.Cancel(); hand.Hide(); ripple.Cancel();
             appliedVersion = int.MinValue; lastView = null;
             Array.Clear(survived, 0, survived.Length);
@@ -254,7 +273,7 @@ namespace LiarsDen.Presentation
 
         void UpdateCaption()
         {
-            caption.text = displayedSeat < 0 ? "HOUSE SHOTS" :
+            caption.text = displayedSeat < 0 ? "" :
                 names[displayedSeat] + "  ·  " + (ShotsPerTray - survived[displayedSeat]) + " FULL";
         }
 
@@ -317,20 +336,46 @@ namespace LiarsDen.Presentation
             displayedSeat = drinkSeat = seat;
             resultAt = -1; drinkSpiked = false; cursor = -1;
             ConfigureGlasses(before);
-            choosingAt = Now + (lateJoin ? 0 : PassTime);
+            choosingAt = Now + ServiceSwapTime * ServiceSwapCount + PassTime;
             nextTick = choosingAt; tickInterval = .07f;
+            serviceSwaps = 0;
+            sipPending = false; sipIssued = lateJoin;
+            hasPassPlan = false;
+            travel = Travel.None; hand.Hide();
             if (lateJoin)
             {
-                travel = Travel.None; hand.Hide(); tray.position = ServicePosition(seat);
-                Pick();
+                serviceShuffleAt = -1;
+                tray.position = ServicePosition(seat);
+                passPlan = DealerMotion.Begin(tableCenter, tray.position, passSerial++);
+                hasPassPlan = true;
+                Pick(false, Now - FlyTime);
             }
-            else StartPass(ServicePosition(seat), Travel.Serving);
+            else serviceShuffleAt = Now;
+        }
+
+        void UpdateServiceShuffle(float now)
+        {
+            if (serviceShuffleAt < 0 || drinkSeat < 0) return;
+            // Each serve gets a short shuffle first. Absolute deadlines avoid a frame of delay per phase.
+            while (serviceSwaps < ServiceSwapCount && now >= serviceShuffleAt + serviceSwaps * ServiceSwapTime)
+            {
+                foreach (var g in glasses) g.MoveT = 1;
+                Swap(); serviceSwaps++;
+                Play(clink, .12f);
+            }
+            float doneAt = serviceShuffleAt + ServiceSwapTime * ServiceSwapCount;
+            if (now < doneAt) return;
+            foreach (var g in glasses) { g.MoveT = 1; g.Flash = 0; }
+            serviceShuffleAt = -1;
+            StartPass(ServicePosition(drinkSeat), Travel.Serving);
+            passAt = doneAt;
         }
 
         Vector3 ServicePosition(int seat)
         {
             var spot = cast != null && seat < cast.Length && cast[seat] ? cast[seat].TableSpot : tableCenter;
-            Vector3 fwd = FlatForward();
+            // Seat positions are world-space. Camera orbit only affects glass billboarding.
+            Vector3 fwd = Vector3.forward;
             float dx = spot.x - tableCenter.x;
             bool inner = Mathf.Abs(dx) < 1;
             var center = inner ? spot + fwd * .24f : spot - fwd * .58f;
@@ -341,23 +386,48 @@ namespace LiarsDen.Presentation
 
         void StartPass(Vector3 target, Travel direction)
         {
+            if (direction == Travel.Serving || !hasPassPlan)
+            {
+                passPlan = DealerMotion.Begin(tableCenter, direction == Travel.Serving ? target : tray.position, passSerial++);
+                hasPassPlan = true;
+            }
+            hand.Begin(passPlan);
             passFrom = tray.position; passTo = target; passAt = Now; travel = direction;
         }
 
-        void Pick()
+        void Pick(bool maySip = true, float at = -1)
         {
             if (drinkGlass != null) return;
             foreach (var g in glasses)
                 if (g.State == GlassState.Full && (cursor < 0 || cursor == g.Slot)) { drinkGlass = g; break; }
             if (drinkGlass == null) drinkGlass = glasses.Find(g => g.State == GlassState.Full);
-            drinkAt = Now;
+            drinkAt = at >= 0 ? at : Now;
+            sipPending = maySip && resultAt < 0;
             if (drinkGlass != null) drinkGlass.Lit = 1;
         }
 
         void Result(bool spiked)
         {
+            float now = Now;
+            // A late/fast Result is authoritative. Finish its pose immediately, without pretending the
+            // client still has time for a shuffle, passing hand, selection or delayed gulp.
+            bool unfinished = Shuffling || travel == Travel.Serving || drinkGlass == null || now < drinkAt + FlyTime;
+            serviceShuffleAt = -1;
+            if (unfinished)
+            {
+                travel = Travel.None; hand.Hide(); tray.position = ServicePosition(drinkSeat);
+                if (!hasPassPlan)
+                {
+                    passPlan = DealerMotion.Begin(tableCenter, tray.position, passSerial++);
+                    hasPassPlan = true;
+                }
+                foreach (var g in glasses) { g.MoveT = 1; g.Lit = 0; }
+                if (drinkGlass == null) Pick(false, Mathf.Max(0, now - FlyTime));
+                drinkAt = now - FlyTime;
+            }
+            sipPending = false; sipIssued = true;
+            if (voice) voice.Stop();
             resultAt = Now; drinkSpiked = spiked;
-            if (drinkGlass == null) Pick();
             if (drinkGlass != null)
             {
                 drinkGlass.Sr.sprite = Sprites[(int)(spiked ? GlassState.Poisoned : GlassState.Clean)];
@@ -382,6 +452,7 @@ namespace LiarsDen.Presentation
         void ResetDrink()
         {
             drinkGlass = null; drinkSeat = -1; resultAt = -1; cursor = -1; drinkSpiked = false;
+            serviceShuffleAt = -1; serviceSwaps = 0; sipPending = sipIssued = false;
         }
 
         void ConfigureGlasses(int empties)
@@ -439,18 +510,18 @@ namespace LiarsDen.Presentation
         {
             float now = Now, dt = Mathf.Min(Time.unscaledDeltaTime, .05f) * TimeScale;
             UpdateIntro(now);
+            UpdateServiceShuffle(now);
             tray.rotation = Quaternion.LookRotation(FlatForward(), Vector3.up);
             if (travel != Travel.None)
             {
                 float progress = Mathf.Clamp01((now - passAt) / PassTime);
-                float ease = Mathf.SmoothStep(0, 1, progress);
-                tray.position = Vector3.Lerp(passFrom, passTo, ease) + Vector3.up * Mathf.Sin(progress * Mathf.PI) * .012f;
-                hand.SetPose(tray.position, passTo - passFrom, Mathf.SmoothStep(0, 1, Mathf.Sin(progress * Mathf.PI)));
+                tray.position = DealerMotion.Path(passFrom, passTo, DealerMotion.TrayProgress(progress), passPlan);
+                hand.SetPassPose(tray.position, passTo - passFrom, progress);
                 if (progress >= 1) { travel = Travel.None; hand.Hide(); }
             }
             else hand.Hide();
 
-            if (drinkSeat >= 0 && drinkGlass == null && now >= choosingAt)
+            if (drinkSeat >= 0 && !Shuffling && travel != Travel.Serving && drinkGlass == null && now >= choosingAt)
             {
                 if (now >= nextTick)
                 {
@@ -464,15 +535,21 @@ namespace LiarsDen.Presentation
                     nextTick = now + tickInterval; tickInterval = Mathf.Min(.22f, tickInterval * 1.15f);
                     Play(clink, .08f);
                 }
-                if (now - choosingAt >= TickTime || resultAt >= 0) Pick();
+                if (now - choosingAt >= TickTime) Pick(true, choosingAt + TickTime);
+            }
+            if (drinkGlass != null && resultAt < 0 && sipPending && !sipIssued && now >= drinkAt + FlyTime)
+            {
+                sipIssued = true;
+                if (Play(sip, .65f)) SipsPlayed++;
             }
             if (drinkGlass != null && resultAt >= 0 && now - resultAt > (drinkSpiked ? 1.55f : .7f + ReturnTime)) FinishDrink();
             foreach (var g in glasses) AnimateGlass(g, now, dt);
+            caption.enabled = Serving || Returning || Drinking;
         }
 
         void AnimateGlass(Glass g, float now, float dt)
         {
-            g.MoveT = Mathf.Min(1, g.MoveT + dt / SwapTime);
+            g.MoveT = Mathf.Min(1, g.MoveT + dt / (Shuffling ? ServiceSwapTime : SwapTime));
             float e = Mathf.SmoothStep(0, 1, g.MoveT), arc = Mathf.Sin(e * Mathf.PI);
             bool lit = drinkSeat >= 0 && drinkGlass == null && g.Slot == cursor;
             g.Lit = Mathf.MoveTowards(g.Lit, lit ? 1 : 0, dt * 12);
@@ -489,7 +566,7 @@ namespace LiarsDen.Presentation
                 toCamera = toCamera.sqrMagnitude > 1e-4f ? toCamera.normalized : Vector3.back;
                 Vector3 mouth = victim.Head - Vector3.up * .2f + toCamera * .2f;
                 float fly = Mathf.SmoothStep(0, 1, Mathf.Clamp01((now - drinkAt) / FlyTime));
-                float tip = Mathf.SmoothStep(0, 1, Mathf.Clamp01((now - drinkAt - FlyTime * .8f) / .35f));
+                float tip = Mathf.SmoothStep(0, 1, Mathf.Clamp01((now - drinkAt - FlyTime * .65f) / .18f));
                 if (resultAt >= 0 && !drinkSpiked)
                 {
                     float back = Mathf.SmoothStep(0, 1, Mathf.Clamp01((now - resultAt - .7f) / ReturnTime));
@@ -547,6 +624,15 @@ namespace LiarsDen.Presentation
                 float hiss = ((float)rng.NextDouble() * 2 - 1) * .18f * Mathf.Clamp01((t - .05f) * 12) * Mathf.Exp(-(t - .05f) * 10);
                 return plink * .7f + hiss;
             });
+            var sipRandom = new System.Random(116);
+            float air = 0;
+            sip = Synth("shot_glass_sip", .18f, rate, (t, n) =>
+            {
+                air = Mathf.Lerp(air, (float)sipRandom.NextDouble() * 2 - 1, .08f);
+                float envelope = Mathf.Sin(Mathf.Clamp01(t / .18f) * Mathf.PI);
+                return (Mathf.Sin(2 * Mathf.PI * (180 * t - 125 * t * t)) * .16f + air * .035f)
+                    * envelope * envelope;
+            });
         }
 
         static AudioClip Synth(string name, float seconds, int rate, Func<float, int, float> f)
@@ -556,12 +642,21 @@ namespace LiarsDen.Presentation
             var clip = AudioClip.Create(name, n, 1, rate, false); clip.SetData(data, 0); return clip;
         }
 
-        void Play(AudioClip clip, float volume)
+        void SyncMute()
         {
-            if (!clip || !voice) return;
+            if (!voice) return;
             if (!sfx) sfx = FindAnyObjectByType<Sfx>();
-            if (sfx && sfx.Muted) return;
-            voice.PlayOneShot(clip, volume);
+            voice.mute = sfx && sfx.Muted;
+            if (voice.mute && voice.isPlaying) voice.Stop();
+        }
+
+        bool Play(AudioClip clip, float volume)
+        {
+            if (!clip || !voice) return false;
+            SyncMute();
+            if (voice.mute) return false;
+            voice.PlayOneShot(clip, Mathf.Clamp01(volume));
+            return true;
         }
 
         void OnDisable() { if (showing) Hide(); }
@@ -570,6 +665,7 @@ namespace LiarsDen.Presentation
             if (boardMaterial) Destroy(boardMaterial);
             if (clink) Destroy(clink);
             if (drip) Destroy(drip);
+            if (sip) Destroy(sip);
         }
     }
 }

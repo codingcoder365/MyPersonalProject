@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>Original The Racket cast emote</title>
+<g stroke="#30262b" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#70465e" d="M127 433 Q165 380 233 386 Q303 373 349 415 L377 472 Q242 492 119 474Z"/>
+<path fill="#eddbb7" d="M193 394 L243 464 L280 397 L241 419Z"/>
+<path fill="#b48b58" stroke-width="8" d="M239 415 Q197 389 181 411 Q182 445 239 428 Q276 449 297 421 Q285 396 239 415Z"/>
+<path fill="#eddbb7" d="M153 169 C75 124 99 51 142 28 Q122 87 192 111Z M299 112 C368 86 376 51 361 31 Q431 59 397 125 L351 166Z"/>
+<path fill="#bf695f" d="M149 190 L80 168 L120 239 L164 250 M343 188 L418 150 L384 232 L345 252"/>
+<path fill="#c77f80" stroke-width="7" d="M125 216 L103 188 L145 204 M369 214 L392 181 L352 208"/>
+<path fill="#bf695f" d="M156 145 Q200 104 259 124 Q326 109 357 166 C385 211 370 290 344 339 Q313 397 250 407 C183 401 144 356 130 302 Q105 214 156 145Z"/>
+<path fill="#eddbb7" d="M155 225 Q188 193 225 216 L226 255 Q190 286 152 256Z"/>
+<path fill="#30262b" stroke-width="3" d="M201 220 C219 215 221 251 207 254 Q193 249 201 220Z"/>
+<path fill="none" stroke-width="14" d="M276 238 Q303 218 326 230"/>
+<path fill="none" stroke-width="15" d="M148 198 Q177 174 215 186 M269 195 L330 172"/>
+<path fill="#c77f80" stroke-width="8" d="M241 240 Q262 228 273 253 L281 279 Q263 297 238 280Z"/>
+<path fill="#30262b" d="M156 307 Q236 345 330 292 Q320 365 257 380 Q191 379 156 307Z"/>
+<path fill="#eddbb7" stroke-width="7" d="M179 317 L194 346 L207 326 M294 313 L299 339 L315 303"/>
+<path fill="#c77f80" stroke-width="7" d="M237 354 Q255 337 267 353 Q289 343 292 363 L281 400 Q252 423 231 398Z"/>
+<path fill="none" stroke-width="6" d="M264 361 L259 389"/>
+<path fill="#30262b" stroke-width="4" d="M213 402 L235 411 L252 407 L241 436 L224 427Z"/>
+<path fill="none" stroke-width="10" d="M95 274 L67 266 M404 269 L435 252"/>
+</g></svg>

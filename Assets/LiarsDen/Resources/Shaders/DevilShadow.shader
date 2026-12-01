@@ -3,8 +3,7 @@ Shader "TheRacket/DevilShadow"
     Properties
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
-        _FeatherPixels ("Edge Feather (Texture Pixels)", Range(0,2)) = 1.2
-        _WaverUV ("Outline Waver", Range(0,0.003)) = 0.0012
+        _BlurRadiusUV ("Diffuse Radius", Range(0.005,0.08)) = 0.034
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor ("Renderer Color", Color) = (1,1,1,1)
         [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
@@ -22,7 +21,7 @@ Shader "TheRacket/DevilShadow"
 
         Pass
         {
-            Name "DevilSilhouette"
+            Name "DiffuseDevilShadow"
             Tags { "LightMode"="SRPDefaultUnlit" }
             HLSLPROGRAM
             #pragma target 3.0
@@ -47,11 +46,9 @@ Shader "TheRacket/DevilShadow"
             };
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
-            float4 _MainTex_TexelSize;
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
-                float _FeatherPixels;
-                float _WaverUV;
+                float _BlurRadiusUV;
             CBUFFER_END
 
             Varyings ShadowVertex(Attributes input)
@@ -67,35 +64,27 @@ Shader "TheRacket/DevilShadow"
                 return output;
             }
 
-            half SampleShadowAlpha(float2 uv, float2 offset, float2 pixel)
-            {
-                // Even the combined feather and waver stay within two texture pixels on each axis.
-                float2 boundedOffset = clamp(offset, -2.0 * pixel, 2.0 * pixel);
-                return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv + boundedOffset).a;
-            }
-
             half4 ShadowFragment(Varyings input) : SV_Target
             {
-                half sourceAlpha = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a;
-                float2 pixel = abs(_MainTex_TexelSize.xy);
-                float2 radius = pixel * clamp(_FeatherPixels, 0.0, 2.0);
-                // A tiny slow variation affects the outline only; the solid center and horns remain still.
-                float2 wave = float2(sin(_Time.y * 1.35 + input.uv.y * 7.0),
-                                     cos(_Time.y * 1.05 + input.uv.x * 5.0));
-                wave *= 0.70710678 * clamp(_WaverUV, 0.0, 0.003);
-                half softened = sourceAlpha * 4.0;
-                softened += 2.0 * SampleShadowAlpha(input.uv, wave + float2( radius.x, 0), pixel);
-                softened += 2.0 * SampleShadowAlpha(input.uv, wave + float2(-radius.x, 0), pixel);
-                softened += 2.0 * SampleShadowAlpha(input.uv, wave + float2(0,  radius.y), pixel);
-                softened += 2.0 * SampleShadowAlpha(input.uv, wave + float2(0, -radius.y), pixel);
-                softened += SampleShadowAlpha(input.uv, wave + float2( radius.x,  radius.y), pixel);
-                softened += SampleShadowAlpha(input.uv, wave + float2(-radius.x,  radius.y), pixel);
-                softened += SampleShadowAlpha(input.uv, wave + float2( radius.x, -radius.y), pixel);
-                softened += SampleShadowAlpha(input.uv, wave + float2(-radius.x, -radius.y), pixel);
-                // Nine samples total. Clip the inward feather to the original alpha, so transparent
-                // padding never becomes a rectangle, halo, detached edge or new visible shape.
-                half alpha = min(sourceAlpha, softened * (1.0 / 16.0)) * input.color.a;
-                return half4(input.color.rgb, alpha);
+                // A normalized Gaussian over the alpha only: source RGB/ink lines never enter the shadow.
+                // Unlike inward feathering, transparent texels outside the original silhouette receive a
+                // smooth falloff. Full-rectangle sprite geometry leaves room for that real penumbra.
+                const float weights[5] = { 0.054489, 0.244201, 0.402620, 0.244201, 0.054489 };
+                float radius = clamp(_BlurRadiusUV, 0.005, 0.08) * 0.5;
+                float alpha = 0;
+                [unroll] for (int y = 0; y < 5; y++)
+                {
+                    [unroll] for (int x = 0; x < 5; x++)
+                    {
+                        float2 uv = input.uv + float2(x - 2, y - 2) * radius;
+                        float inside = step(0, uv.x) * step(0, uv.y) * step(uv.x, 1) * step(uv.y, 1);
+                        alpha += SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, saturate(uv)).a
+                            * inside * weights[x] * weights[y];
+                    }
+                }
+                // The lower body disperses into the boards; the horns carry the identity, not a portrait.
+                float heightDensity = lerp(0.20, 1.0, smoothstep(0.10, 0.68, input.uv.y));
+                return half4(0, 0, 0, saturate(alpha) * heightDensity * input.color.a);
             }
             ENDHLSL
         }

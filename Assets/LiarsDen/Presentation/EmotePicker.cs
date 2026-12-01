@@ -12,9 +12,8 @@ namespace LiarsDen.Presentation
         const string MuteKey = "racket.emotesMuted";
         static readonly string[] Ids = { "laugh", "suspect", "panic", "gg", "taunt", "cheers" };
         static readonly string[] Labels = { "Ha!", "Really?", "Uh-oh", "Nice play", "Your move", "Cheers" };
-        static readonly string[] Cast = { "LuckyLou", "MadameVex", "Rook", "Rook", "Devil", "LuckyLou" };
+        static readonly string[] Cast = { "LuckyLou", "MadameVex", "Rook", "BigTony", "Devil", "LuckyLou" };
         static readonly string[] Expressions = { "smug", "worried", "shocked", "smug", "smug", "angle" };
-        static readonly string[] Marks = { "HA!", "?", "!", "GG", "…", "+" };
         static readonly Sprite[] Faces = new Sprite[6];
         static readonly Color Cream = PlaceholderArt.Hex("f4e7cc"), Teal = PlaceholderArt.Hex("28584f");
         public Action<string> OnEmote;
@@ -34,18 +33,29 @@ namespace LiarsDen.Presentation
             return index < 0 ? "" : Labels[index];
         }
 
-        /// <summary>Original cast crop shared by the picker and the receiving seat bubble.</summary>
+        /// <summary>Original drawn sticker, cached across picker/table views; cast crop is a missing-asset fallback.</summary>
         public static Sprite Face(string id)
         {
             int index = Array.IndexOf(Ids, id);
             if (index < 0) return null;
             if (Faces[index]) return Faces[index];
+            string path = "UI/Emotes/" + id;
+            var imported = Resources.Load<Sprite>(path);
+            if (imported) return Faces[index] = imported;
+            var texture = Resources.Load<Texture2D>(path);
+            if (texture)
+            {
+                var sticker = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                    new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
+                sticker.name = "Emote sticker / " + id;
+                return Faces[index] = sticker;
+            }
             var source = DirectionalCharacterArt.Frame(Cast[index], 0, Expressions[index]);
             if (!source) return null;
             var r = source.rect;
             var crop = new Rect(r.x + r.width * .16f, r.y + r.height * .33f, r.width * .68f, r.height * .65f);
             var face = Sprite.Create(source.texture, crop, new Vector2(.5f, .5f), source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-            face.name = "Emote " + id + " / " + Cast[index];
+            face.name = "Emote fallback / " + id + " / " + Cast[index];
             return Faces[index] = face;
         }
 
@@ -54,36 +64,46 @@ namespace LiarsDen.Presentation
             if (root) return;
             Muted = PlayerPrefs.GetInt(MuteKey, 0) == 1;
             root = Ui.Rect("Emotes", parent);
-            root.Place(Vector2.right, Vector2.right, new Vector2(-20, 188), new Vector2(330, 40));
-            open = Ui.Button(root, "Open", "☺ Emotes", Teal, Cream, Toggle, 18);
+            root.Place(Vector2.right, Vector2.right, new Vector2(-20, 188), new Vector2(352, 40));
+            open = Ui.Button(root, "Open", "Emotes", Teal, Cream, Toggle, 18);
             ((RectTransform)open.transform).Place(Vector2.right, Vector2.right, Vector2.zero, new Vector2(112, 36));
             var panel = Ui.Panel(root, "Picker", new Color(.10f, .14f, .13f, .98f));
             panel.raycastTarget = true;
             popup = panel.rectTransform;
-            popup.Place(Vector2.right, Vector2.right, new Vector2(0, 44), new Vector2(330, 208));
-            var title = Ui.Label(popup, "Title", "SAY IT WITH A FACE", 15, Cream, TextAnchor.MiddleLeft, FontStyle.Bold);
-            title.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(14, -6), new Vector2(246, 28));
+            popup.Place(Vector2.right, Vector2.right, new Vector2(0, 44), new Vector2(352, 290));
+            var title = Ui.Label(popup, "Title", "Reactions", 17, Cream, TextAnchor.MiddleLeft, FontStyle.Bold);
+            title.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(14, -5), new Vector2(246, 26));
             var close = Ui.Button(popup, "Close", "×", Color.clear, Cream, () => popup.gameObject.SetActive(false), 20);
-            ((RectTransform)close.transform).Place(Vector2.one, Vector2.one, new Vector2(-8, -6), new Vector2(28, 28));
+            ((RectTransform)close.transform).Place(Vector2.one, Vector2.one, new Vector2(-8, -5), new Vector2(28, 28));
             for (int i = 0; i < Ids.Length; i++)
             {
                 int slot = i;
-                var button = Ui.Button(popup, Ids[i], Labels[i], Cream, Teal, () => TrySend(Ids[slot]), 16);
-                ((RectTransform)button.transform).Place(Vector2.up, Vector2.up,
-                    new Vector2(12 + i % 3 * 104, -38 - i / 3 * 68), new Vector2(98, 62));
-                var label = button.GetComponentInChildren<Text>();
-                label.rectTransform.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 2), new Vector2(94, 20));
-                var portrait = Ui.Panel(button.transform, "Face", Color.white, false);
-                portrait.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(-5, -1), new Vector2(43, 40));
+                var hit = Ui.Panel(popup, Ids[i], Color.clear, false);
+                hit.raycastTarget = true;
+                hit.rectTransform.Place(Vector2.up, Vector2.up,
+                    new Vector2(14 + i % 3 * 108, -34 - i / 3 * 112), new Vector2(104, 108));
+                var portrait = Ui.Panel(hit.transform, "Face", Color.white, false);
+                portrait.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -1), new Vector2(86, 86));
                 portrait.sprite = Face(Ids[i]); portrait.preserveAspect = true; portrait.enabled = portrait.sprite != null;
-                var mark = Ui.Label(button.transform, "Mark", Marks[i], 14, PlaceholderArt.Hex("9f4d65"), TextAnchor.MiddleCenter, FontStyle.Bold);
-                mark.rectTransform.Place(Vector2.one, Vector2.one, new Vector2(-5, -4), new Vector2(26, 25));
+                var label = Ui.Label(hit.transform, "Label", Labels[i], 15, Cream, TextAnchor.MiddleCenter);
+                label.supportRichText = false;
+                label.rectTransform.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 2), new Vector2(102, 18));
+                var button = hit.gameObject.AddComponent<Button>();
+                button.targetGraphic = portrait;
+                var colors = button.colors;
+                colors.highlightedColor = new Color(1.10f, 1.10f, 1.10f, 1);
+                colors.pressedColor = new Color(.80f, .80f, .80f, 1);
+                colors.disabledColor = new Color(.55f, .55f, .55f, .55f);
+                colors.fadeDuration = .08f;
+                button.colors = colors;
+                button.onClick.AddListener(() => TrySend(Ids[slot]));
+                hit.gameObject.AddComponent<UiMotion>();
                 choices[i] = button;
             }
             hint = Ui.Label(popup, "Hint", "", 13, Cream, TextAnchor.MiddleLeft);
-            hint.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(14, 6), new Vector2(165, 25));
+            hint.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(14, 6), new Vector2(150, 25));
             mute = Ui.Button(popup, "Mute", "", Teal, Cream, () => SetMuted(!Muted), 14);
-            ((RectTransform)mute.transform).Place(Vector2.right, Vector2.right, new Vector2(-12, 7), new Vector2(132, 25));
+            ((RectTransform)mute.transform).Place(Vector2.right, Vector2.right, new Vector2(-12, 7), new Vector2(140, 25));
             popup.gameObject.SetActive(false);
             root.gameObject.SetActive(visible);
             Refresh();
@@ -104,11 +124,7 @@ namespace LiarsDen.Presentation
         }
 
         // All seated players may react, including ghosts. This is independent of whose turn it is.
-        public void SetAvailable(bool seated)
-        {
-            available = seated;
-            Refresh();
-        }
+        public void SetAvailable(bool seated) { available = seated; Refresh(); }
 
         public void SetMuted(bool value)
         {
@@ -135,8 +151,8 @@ namespace LiarsDen.Presentation
             if (!root) return;
             cooldownShown = Time.unscaledTime < nextSend;
             foreach (var button in choices) if (button) button.interactable = available && !cooldownShown;
-            hint.text = !available ? "Watching the table" : cooldownShown ? "Give it a moment…" : "One face every 2.5 sec";
-            mute.GetComponentInChildren<Text>().text = Muted ? "Emotes: muted" : "Mute emotes";
+            hint.text = !available ? "Spectating" : cooldownShown ? "One moment…" : "";
+            mute.GetComponentInChildren<Text>().text = Muted ? "Emotes muted" : "Mute emotes";
         }
 
         void Update()

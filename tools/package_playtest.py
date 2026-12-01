@@ -44,10 +44,13 @@ Online players need separate Steam accounts and the same build.
 Chat: open Chat, type and press Enter or Send. Close it to keep the table clear.
 Voice: off when joining. Click Voice on, then hold V to speak; release to stop.
 Typing, focus loss, sound mute, leaving and shutdown stop microphone capture.
-Emotes: six original cast reactions, with a cooldown and a local mute option.
+Emotes: six original drawn cast stickers, with distinct gestures, a cooldown and local mute.
+Hover or tap player names to inspect their public risk. Important stakes remain visible.
 House rules: Moonshine is the default; Revolver uses the same game rules and odds.
 The Devil spikes one shared serving tray, then shuffles and passes it to the drinker.
 The green ripple fades before the shuffle. Remaining shots still belong to each player.
+The tray shuffles before each serve; the sip happens when the glass reaches the mouth.
+The optional revolver spins, locks and holds for tension before a public shot or click.
 Cards: cycle Classic, House, Moonshine and Gilded from the menu.
 The larger hand and table cards include clear rank/suit indices.
 Waiting cards stay readable; only your turn enables picking them.

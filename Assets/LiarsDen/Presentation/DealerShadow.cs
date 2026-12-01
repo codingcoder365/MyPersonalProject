@@ -1,24 +1,36 @@
+using System;
 using LiarsDen.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace LiarsDen.Presentation
 {
-    /// <summary>
-    /// A short House shadow on the barn boards and felt, driven exclusively by public deal cues.
-    /// It owns no rules, actor seat, lights, audio or UI. The shared Devil sprite remains cache-owned.
-    /// </summary>
+    /// <summary>A diffuse House shadow following the same public cosmetic pose as its serving hand.</summary>
     public sealed class DealerShadow : MonoBehaviour
     {
         public const float Duration = 1.8f;
+        const float ServiceFade = .28f;
+        static readonly int BlurId = Shader.PropertyToID("_BlurRadiusUV");
         readonly DealerShadowCue cues = new DealerShadowCue();
         Transform visuals;
         SpriteRenderer wall, penumbra, felt;
         Material shadowMaterial;
-        float age = Duration;
+        Sprite shadowSprite;
+        MaterialPropertyBlock properties;
+        DealerPresence lastService;
+        float age = Duration, serviceWeight, lean;
+        int dealSide = -1, dealVariation;
+        bool armed, followingService;
 
-        public bool Playing => age < Duration && wall != null;
+        /// <summary>World-space source/hand pose from the public tray/spike animation; sampled in LateUpdate.</summary>
+        public Func<DealerPresence> ServiceSource;
+        public bool Playing => wall != null && (age < Duration || serviceWeight > .001f);
         public float Progress => Mathf.Clamp01(age / Duration);
+        public bool FollowingService => followingService;
+        public int ServiceSide => serviceWeight > .001f ? lastService.Side : 0;
+        public float ServiceWeight => serviceWeight;
+        public Vector3 WallPosition => wall ? wall.transform.position : Vector3.zero;
+        public float LeanDegrees => lean;
 
         public static DealerShadow Create(Transform owner)
         {
@@ -27,89 +39,154 @@ namespace LiarsDen.Presentation
             return go.AddComponent<DealerShadow>();
         }
 
-        /// <summary>
-        /// Call for every received public view, including the empty pre-deal view at game start.
-        /// A late join's first snapshot is intentionally silent. Null clears the session baseline.
-        /// </summary>
+        /// <summary>Initial snapshots prime deal deduplication. Null/menu/over disarm even a stale service provider.</summary>
         public void Apply(GameView view)
         {
             bool deal = cues.Observe(view);
-            if (view == null || view.Over || view.Phase == Phase.Over || view.Scene != null)
+            if (view == null || view.Over || view.Phase == Phase.Over)
             {
-                StopVisual();
+                ResetVisual();
+                return;
+            }
+            armed = true;
+            if (view.Scene != null)
+            {
+                // Pulls cancel the unrelated dealing flourish, but the House can still serve a public shot.
+                age = Duration;
+                if (serviceWeight <= .001f) HideSurfaces();
                 return;
             }
             if (!deal || !isActiveAndEnabled || !EnsureVisuals()) return;
             age = 0;
-            Draw();
+            dealSide = view.Turn < 2 ? -1 : 1;
+            dealVariation = Variant(view.Fx.N);
+            if (serviceWeight <= .001f) DrawDeal();
         }
 
-        /// <summary>Hide immediately and reset for a new room/round; the next snapshot is baseline-only.</summary>
+        /// <summary>Hide immediately; only a fresh valid Apply can rearm the effect after menu/disable.</summary>
         public void Clear()
         {
             cues.Reset();
-            StopVisual();
+            ResetVisual();
         }
 
-        void Update()
+        void LateUpdate()
         {
-            if (!Playing) return;
-            age = Mathf.Min(Duration, age + Time.unscaledDeltaTime);
-            if (age >= Duration) StopVisual();
-            else Draw();
+            if (!armed) return;
+            float dt = Time.unscaledDeltaTime;
+            age = Mathf.Min(Duration, age + dt);
+            var sample = ServiceSource != null ? ServiceSource() : default;
+            followingService = sample.Active && Finite(sample.Position) && Finite(sample.Hand)
+                && Finite(sample.Weight) && sample.Weight > .001f;
+            if (followingService)
+            {
+                sample.Side = sample.Side < 0 ? -1 : 1;
+                sample.Variation = Variant(sample.Variation);
+                lastService = sample;
+                // The hand already eases its visibility. Use that same envelope, without a second motion clock.
+                serviceWeight = Mathf.Clamp01(sample.Weight);
+                age = Duration; // A service pose supersedes a deal, which must not replay after the hand leaves.
+            }
+            else serviceWeight = Mathf.MoveTowards(serviceWeight, 0, dt / ServiceFade);
+
+            if (serviceWeight > .001f)
+            {
+                if (EnsureVisuals()) DrawService();
+            }
+            else if (age < Duration)
+            {
+                if (EnsureVisuals()) DrawDeal();
+            }
+            else
+            {
+                lastService = default;
+                HideSurfaces();
+            }
         }
 
         bool EnsureVisuals()
         {
             if (wall) return true;
-            var sprite = DirectionalCharacterArt.Frame("Devil", 0);
-            if (!sprite) return false;
-            // Resources keeps the original shader in player builds. Preserve the existing sprite material
-            // if this device cannot use it; no placement, timing or public-cue behavior depends on the shader.
+            var source = DirectionalCharacterArt.Frame("Devil", 0);
+            if (!source) return false;
             var shader = Resources.Load<Shader>("Shaders/DevilShadow");
             if (shader && shader.isSupported)
-                shadowMaterial = new Material(shader) { name = "Devil shadow / soft silhouette", hideFlags = HideFlags.HideAndDontSave };
+                shadowMaterial = new Material(shader) { name = "Devil shadow / diffuse", hideFlags = HideFlags.HideAndDontSave };
+            // A tight sprite mesh would clip the outward penumbra to the old cutout, even with a real blur.
+            // Only this geometry wrapper is owned here; the original Devil texture and cached sprite are shared.
+            var pivot = new Vector2(source.pivot.x / source.rect.width, source.pivot.y / source.rect.height);
+            shadowSprite = Sprite.Create(source.texture, source.rect, pivot, source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            shadowSprite.name = "Devil shadow / full rectangle alpha";
+            shadowSprite.hideFlags = HideFlags.HideAndDontSave;
+            properties = new MaterialPropertyBlock();
             visuals = new GameObject("House shadow surfaces").transform;
             visuals.SetParent(transform, false);
-            penumbra = MakeSurface("Wall penumbra", sprite, -22);
-            wall = MakeSurface("Horned wall shadow", sprite, -21);
-            felt = MakeSurface("Faint felt shadow", sprite, -20);
+            penumbra = MakeSurface("Wall penumbra", -22, .064f);
+            wall = MakeSurface("Horned wall shadow", -21, .034f);
+            felt = MakeSurface("Faint felt shadow", -20, .045f);
             return true;
         }
 
-        SpriteRenderer MakeSurface(string name, Sprite sprite, int order)
+        SpriteRenderer MakeSurface(string name, int order, float blur)
         {
             var go = new GameObject(name);
             go.transform.SetParent(visuals, false);
             var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
+            renderer.sprite = shadowSprite;
             if (shadowMaterial) renderer.sharedMaterial = shadowMaterial;
             renderer.color = Color.clear;
             renderer.sortingOrder = order;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.enabled = false;
+            properties.Clear();
+            properties.SetFloat(BlurId, blur);
+            renderer.SetPropertyBlock(properties);
             return renderer;
         }
 
-        void Draw()
+        void DrawDeal()
         {
             float t = Progress;
-            float drift = Mathf.SmoothStep(0, 1, t);
-            // Rise quickly as the cards leave the deck, linger, then slip away without a hard cut.
+            float reach = Mathf.Sin(t * Mathf.PI);
             float envelope = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / .18f))
                 * (1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - .53f) / .47f)));
-            var position = new Vector3(Mathf.Lerp(-.32f, .28f, drift), .26f, 4.255f);
-            var scale = new Vector3(Mathf.Lerp(1.16f, 1.22f, drift), Mathf.Lerp(.98f, 1.035f, drift), 1);
-            var rotation = Quaternion.Euler(0, 0, Mathf.Lerp(5, -4, drift));
+            float variant = dealVariation - 1;
+            // Small lean-and-return variants near one source, never an arbitrary left-to-right traverse.
+            var position = new Vector3(dealSide * (.25f + reach * .025f) + variant * .025f, .26f, 4.255f);
+            var scale = new Vector3(1.24f + reach * .025f, 1.52f + variant * .012f, 1);
+            lean = Mathf.Clamp(-dealSide * (1 + reach * 2.5f) + variant * .8f, -9, 9);
+            DrawSurfaces(position, scale, lean, envelope, new Vector3(dealSide * .17f, .817f, -.48f), dealSide * -7);
+        }
 
-            // In front of the rear boards but behind the physical sign, beams, actors and table.
-            SetSurface(wall, position, rotation, scale, envelope * .43f);
-            SetSurface(penumbra, position + new Vector3(.012f, -.012f, .006f), rotation,
-                Vector3.Scale(scale, new Vector3(1.045f, 1.025f, 1)), envelope * .085f);
-            // A faint, flattened continuation lies under the cards; it never dims their faces.
-            SetSurface(felt, new Vector3(Mathf.Lerp(-.22f, .18f, drift), .817f, -.48f),
-                Quaternion.Euler(90, Mathf.Lerp(-8, 7, drift), 0), new Vector3(.68f, .75f, 1), envelope * .075f);
+        void DrawService()
+        {
+            var pose = lastService;
+            var reach = pose.Hand - pose.Position;
+            float side = pose.Side;
+            float variant = pose.Variation - 1;
+            // Keep the shadow on the shoulder's latched side. Crossing the table with the hand cannot flip it.
+            float origin = side * (1.65f + Mathf.Clamp(Mathf.Abs(pose.Position.x) - 2.5f, 0, 1.2f) * .25f);
+            float x = Mathf.Clamp(origin + Mathf.Clamp(reach.x * .05f, -.16f, .16f), -2.1f, 2.1f);
+            float y = .26f + Mathf.Clamp((pose.Position.y - 1.35f) * .05f + reach.y * .035f, -.035f, .035f);
+            var position = new Vector3(x, y, 4.255f);
+            // A projected body shadow stretches above the seated cast; otherwise their sprites hide it entirely.
+            var scale = new Vector3(1.26f + Mathf.Clamp(reach.z * .025f, -.025f, .035f),
+                1.58f + variant * .012f + Mathf.Clamp(-reach.y * .018f, -.02f, .02f), 1);
+            lean = Mathf.Clamp(-reach.x * 2.2f + variant * side * 1.2f, -9, 9);
+            var feltPosition = new Vector3(Mathf.Clamp(pose.Hand.x * .43f + side * .16f, -1.25f, 1.25f),
+                .817f, Mathf.Clamp(pose.Hand.z * .35f - .45f, -.8f, .62f));
+            DrawSurfaces(position, scale, lean, serviceWeight, feltPosition, -side * 9 + Mathf.Clamp(reach.x * 4, -12, 12));
+        }
+
+        void DrawSurfaces(Vector3 position, Vector3 scale, float roll, float weight, Vector3 feltPosition, float feltYaw)
+        {
+            var rotation = Quaternion.Euler(0, 0, roll);
+            // Both layers are black soft darkening, with a broad aligned penumbra and no outline or glow.
+            SetSurface(wall, position, rotation, scale, weight * .27f);
+            SetSurface(penumbra, position + new Vector3(0, -.008f, .006f), rotation,
+                Vector3.Scale(scale, new Vector3(1.075f, 1.035f, 1)), weight * .075f);
+            SetSurface(felt, feltPosition, Quaternion.Euler(90, feltYaw, 0), new Vector3(.68f, .75f, 1), weight * .052f);
         }
 
         static void SetSurface(SpriteRenderer renderer, Vector3 position, Quaternion rotation, Vector3 scale, float opacity)
@@ -120,19 +197,31 @@ namespace LiarsDen.Presentation
             renderer.enabled = opacity > .001f;
         }
 
-        void StopVisual()
+        void ResetVisual()
         {
+            armed = followingService = false;
             age = Duration;
+            serviceWeight = lean = 0;
+            lastService = default;
+            HideSurfaces();
+        }
+
+        void HideSurfaces()
+        {
             if (wall) wall.enabled = false;
             if (penumbra) penumbra.enabled = false;
             if (felt) felt.enabled = false;
         }
 
+        static int Variant(int value) => (value % 3 + 3) % 3;
+        static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+        static bool Finite(Vector3 value) => Finite(value.x) && Finite(value.y) && Finite(value.z);
         void OnDisable() => Clear();
         void OnDestroy()
         {
             if (visuals) Destroy(visuals.gameObject);
             if (shadowMaterial) Destroy(shadowMaterial);
+            if (shadowSprite) Destroy(shadowSprite);
         }
     }
 }

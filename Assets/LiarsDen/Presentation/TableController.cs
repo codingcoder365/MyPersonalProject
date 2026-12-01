@@ -519,11 +519,16 @@ namespace LiarsDen.Presentation
 
         void OnFx(GameView v)
         {
-            sfx.Play(v.Fx.Kind, moonshineGame);
+            // The shared Deck tray owns its short sip cue at the actual mouth arrival.
+            bool traySip = moonshineGame && v.Mode == GameMode.Deck && shotTrays && v.Fx.Kind == FxKind.Spin;
+            if (!traySip) sfx.Play(v.Fx.Kind, moonshineGame);
             if (v.Fx.Kind == FxKind.Call || v.Fx.Kind == FxKind.Truth || v.Fx.Kind == FxKind.Lie || v.Fx.Kind == FxKind.End)
                 sfx.CharacterGag(v.Fx.Kind, v.Scene != null ? Mathf.Clamp(v.Scene.Pid, 0, 3) : Mathf.Clamp(v.Turn, 0, 3));
             switch (v.Fx.Kind)
             {
+                case FxKind.Click:
+                    if (!moonshineGame) gun.FinishPull();
+                    break;
                 case FxKind.Bang:
                     director.Shake(moonshineGame ? .28f : .65f);
                     if (!moonshineGame)
@@ -548,6 +553,16 @@ namespace LiarsDen.Presentation
                 bool spinning = s.Stage == PullStage.Spin;
                 victim.Shaking = spinning;
                 gun.Shaking = spinning && !moonshineGame;
+                if (!spinning && !moonshineGame)
+                {
+                    // A client joining on the public result still sees the held gun, without replaying a spin/shot.
+                    if (!gun.Presented)
+                    {
+                        gun.Present(victim.Head);
+                        director.Focus(gun.FramingPoint(victim.Head), RevolverView.FocusPush, RevolverView.FocusZoom);
+                    }
+                    gun.FinishPull();
+                }
                 if (spinning)
                 {
                     if (!moonshineGame)

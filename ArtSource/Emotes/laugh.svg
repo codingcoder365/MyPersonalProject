@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>Original The Racket cast emote</title>
+<g stroke="#30262b" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-5 248 270)">
+<path fill="#477b70" d="M139 414 Q172 369 231 389 Q291 368 346 410 L373 473 Q251 496 122 469Z"/>
+<path fill="#eddbb7" d="M184 400 L239 464 L282 399 L236 411Z"/>
+<path fill="#c77f80" stroke-width="8" d="M224 410 L244 409 L253 433 L240 462 L220 435Z"/>
+<path fill="#9b8c97" d="M173 150 C135 77 49 95 52 174 C49 237 114 265 164 224Z"/>
+<path fill="#c77f80" stroke-width="7" d="M139 150 C105 118 72 141 80 181 C85 215 114 224 142 210Z"/>
+<path fill="#9b8c97" d="M337 141 C388 83 450 123 435 184 C424 234 382 250 344 219Z"/>
+<path fill="#c77f80" stroke-width="7" d="M355 155 C390 124 418 145 406 181 Q392 217 364 207Z"/>
+<path fill="#9b8c97" d="M156 181 Q169 144 224 141 Q286 123 333 166 C364 199 364 270 360 304 C390 355 352 403 302 409 Q242 436 184 411 C129 410 104 365 129 317 C126 261 135 215 156 181Z"/>
+<path fill="#b48b58" d="M173 108 L181 55 Q215 42 260 55 L299 50 Q326 65 327 114 L317 141 L178 137Z"/>
+<path fill="#c77f80" stroke-width="7" d="M178 108 Q244 122 323 104 L326 128 Q239 147 173 132Z"/>
+<path fill="#b48b58" d="M139 132 Q217 151 342 124 Q366 131 366 144 Q244 174 137 151 Q124 142 139 132Z"/>
+<path fill="none" stroke-width="6" d="M199 70 Q239 82 281 70"/>
+
+<path fill="none" stroke-width="15" d="M155 237 Q180 207 206 230 M279 226 Q305 195 334 226"/>
+<path fill="none" stroke-width="7" d="M149 249 L167 253 M318 244 L338 236"/>
+<path fill="#30262b" d="M169 313 C208 325 278 324 328 302 Q333 388 252 404 C199 400 176 364 169 313Z"/>
+<path fill="#c77f80" stroke-width="6" d="M210 386 Q220 351 251 363 Q278 345 293 381 Q250 411 210 386Z"/>
+<path fill="#eddbb7" stroke-width="8" d="M215 321 L216 349 Q230 356 242 348 L243 320 M246 320 L249 350 Q266 353 276 343 L272 316"/>
+<path fill="#eddbb7" d="M240 280 C205 252 153 266 143 298 Q133 328 177 338 Q212 342 240 310 Q270 339 315 327 Q350 313 329 286 Q303 260 267 278Z"/>
+<path fill="#30262b" stroke-width="5" d="M226 276 Q246 264 268 275 Q274 291 248 303 Q223 297 226 276Z"/>
+<path fill="none" stroke-width="7" d="M167 293 L115 279 M161 307 L101 307 M317 291 L369 272 M325 307 L380 305"/>
+<path fill="none" stroke-width="10" d="M67 300 L45 285 M71 329 L42 333 M399 254 L420 235 M412 281 L443 277"/>
+</g></g></svg>

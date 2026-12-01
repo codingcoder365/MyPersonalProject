@@ -18,6 +18,7 @@ namespace LiarsDen.Presentation
             public RectTransform Root;
             public Image Bg, Active;
             public Text Name, Meta, Odds;
+            public PlayerPlateDetails Details;
         }
 
         sealed class SpeechBubble
@@ -55,10 +56,12 @@ namespace LiarsDen.Presentation
             tableLayer = Ui.Rect("Table Layer", worldLayer);
             tableLayer.Fill();
             tableLayerGroup = tableLayer.gameObject.AddComponent<CanvasGroup>();
-            tableLayerGroup.blocksRaycasts = false;
+            tableLayerGroup.blocksRaycasts = true;
 
             // Table read-out, pinned to the middle of the felt.
             readout = Ui.Rect("Table Readout", tableLayer);
+            // Only nameplates are interactive. Public cards and their labels must not steal table-toy clicks.
+            readout.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
             readout.sizeDelta = new Vector2(520, 184);
             WorldAnchor.Attach(readout, () => tableCenter, new Vector2(0, -4));
             readoutTitle = Ui.Label(readout, "Title", "", 23, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
@@ -73,7 +76,7 @@ namespace LiarsDen.Presentation
                 readoutCards.Add(card);
             }
             pileLabel = Ui.Label(readoutRow, "Pile", "", 22, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
-            pileLabel.rectTransform.sizeDelta = new Vector2(100, 112);
+            pileLabel.rectTransform.sizeDelta = new Vector2(88, 112);
             readoutClaim = Ui.Label(readout, "Claim", "", 22, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
             readoutClaim.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(650, 30));
 
@@ -94,6 +97,7 @@ namespace LiarsDen.Presentation
                 plate.Meta.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-55, 2), new Vector2(110, 22));
                 plate.Odds = Ui.Label(plate.Root, "Odds", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
                 plate.Odds.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(55, 2), new Vector2(120, 22));
+                plate.Details = PlayerPlateDetails.Attach(plate.Root);
                 plates[i] = plate;
 
                 var anchor = Ui.Rect("Bubble " + i, worldLayer);
@@ -166,6 +170,8 @@ namespace LiarsDen.Presentation
         {
             root.gameObject.SetActive(on);
             focus = false;
+            tableLayerGroup.blocksRaycasts = on;
+            foreach (var plate in plates) plate?.Details.SetAvailable(on);
             if (!on)
                 foreach (var b in bubbles) { b.Timer = 0; b.Group.alpha = 0; }
         }
@@ -210,7 +216,19 @@ namespace LiarsDen.Presentation
                     state = p.Coward ? "SAFE FOLD" : p.Folded ? "FOLDED" : p.AllIn ? "ALL IN" : "";
                     risk = p.Coward ? "" : p.Bet + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? "/8 spiked" : "/8 loaded");
                 }
-                else risk = "1/" + (6 - p.Shots) + " risk";
+                else risk = "1/" + Mathf.Clamp(6 - p.Shots, 1, 6) + " risk";
+                string detail = !p.Alive ? "GHOST\nWatching the table"
+                    : v.Mode == GameMode.Poker && v.Poker != null
+                        ? (p.Coward ? "Safe fold — no risk" : p.Bet + " of 8 "
+                            + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? "shots spiked" : "chambers loaded"))
+                            + (state.Length > 0 ? "\n" + state : "\nStill in the hand")
+                        : "1 in " + Mathf.Clamp(6 - p.Shots, 1, 6) + " risk\n"
+                            + Mathf.Clamp(p.Shots, 0, 5) + " survived · " + p.Cards + (p.Cards == 1 ? " card" : " cards");
+                pl.Details.SetContent(detail);
+                // The current risk and escalated danger stay obvious; other Deck odds are available on demand.
+                bool highRisk = v.Mode == GameMode.Deck && p.Alive && p.Shots >= 3;
+                if (v.Mode == GameMode.Deck && !active && !highRisk) risk = "";
+                if (highRisk) pl.Odds.color = new Color(.91f, .63f, .58f);
                 pl.Meta.text = state;
                 pl.Odds.text = risk;
                 bool both = state.Length > 0 && risk.Length > 0;
@@ -235,8 +253,8 @@ namespace LiarsDen.Presentation
                 readoutTitle.text = "TABLE · " + Names.DeckPlural(d.Table).ToUpperInvariant();
                 readoutCards[0].gameObject.SetActive(true);
                 readoutCards[0].ShowFace(d.Table);
-                pileLabel.gameObject.SetActive(true);
-                pileLabel.text = $"PILE  {d.Pile}";
+                pileLabel.gameObject.SetActive(d.Pile > 0);
+                pileLabel.text = d.Pile > 0 ? $"{d.Pile} in pile" : "";
                 if (d.Last != null)
                 {
                     string claim = d.Last.N == 1 ? Names.DeckSingular(d.Table) : Names.DeckPlural(d.Table);
@@ -283,7 +301,12 @@ namespace LiarsDen.Presentation
         public void Flash() => flashA = 0.85f;
 
         /// <summary>Revolver close-up: fade out the name plates and the table read-out.</summary>
-        public void SetFocus(bool on) => focus = on;
+        public void SetFocus(bool on)
+        {
+            focus = on;
+            if (tableLayerGroup) tableLayerGroup.blocksRaycasts = !on;
+            foreach (var plate in plates) plate?.Details.SetAvailable(!on && root && root.gameObject.activeSelf);
+        }
 
         public void Bang() => bangT = 1.9f;
 

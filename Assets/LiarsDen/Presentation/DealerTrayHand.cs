@@ -10,8 +10,11 @@ namespace LiarsDen.Presentation
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         Transform hand;
         float sleeveSign = 1;
-        Camera cam;
+        DealerMotion.Plan plan;
+        bool planned;
+        DealerPresence presence;
         public bool Visible => hand && hand.gameObject.activeSelf;
+        public DealerPresence Presence => Visible ? presence : default;
 
         public static DealerTrayHand Create(Transform owner)
         {
@@ -23,30 +26,62 @@ namespace LiarsDen.Presentation
             return instance;
         }
 
+        public void Begin(DealerMotion.Plan activity)
+        {
+            plan = activity;
+            planned = true;
+            presence = default;
+        }
+
+        /// <summary>Full-scale reach, contact during the tray's slide, then withdrawal to the same source.</summary>
+        public void SetPassPose(Vector3 trayCenter, Vector3 travelDirection, float progress)
+        {
+            if (!hand) return;
+            if (!planned) Begin(DealerMotion.Begin(Vector3.zero, trayCenter, 0));
+            progress = Mathf.Clamp01(progress);
+            float weight = DealerMotion.Weight(progress);
+            if (weight < .015f) { Hide(); return; }
+            var outward = DealerMotion.Outward(trayCenter, plan);
+            var contact = trayCenter + outward * .29f + Vector3.up * .025f;
+            // Start at the standing dealer's side, not just next to the board. This also makes the
+            // hand's visible approach and the shadow's shoulder anchor describe the same reach.
+            var outside = plan.Source;
+            Vector3 position;
+            if (progress < .22f)
+                position = DealerMotion.Path(outside, contact, progress / .22f, plan);
+            else if (progress > .78f)
+                position = DealerMotion.Path(contact, outside, (progress - .78f) / .22f, plan);
+            else position = contact;
+            Pose(position, outward, weight);
+        }
+
+        // Retained for callers that supply a contact envelope rather than a complete pass.
         public void SetPose(Vector3 trayCenter, Vector3 travelDirection, float visibility)
         {
             if (!hand) return;
+            if (!planned) Begin(DealerMotion.Begin(Vector3.zero, trayCenter, 0));
             visibility = Mathf.Clamp01(visibility);
             if (visibility < .015f) { Hide(); return; }
-            if (!cam) cam = Camera.main;
-            var right = cam ? cam.transform.right : Vector3.right;
-            right.y = 0;
-            right.Normalize();
-            float side = Vector3.Dot(trayCenter, right) < -.15f ? -1 : 1;
-            var reach = right * side;
-            float entrance = Mathf.SmoothStep(0, 1, Mathf.Clamp01(visibility * 3));
-            transform.position = trayCenter + reach * (.29f + .14f * (1-entrance))
-                + new Vector3(0, .025f, -.025f);
+            var reach = DealerMotion.Outward(trayCenter, plan);
+            Pose(trayCenter + reach * (.29f + 1.05f * (1 - visibility))
+                + Vector3.up * (.025f + .22f * (1 - visibility)), reach, visibility);
+        }
+
+        void Pose(Vector3 position, Vector3 reach, float weight)
+        {
+            transform.position = position;
             float yaw = Mathf.Atan2(reach.x, reach.z) * Mathf.Rad2Deg - 90;
             if (sleeveSign < 0) yaw += 180;
             // Lift the trailing sleeve away from the felt while the fingers meet the plank edge.
             transform.rotation = Quaternion.AngleAxis(35, Vector3.Cross(reach, Vector3.up))
                 * Quaternion.Euler(0, yaw, 0);
-            transform.localScale = Vector3.one * (1.05f * entrance);
+            transform.localScale = Vector3.one * 1.05f;
             hand.gameObject.SetActive(true);
+            presence = new DealerPresence { Active = true, Position = plan.Source, Hand = position,
+                Weight = weight, Side = plan.Side, Variation = plan.Variation };
         }
 
-        public void Hide() { if (hand) hand.gameObject.SetActive(false); }
+        public void Hide() { presence = default; if (hand) hand.gameObject.SetActive(false); }
 
         void Load()
         {

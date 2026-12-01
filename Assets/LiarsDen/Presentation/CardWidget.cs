@@ -128,7 +128,7 @@ namespace LiarsDen.Presentation
             bool red = !card.IsDeckCard && (card.Suit == 1 || card.Suit == 2);
             indexLabel.color = red ? PlaceholderArt.Hex("a31624") : PlaceholderArt.Hex("17191b");
             string value = card.IsJoker ? "J" : Names.RankLabel(card.Rank);
-            indexLabel.text = card.IsJoker ? value + "\n<size=" + Mathf.RoundToInt(indexLabel.fontSize * .36f) + ">WILD</size>" : value;
+            indexLabel.text = value;
             indexSuit.gameObject.SetActive(!card.IsJoker);
             indexSuit.SetSuit(card.IsDeckCard ? 3 : card.Suit);
             indexSuit.color = indexLabel.color;
@@ -204,7 +204,7 @@ namespace LiarsDen.Presentation
             {
                 Color ink = c.IsJoker || c.Rank == 12 ? BerryInk : TealInk;
                 rank.text = oppositeRank.text = c.IsJoker ? "★" : c.Code;
-                word.text = c.IsJoker ? "WILD" : Names.DeckSingular(c).ToUpperInvariant();
+                word.text = c.IsJoker ? "" : Names.DeckSingular(c).ToUpperInvariant();
                 rank.color = oppositeRank.color = word.color = ink;
                 bg.color = Paper;
                 portrait.SetCard(c.Rank);

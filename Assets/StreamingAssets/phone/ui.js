@@ -9,18 +9,13 @@ let cardPack='classic';
 try{ const saved=root.localStorage.getItem(CARD_PACK_KEY); if(CARD_PACKS.includes(saved)) cardPack=saved; }catch(e){}
 const EMOTE_KEY='liarsden-emotes-muted';
 const EMOTES={
-  laugh:{label:'Ha!',cast:'LuckyLou',mark:'HA!'},
-  suspect:{label:'Really?',cast:'MadameVex',mark:'?'},
-  panic:{label:'Uh-oh',cast:'Rook',mark:'!'},
-  gg:{label:'Nice play',cast:'Rook',mark:'GG'},
-  taunt:{label:'Your move',cast:'Devil',mark:'…'},
-  cheers:{label:'Cheers',cast:'LuckyLou',mark:'+'}
+  laugh:{label:'Ha!'}, suspect:{label:'Really?'}, panic:{label:'Uh-oh'},
+  gg:{label:'Nice play'}, taunt:{label:'Your move'}, cheers:{label:'Cheers'}
 };
 let emotesMuted=false;
 try{ emotesMuted=root.localStorage.getItem(EMOTE_KEY)==='1'; }catch(e){}
 function emoteFace(id){
-  const e=EMOTES[id];
-  return `<span class="emote-face" aria-hidden="true"><img src="art/${e.cast}.png" alt="" decoding="async"><span class="emote-mark emote-${id}">${e.mark}</span></span>`;
+  return `<span class="emote-face emote-${id}" aria-hidden="true"><img class="emote-sticker" src="art/emotes/${id}.png" alt="" decoding="async" draggable="false"></span>`;
 }
 const packName=()=>cardPack[0].toUpperCase()+cardPack.slice(1);
 function ac(){ if(!AC){ try{ AC=new (root.AudioContext||root.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
@@ -76,12 +71,13 @@ function portrait(code){ return CARD_CAST[code] ? `<span class="portrait-window"
 function classicImage(file){ const folder=cardPack==='classic'?'':cardPack+'/'; return `<img class="classic-face" src="art/cards/${folder}${file}.png" data-card-code="${file}" alt="" aria-hidden="true" decoding="async">`; }
 function classicCard(rank,suit,file,extra,attrs,tag){
   const joker=file==='Joker',red=suit==='♥'||suit==='♦';
-  return `<${tag} class="card classic pack-${cardPack} ${red?'redsuit':''} ${joker?'joker':''} ${extra}" ${attrs}><span class="r">${joker?'JOKER':rank}</span><span class="s">${joker?'★':suit}</span><span class="rank-bottom" aria-hidden="true">${joker?'★':rank}</span>${classicImage(file)}</${tag}>`;
+  return `<${tag} class="card classic pack-${cardPack} ${red?'redsuit':''} ${joker?'joker':''} ${extra}" ${attrs}><span class="r">${joker?'★':rank}</span><span class="s">${joker?'★':suit}</span><span class="rank-bottom" aria-hidden="true">${joker?'★':rank}</span>${classicImage(file)}</${tag}>`;
 }
 function dCard(c,extra,attrs,tag){ tag=tag||'div'; extra=extra||''; attrs=attrs||'';
+  if(c==='J') attrs+=' aria-label="Joker"';
   if(c==='?') return `<${tag} class="card back ${cardPack!=='house'?'classic pack-'+cardPack:''} ${extra}" ${attrs}>${cardPack!=='house'?classicImage('Back'):''}</${tag}>`;
   if(cardPack!=='house') return classicCard(c,'♠',c==='J'?'Joker':c+'S',extra,attrs,tag);
-  return `<${tag} class="card illustrated ${c==='Q'||c==='J'?'portrait-rose':''} ${c==='J'?'joker':''} ${extra}" ${attrs}>${portrait(c)}<span class="r">${c==='J'?'★':c}</span><span class="s">${E.ICON[c]}</span><span class="rank-bottom" aria-hidden="true">${c==='J'?'★':c}</span>${c==='J'?'<span class="w">WILD</span>':''}</${tag}>`; }
+  return `<${tag} class="card illustrated ${c==='Q'||c==='J'?'portrait-rose':''} ${c==='J'?'joker':''} ${extra}" ${attrs}>${portrait(c)}<span class="r">${c==='J'?'★':c}</span><span class="s">${E.ICON[c]}</span><span class="rank-bottom" aria-hidden="true">${c==='J'?'★':c}</span></${tag}>`; }
 function pCard(c,extra,attrs,tag){ tag=tag||'div'; const rank=E.rl(c.r);
   if(cardPack!=='house') return classicCard(rank,E.SUITS[c.s],rank+'CDHS'[c.s],extra||'',attrs||'',tag);
   const art=portrait(rank); return `<${tag} class="card ${art?'illustrated':''} ${c.s===1||c.s===2?'redsuit portrait-rose':''} ${extra||''}" ${attrs||''}>${art}<span class="r">${rank}</span><span class="s">${E.SUITS[c.s]}</span>${art?`<span class="rank-bottom" aria-hidden="true">${rank}</span>`:''}</${tag}>`; }
@@ -98,7 +94,7 @@ function create(host, opts){
     <div class="emote-dock"><button class="icon-btn emote-open" data-act="emotes" aria-expanded="false" aria-controls="emote-tray">☺ Emotes</button>
       <div class="emote-tray" id="emote-tray" hidden>
         <div class="emote-heading"><b>Say it with a face</b><button class="icon-btn" data-act="emote-close" aria-label="Close emotes">×</button></div>
-        <div class="emote-grid">${Object.keys(EMOTES).map(id=>`<button class="emote-choice" data-act="emote" data-emote="${id}">${emoteFace(id)}<span>${EMOTES[id].label}</span></button>`).join('')}</div>
+        <div class="emote-grid">${Object.keys(EMOTES).map(id=>`<button class="emote-choice" data-act="emote" data-emote="${id}" aria-label="Send ${EMOTES[id].label}">${emoteFace(id)}<span class="emote-label">${EMOTES[id].label}</span></button>`).join('')}</div>
         <div class="emote-footer"><span class="emote-hint"></span><button class="icon-btn" data-act="emote-mute" aria-pressed="${emotesMuted}">${emotesMuted?'Emotes: muted':'Mute emotes'}</button></div>
       </div></div>
     ${role==='player'?'<div class="controls"></div>':''}
@@ -144,7 +140,7 @@ function create(host, opts){
   }
 
   function buildSeats(){
-    q('.seats').innerHTML=V.players.map(p=>`<div class="seat" data-pid="${p.pid}"><div class="ava" aria-hidden="true"></div><div class="nm"></div><div class="meta"></div><div class="cyl"></div><div class="odds"></div><div class="bubble"></div><div class="emote-bubble" role="status" aria-live="polite"></div></div>`).join('');
+    q('.seats').innerHTML=V.players.map(p=>`<div class="seat" data-pid="${p.pid}"><div class="ava" aria-hidden="true"></div><div class="nm"></div><div class="meta"></div><div class="cyl"></div><div class="odds"></div><div class="bubble"></div><div class="emote-bubble" role="status" aria-live="polite" aria-atomic="true"></div></div>`).join('');
   }
   function updateSeats(){
     const v=V;
@@ -299,19 +295,22 @@ function create(host, opts){
     if(emotesMuted) return false;
     const el=q(`.seat[data-pid="${message.pid}"] .emote-bubble`);
     if(!el) return false;
-    el.innerHTML=emoteFace(message.id)+`<strong>${EMOTES[message.id].label}</strong>`;
+    const player=V.players.find(p=>p.pid===message.pid);
+    el.innerHTML=emoteFace(message.id)+`<span class="emote-announcement">${esc(player.name)}: ${EMOTES[message.id].label}</span>`;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(emoteTimers[message.pid]);
-    emoteTimers[message.pid]=setTimeout(()=>el.classList.remove('show'),2300);
+    emoteTimers[message.pid]=setTimeout(()=>clearEmote(message.pid),2300);
     return true;
+  }
+  function clearEmote(pid){
+    clearTimeout(emoteTimers[pid]); delete emoteTimers[pid];
+    const el=q(`.seat[data-pid="${pid}"] .emote-bubble`);
+    if(el){ el.classList.remove('show'); el.innerHTML=''; }
   }
   function toggleEmoteMute(){
     emotesMuted=!emotesMuted;
     try{ root.localStorage.setItem(EMOTE_KEY,emotesMuted?'1':'0'); }catch(e){}
-    if(emotesMuted) for(let pid=0;pid<4;pid++){
-      clearTimeout(emoteTimers[pid]);
-      const el=q(`.seat[data-pid="${pid}"] .emote-bubble`); if(el) el.classList.remove('show');
-    }
+    if(emotesMuted) for(let pid=0;pid<4;pid++) clearEmote(pid);
     refreshEmotes();
     if(opts.onEmoteMute) opts.onEmoteMute(emotesMuted);
   }
@@ -372,7 +371,7 @@ function create(host, opts){
   };
   function dispose(){
     disposed=true; closeEmotes(); clearTimeout(emoteCooldownT);
-    Object.values(emoteTimers).forEach(clearTimeout);
+    for(let pid=0;pid<4;pid++) clearEmote(pid);
     sel.clear(); picking=false; pending=true; selectionChanged();
     clearTimeout(pendT);
     Object.values(bubT).forEach(clearTimeout);

@@ -21,6 +21,7 @@ namespace LiarsDen.Presentation
         {
             shotTrays = ShotTrays.Create(chars, tableCenter);
             shotTrays.Jug = moonshine;
+            dealerShadow.ServiceSource = () => moonshineGame ? shotTrays.Presence : gun.Presence;
             shotTrays.ViewSource = ShotView;
             shotTrays.TableToken = () => remote != null ? (object)remote : game;
             shotTrays.Wanted = () => moonshineGame && (remote != null ? remoteTable : game != null);

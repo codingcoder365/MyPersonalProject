@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const crypto=require('node:crypto');
 const source=fs.readFileSync(path.join(__dirname,'../Assets/StreamingAssets/phone/ui.js'),'utf8');
 const phoneRoot=path.join(__dirname,'../Assets/StreamingAssets/phone');
 const packs=['classic','house','moonshine','gilded'];
@@ -82,10 +83,10 @@ test('seated ghosts can emote out of turn; spectators and invalid IDs cannot sen
   p.advance(2500);p.render({me:-1,hand:[]});p.click('emote',null,'laugh');assert.deepEqual(p.emotes,['gg']);
 });
 
-test('received emotes are bounded, deduplicated and only use original local cast assets',()=>{
+test('received emotes are bounded, deduplicated and only use original local sticker assets',()=>{
   const p=setup(),bubble=p.node('.seat[data-pid="1"] .emote-bubble');
   assert.equal(p.ui.emote({pid:1,id:'suspect',n:4}),true);
-  assert.match(bubble.innerHTML,/art\/MadameVex.png/);assert.match(bubble.innerHTML,/Really\?/);
+  assert.match(bubble.innerHTML,/art\/emotes\/suspect.png/);assert.match(bubble.innerHTML,/Really\?/);
   assert.ok(bubble.classList.contains('show'));
   for(const message of [{pid:1,id:'laugh',n:4},{pid:1,id:'laugh',n:3},{pid:4,id:'laugh',n:5},
     {pid:'1',id:'laugh',n:5},{pid:1,id:'__proto__',n:5},{pid:1,id:'<img onerror=x>',n:5},
@@ -93,15 +94,51 @@ test('received emotes are bounded, deduplicated and only use original local cast
     assert.equal(p.ui.emote(message),false);
   }
   assert.match(bubble.innerHTML,/Really\?/);assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[]);
-  p.advance(2300);assert.equal(bubble.classList.contains('show'),false);
+  p.advance(2300);assert.equal(bubble.classList.contains('show'),false);assert.equal(bubble.innerHTML,'');
   assert.equal(p.ui.emote({pid:1,id:'cheers',n:5}),true);
   for(const src of imagePaths(p.host.innerHTML)) if(src.startsWith('art/')) assert.ok(fs.existsSync(path.join(phoneRoot,src)));
+});
+
+test('all six drawn stickers have accessible names, distinct local artwork and no visible caption',()=>{
+  const p=setup(),bubble=p.node('.seat[data-pid="1"] .emote-bubble');
+  const labels={laugh:'Ha!',suspect:'Really?',panic:'Uh-oh',gg:'Nice play',taunt:'Your move',cheers:'Cheers'};
+  const hashes=new Set();let sequence=1;
+  p.click('sel',2);
+  for(const [id,label] of Object.entries(labels)){
+    assert.ok(p.host.innerHTML.includes(`data-emote="${id}" aria-label="Send ${label}"`));
+    assert.equal(p.ui.emote({pid:1,id,n:sequence++}),true);
+    assert.deepEqual(imagePaths(bubble.innerHTML),[`art/emotes/${id}.png`]);
+    assert.ok(bubble.innerHTML.includes(`class="emote-face emote-${id}"`));
+    assert.ok(bubble.innerHTML.includes(`<span class="emote-announcement">Player1: ${label}</span>`));
+    assert.ok(!/<strong|emote-mark|emote-label/.test(bubble.innerHTML), 'received reactions have art and screen-reader text only');
+    const bytes=fs.readFileSync(path.join(phoneRoot,'art/emotes',id+'.png'));
+    assert.equal(bytes.subarray(1,4).toString(),'PNG');
+    assert.equal(bytes.readUInt32BE(16),512);assert.equal(bytes.readUInt32BE(20),512);
+    assert.equal(bytes[25],6,'stickers retain RGBA transparency');
+    hashes.add(crypto.createHash('sha256').update(bytes).digest('hex'));
+  }
+  assert.equal(hashes.size,6);assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[1]);
+  const css=fs.readFileSync(path.join(phoneRoot,'style.css'),'utf8');
+  const reduced=css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)'));
+  assert.match(reduced,/\.emote-sticker/);assert.match(reduced,/animation:none!important/);assert.match(reduced,/transition:none!important/);
+  for(const id of Object.keys(labels)) assert.ok(css.includes(`.emote-${id} .emote-sticker{animation:emote-${id} `));
+});
+
+test('a replacement sticker gets its full lifetime and expiry clears both art and announcement',()=>{
+  const p=setup(),bubble=p.node('.seat[data-pid="0"] .emote-bubble');
+  p.ui.emote({pid:0,id:'laugh',n:1});p.advance(1500);
+  p.ui.emote({pid:0,id:'panic',n:2});p.advance(800);
+  assert.ok(bubble.classList.contains('show'));assert.match(bubble.innerHTML,/art\/emotes\/panic.png/);
+  assert.ok(!bubble.innerHTML.includes('emote-laugh'));assert.equal(p.timers.size,1);
+  p.advance(1499);assert.ok(bubble.classList.contains('show'));
+  p.advance(1);assert.equal(bubble.classList.contains('show'),false);assert.equal(bubble.innerHTML,'');
+  assert.equal(p.timers.size,0);assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[]);
 });
 
 test('local mute removes visible emotes, remembers preference and never replays muted arrivals',()=>{
   const p=setup(),bubble=p.node('.seat[data-pid="0"] .emote-bubble');
   p.ui.emote({pid:0,id:'laugh',n:1});p.click('emote-mute');
-  assert.equal(bubble.classList.contains('show'),false);assert.equal(p.storage.get('liarsden-emotes-muted'),'1');
+  assert.equal(bubble.classList.contains('show'),false);assert.equal(bubble.innerHTML,'');assert.equal(p.storage.get('liarsden-emotes-muted'),'1');
   assert.equal(p.ui.emote({pid:0,id:'panic',n:2}),false);
   p.click('emote-mute');assert.equal(p.ui.emote({pid:0,id:'panic',n:2}),false);
   assert.equal(p.ui.emote({pid:0,id:'panic',n:3}),true);
@@ -113,6 +150,7 @@ test('local mute removes visible emotes, remembers preference and never replays 
 test('disposing emotes cancels all transient timers and ignores late messages',()=>{
   const p=setup();p.click('emote',null,'taunt');p.ui.emote({pid:0,id:'taunt',n:1});
   assert.ok(p.timers.size>=2);p.ui.dispose();assert.equal(p.timers.size,0);
+  assert.equal(p.node('.seat[data-pid="0"] .emote-bubble').innerHTML,'');
   assert.equal(p.ui.emote({pid:0,id:'laugh',n:2}),false);assert.equal(p.host.onclick,null);
   assert.deepEqual(p.emotes,['taunt']);assert.deepEqual(p.actions,[]);
 });
@@ -143,13 +181,15 @@ test('disposing selection clears the host pose and leaves no click handler',()=>
 test('optional House cards retain readable ranks and use the agreed local cast assets',()=>{
   const p=setup('deck','house');const html=p.node('.controls').innerHTML;
   for(const id of ['LuckyLou','MadameVex','Rook','Devil']) assert.ok(html.includes('art/'+id+'.png'));
-  assert.ok(html.includes('class="r">K'));assert.ok(html.includes('class="w">WILD'));
+  assert.ok(html.includes('class="r">K'));assert.ok(html.includes('aria-label="Joker"'));
+  assert.ok(!html.includes('>WILD<'));assert.ok(!html.includes('>JOKER<'));
 });
 
 test('Classic is the default and uses conventional card assets with readable fallback faces',()=>{
   const p=setup();const html=p.node('.controls').innerHTML;
   for(const face of ['KS','QS','AS','Joker']) assert.ok(html.includes('art/cards/'+face+'.png'));
   assert.ok(!html.includes('portrait-window'));assert.ok(html.includes('class="s">♠'));
+  assert.ok(html.includes('aria-label="Joker"'));assert.ok(!html.includes('>JOKER<'));assert.ok(!html.includes('>WILD<'));
   assert.ok(p.host.innerHTML.includes('Cards: Classic'));
   const q=setup('poker');assert.ok(q.node('.controls').innerHTML.includes('art/cards/KC.png'));
   assert.ok(q.node('.controls').innerHTML.includes('art/cards/QD.png'));

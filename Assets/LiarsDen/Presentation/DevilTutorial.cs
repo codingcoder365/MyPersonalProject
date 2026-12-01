@@ -640,7 +640,7 @@ namespace LiarsDen.Presentation
                         Id = "pull", Face = "angle", Gate = true,
                         Text = moonshine
                             ? "The loser drinks a shot from their tray. I spiked one of the six and shuffled them, so nobody knows which. Survive, and that glass is gone: 1 in 5, then 1 in 4."
-                            : "The loser pulls. One chamber in six is loaded, and every empty click brings the bullet closer: 1 in 5, then 1 in 4. The risk under each name keeps score.",
+                            : "The loser pulls. One chamber in six is loaded, and every empty click brings the bullet closer: 1 in 5, then 1 in 4. Hover or tap a name to check its risk; higher risks stay visible.",
                     }));
                 else
                     Show(new Beat { Id = "sweat", Face = "smug", Text = s.Pid == 0 ? "Your turn to sweat." : ShortNames[Mathf.Clamp(s.Pid, 0, 3)] + "'s turn to sweat." });

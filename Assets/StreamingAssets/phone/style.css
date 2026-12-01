@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass); outline
 .board{display:flex; gap:6px; justify-content:center; flex-wrap:wrap}
 .card{width:58px; height:auto; aspect-ratio:512/712; flex-shrink:0; border-radius:4.6875% / 3.3708%; background:var(--card); color:var(--cardink); border:2px solid var(--cardedge); display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 2px 1px rgba(0,0,0,.25), 0 5px 10px var(--shade); position:relative; padding:0}
 .card .r{font-family:'Alfa Slab One','Arial Black',sans-serif; font-size:32px; line-height:1}
-.card .s{font-size:18px; line-height:1.1} .card .w{font-size:9px; font-weight:900; letter-spacing:1px}
+.card .s{font-size:18px; line-height:1.1}
 .card.big{width:86px; transform:rotate(-4deg)} .card.big .r{font-size:50px} .card.big .s{font-size:26px}
 .card.sm{width:42px} .card.sm .r{font-size:22px} .card.sm .s{font-size:14px}
 .card.joker{background:linear-gradient(160deg,#ffe28a,#f2a33a)}
@@ -189,31 +189,43 @@ button.card.sel{transform:translateY(-16px) rotate(-3deg); box-shadow:0 0 0 2px 
 .card.illustrated .r{position:absolute;top:4px;left:5px;z-index:1;font-size:16px;line-height:1}
 .card.illustrated .s{position:absolute;left:5px;bottom:4px;font-size:11px;line-height:1}
 .card.illustrated .rank-bottom{position:absolute;right:5px;bottom:4px;font-family:'Alfa Slab One','Arial Black',sans-serif;font-size:14px;line-height:1;transform:rotate(180deg)}
-.card.illustrated .w{position:absolute;bottom:6px;left:0;right:0;font-size:7px;letter-spacing:.8px;text-align:center}
 .card.illustrated.big .r{font-size:24px}.card.illustrated.big .rank-bottom{font-size:21px}.card.illustrated.big .s{font-size:16px}
 .card.illustrated.sm .r,.card.illustrated.sm .rank-bottom{font-size:12px}.card.illustrated.sm .s{font-size:9px}
 @media (prefers-reduced-motion: reduce){ *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important} }
 
-/* Original cast emotes: cosmetic, locally muted, separate from the card action bar. */
+/* Original drawn emotes: cosmetic stickers, separate from the card action bar. */
 .emote-dock{position:relative;align-self:flex-end;z-index:22;margin:-3px 2px -5px}
 .emote-open{background:#28584f;color:#f4e7cc;padding:7px 12px;border:1px solid #789085;border-radius:10px;font-size:15px;white-space:nowrap}
-.emote-tray{position:absolute;right:0;bottom:calc(100% + 8px);width:min(306px,calc(100vw - 28px));padding:10px;background:#1b2421;color:#f4e7cc;border:1px solid #708477;border-radius:15px;box-shadow:0 8px 28px #0008;animation:emote-enter .15s ease-out}
+.emote-tray{position:absolute;right:0;bottom:calc(100% + 8px);width:min(314px,calc(100vw - 28px));padding:11px;background:#1b2421;color:#f4e7cc;border:1px solid #708477;border-radius:15px;box-shadow:0 8px 28px #0008;animation:emote-enter .15s ease-out}
 .emote-tray[hidden]{display:none}
 .emote-heading,.emote-footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .emote-heading{font-size:14px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:7px}
 .emote-heading .icon-btn{font-size:23px;padding:0 7px;line-height:1.1}
-.emote-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.emote-choice{display:flex;align-items:center;flex-direction:column;padding:3px 2px 5px;border:0;border-radius:10px;background:#f4e7cc;color:#28584f;min-height:68px;font-size:15px;line-height:1.1;cursor:pointer;transition:transform .12s}
-.emote-choice:not(:disabled):active{transform:translateY(2px) rotate(-2deg)}
+.emote-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.emote-choice{display:flex;align-items:center;flex-direction:column;padding:4px 2px 6px;border:0;border-radius:10px;background:transparent;color:#f4e7cc;min-height:98px;font-size:14px;line-height:1.1;cursor:pointer;transition:transform .12s,background-color .12s}
+.emote-choice:not(:disabled):hover,.emote-choice:focus-visible{background:#ffffff0e}
+.emote-choice:not(:disabled):active{transform:translateY(2px) scale(.96)}
 .emote-choice:disabled{opacity:.42;cursor:default}
-.emote-face{display:block;position:relative;width:48px;height:43px;overflow:hidden;flex-shrink:0}
-.emote-face>img{position:absolute;left:50%;top:-3.08%;height:153.85%;width:auto;max-width:none;transform:translateX(-50%);pointer-events:none}
-.emote-mark{position:absolute;right:0;top:0;font:bold 15px Georgia,serif;color:#9f4d65;text-shadow:0 1px #f4e7cc,1px 0 #f4e7cc,-1px 0 #f4e7cc}
-.emote-panic{transform:rotate(10deg)}.emote-cheers{color:#28584f;font-size:22px}.emote-laugh{font-size:12px;transform:rotate(9deg)}
+.emote-face{display:block;position:relative;width:76px;height:76px;flex-shrink:0;pointer-events:none}
+.emote-sticker{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:50% 70%;user-select:none}
+.emote-label{margin-top:2px;white-space:nowrap}
 .emote-footer{font-size:11px;margin-top:8px;color:#c2c7b2}
 .emote-footer .icon-btn{padding:4px 7px;background:#28584f;color:#f4e7cc;border-radius:7px;font-size:12px}
-.emote-bubble{position:absolute;top:8px;left:50%;display:flex;align-items:center;flex-direction:column;min-width:72px;padding:3px 7px 6px;border:2px solid #28584f;border-radius:13px;background:#f4e7cc;color:#28584f;box-shadow:0 4px 10px #0004;transform:translate(-50%,-7px) scale(.65);opacity:0;pointer-events:none;z-index:21;transition:opacity .12s,transform .2s cubic-bezier(.2,1.6,.4,1)}
-.emote-bubble.show{opacity:1;transform:translate(-50%,-10px) scale(1)}
-.emote-bubble strong{font-size:13px;line-height:1.1;white-space:nowrap}.emote-bubble .emote-face{height:48px;width:52px}
+.emote-bubble{position:absolute;top:-16px;left:50%;width:84px;height:84px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;transform:translate(-50%,-4px) scale(.82);opacity:0;pointer-events:none;z-index:21;transition:opacity .13s,transform .18s cubic-bezier(.2,1.3,.4,1)}
+.emote-bubble.show{opacity:1;transform:translate(-50%,-11px) scale(1)}
+.emote-bubble .emote-face{width:100%;height:100%}
+.emote-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.emote-bubble.show .emote-laugh .emote-sticker{animation:emote-laugh .72s ease-out both}
+.emote-bubble.show .emote-suspect .emote-sticker{animation:emote-suspect .8s ease-in-out both}
+.emote-bubble.show .emote-panic .emote-sticker{animation:emote-panic .64s ease-out both}
+.emote-bubble.show .emote-gg .emote-sticker{animation:emote-gg .76s ease-out both}
+.emote-bubble.show .emote-taunt .emote-sticker{animation:emote-taunt .82s ease-in-out both}
+.emote-bubble.show .emote-cheers .emote-sticker{animation:emote-cheers .78s ease-out both}
 @keyframes emote-enter{from{opacity:0;transform:translateY(5px) scale(.97)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.emote-tray{animation:none}.emote-bubble,.emote-choice{transition:none}}
+@keyframes emote-laugh{0%,100%{transform:none}18%,50%{transform:translateY(2px) rotate(-5deg) scale(1.06,.94)}34%,68%{transform:translateY(-4px) rotate(4deg) scale(.98,1.04)}84%{transform:rotate(-2deg)}}
+@keyframes emote-suspect{0%,100%{transform:none}32%{transform:rotate(-10deg) translateX(-2px)}66%{transform:rotate(4deg)}84%{transform:rotate(-2deg)}}
+@keyframes emote-panic{0%,100%{transform:none}16%{transform:translateY(-5px) scale(.95,1.07)}30%,54%{transform:translateX(-3px) rotate(-4deg)}42%,66%{transform:translateX(3px) rotate(4deg)}82%{transform:rotate(-1deg)}}
+@keyframes emote-gg{0%,100%{transform:none}28%{transform:translateY(-9px) rotate(-3deg) scale(1.05)}52%{transform:translateY(2px) scale(1.04,.96)}76%{transform:translateY(-3px)}}
+@keyframes emote-taunt{0%,100%{transform:none}30%{transform:rotate(-6deg) scale(1.07)}62%{transform:translateX(3px) rotate(5deg)}82%{transform:rotate(-2deg)}}
+@keyframes emote-cheers{0%,100%{transform:none}26%{transform:translateY(-6px) rotate(-12deg)}54%{transform:translateY(-3px) rotate(8deg)}78%{transform:rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.emote-tray,.emote-bubble,.emote-choice,.emote-sticker{animation:none!important;transition:none!important}.emote-bubble.show .emote-sticker{transform:none!important}}

@@ -218,3 +218,12 @@ Main Unity is out of Play and the validation/build window is released. Integrate
 - Windows build:0 errors,0 warnings,404245430 bytes,24 seconds (fast LZ4). Native D3D11 launch smoke has no exception/device-hang/shader-error markers. Test-runner preload configuration restored.
 - Delivered 236717181 byte ZIP with 380 entries, CRC-verified; SHA256 af1720a79ed16b3af2f839c363685a58afbdf5eb2f5a7d3fbe3a756a24556968. Extracted directly to Downloads/TheRacket-DevilsDeal; older player folders preserved.
 - Committing this coordinated checkpoint to racket/development as explicitly requested. Generated LiarsDen.slnx remains outside the commit. No pending agent-owned source edits.
+
+## Codex Devil motion refinement window — 2026-12-01
+User reports the shadow is too outlined and the Devil repeats a fixed left-to-right sweep. New requested correction: soften/diffuse the shadow, tie it to the hand's shared world-space pose, latch serving side to destination (right serves from right), and add a few restrained cosmetic path variations. Codex owns DealerShadow/DevilShadow shader, DealerTrayHand/DevilSpike/ShotTrays plus their focused tests for this window. New files staged outside Assets first. No card/UI/music/rules changes. Main Unity used only after current state check; prior checkpoint c681794 remains in Downloads/TheRacket-DevilsDeal.
+
+
+User expanded current scope to expressive drawn emotes. Codex also owns EmotePicker/TableEmotes and phone emote UI. IDs, protocol, cooldown, permissions and mute remain unchanged. Artwork is original vector illustration of our cast. Main Unity import/test/build window remains with Codex.
+
+## Phone party expansion — Codex, 2026-12-01
+User added explicit bot-fill choice versus at least two friends, room scores across rematches, winner exclamations, gentle reaction fade and cosmetic character habits. Staged work: Core/Net participation and scores; Lobby/Overlay/cast presentation; phone UI and regression tests. Root owns TableController integration, empty-seat layout/HUD/music compatibility and Unity. Keep main editor with Codex until release note. Default four-player rules remain compatible. Friends-only disconnects forfeit after the existing ten-second grace; bot-fill tables retain transparent takeover.

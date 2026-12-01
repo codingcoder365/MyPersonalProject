@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>Original The Racket cast emote</title>
+<g stroke="#30262b" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-5 248 270)">
+<path fill="#477b70" d="M139 414 Q172 369 231 389 Q291 368 346 410 L373 473 Q251 496 122 469Z"/>
+<path fill="#eddbb7" d="M184 400 L239 464 L282 399 L236 411Z"/>
+<path fill="#c77f80" stroke-width="8" d="M224 410 L244 409 L253 433 L240 462 L220 435Z"/>
+<path fill="#9b8c97" d="M173 150 C135 77 49 95 52 174 C49 237 114 265 164 224Z"/>
+<path fill="#c77f80" stroke-width="7" d="M139 150 C105 118 72 141 80 181 C85 215 114 224 142 210Z"/>
+<path fill="#9b8c97" d="M337 141 C388 83 450 123 435 184 C424 234 382 250 344 219Z"/>
+<path fill="#c77f80" stroke-width="7" d="M355 155 C390 124 418 145 406 181 Q392 217 364 207Z"/>
+<path fill="#9b8c97" d="M156 181 Q169 144 224 141 Q286 123 333 166 C364 199 364 270 360 304 C390 355 352 403 302 409 Q242 436 184 411 C129 410 104 365 129 317 C126 261 135 215 156 181Z"/>
+<path fill="#b48b58" d="M173 108 L181 55 Q215 42 260 55 L299 50 Q326 65 327 114 L317 141 L178 137Z"/>
+<path fill="#c77f80" stroke-width="7" d="M178 108 Q244 122 323 104 L326 128 Q239 147 173 132Z"/>
+<path fill="#b48b58" d="M139 132 Q217 151 342 124 Q366 131 366 144 Q244 174 137 151 Q124 142 139 132Z"/>
+<path fill="none" stroke-width="6" d="M199 70 Q239 82 281 70"/>
+
+<path fill="#eddbb7" d="M158 219 Q184 190 210 222 L208 272 Q172 284 153 256Z"/>
+<path fill="#30262b" stroke-width="3" d="M185 221 C205 213 207 259 188 260 C175 255 175 228 185 221Z"/>
+<path fill="none" stroke-width="14" d="M278 239 Q304 216 328 236"/>
+<path fill="none" stroke-width="11" d="M150 202 Q174 185 204 194 M277 207 L326 191"/>
+<path fill="#30262b" d="M178 321 Q243 367 309 309 Q302 381 249 389 Q198 388 178 321Z"/>
+<path fill="#eddbb7" stroke-width="7" d="M221 328 L224 359 L242 362 L243 333 M247 333 L249 361 L267 355 L268 328"/>
+<path fill="#eddbb7" d="M238 281 Q204 257 166 280 C124 311 166 345 207 327 L244 306 Q281 329 315 311 C342 290 300 269 269 278Z"/>
+<path fill="#30262b" stroke-width="5" d="M229 277 Q247 267 266 280 Q267 294 246 300 Q224 291 229 277Z"/>
+<path fill="none" stroke-width="7" d="M162 294 L117 282 M164 309 L111 311 M315 289 L345 273"/>
+<path fill="#477b70" d="M312 412 Q346 382 369 363 L402 392 Q378 445 338 455Z"/>
+<path fill="#eddbb7" d="M393 297 C459 267 491 307 470 349 Q453 372 416 358 L412 334 Q445 344 450 324 Q452 304 423 315Z"/>
+<path fill="#b48b58" d="M348 274 L424 282 L420 387 Q378 411 345 384Z"/>
+<path fill="#eddbb7" stroke-width="8" d="M345 286 C330 271 338 251 357 252 C357 229 385 225 396 241 C423 224 442 246 434 263 Q455 287 423 299 Q394 283 377 291 Q352 300 345 286Z"/>
+<path fill="none" stroke="#eddbb7" stroke-width="9" d="M367 315 L365 368 M395 318 L394 368"/>
+<path fill="#9b8c97" d="M331 373 Q344 355 358 361 L378 374 Q389 391 372 402 Q353 412 335 399Z"/>
+<path fill="none" stroke-width="6" d="M349 370 L361 385"/>
+<path fill="none" stroke-width="10" d="M428 214 L442 196 M455 238 L479 233"/>
+</g></g></svg>

@@ -46,7 +46,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(result.text, Is.EqualTo("Bottoms up…"));
             Assert.That(result.color, Is.EqualTo(PlaceholderArt.Bone));
             Assert.That(Label("Revolver Banner/Who").text, Does.Contain("Drink 1 of 3 shots. One is spiked."), "public odds 1 in 3 as glasses");
-            Assert.That(glasses.gameObject.activeSelf, Is.True);
+            Assert.That(glasses.gameObject.activeSelf, Is.False, "Deck uses its physical serving tray, not a duplicate HUD row.");
             Assert.That(glasses.Total, Is.EqualTo(6));
             Assert.That(glasses.Drunk, Is.EqualTo(3), "three of six already survived");
             Assert.That(glasses.Landed, Is.EqualTo(-1), "the spin never shows the outcome");
@@ -62,6 +62,7 @@ namespace LiarsDen.Presentation.Tests
             view.Scene.Dead = false;
             view.Scene.Odds = "8 of 8 loaded, jams 5% of the time";
             overlay.Render(view);
+            Assert.That(glasses.gameObject.activeSelf, Is.True, "Poker still needs its public eight-shot bet row.");
             Assert.That(result.text, Is.EqualTo("Spat it out!"));
             var visibleOdds = Label("Revolver Banner/Who").text.Replace("<b>", "").Replace("</b>", "");
             Assert.That(visibleOdds, Does.Contain("All 8 shots are spiked. 5% chance to spit it out."));

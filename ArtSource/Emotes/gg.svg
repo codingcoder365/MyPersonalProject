@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>Original The Racket cast emote</title>
+<g stroke="#30262b" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#46566c" d="M119 427 Q147 370 244 367 Q323 370 352 420 L371 473 Q247 491 105 471Z"/>
+<path fill="#eddbb7" d="M184 388 L230 452 L274 390 L231 405Z"/>
+<path fill="#a2545d" stroke-width="8" d="M221 408 L242 408 L254 443 L233 473 L213 443Z"/>
+<path fill="#c77f80" d="M149 189 C88 157 82 92 110 72 Q163 70 188 147Z M294 146 Q329 68 385 94 C405 130 362 178 332 190Z"/>
+<path fill="#a2545d" stroke-width="7" d="M145 155 Q117 130 119 102 Q147 108 162 138Z M320 145 Q345 108 367 117 L343 153Z"/>
+<path fill="#c77f80" d="M151 163 Q192 128 259 144 C321 137 355 177 365 237 L382 298 C391 361 339 407 266 414 Q163 429 118 370 C81 324 116 261 120 219Z"/>
+<path fill="none" stroke-width="13" d="M145 218 Q166 197 192 214 M274 214 Q299 191 326 215"/>
+<path fill="none" stroke-width="17" d="M140 187 L190 190 M272 184 L324 175"/>
+<path fill="#a2545d" stroke-width="9" d="M148 284 C153 235 221 230 258 240 C314 244 337 276 319 308 C298 347 202 349 163 318Z"/>
+<path fill="#30262b" stroke-width="4" d="M187 275 Q205 258 214 278 L211 299 Q190 314 185 293Z M267 274 Q282 260 291 278 L285 300 Q264 308 263 289Z"/>
+<path fill="none" stroke-width="10" d="M183 356 Q229 391 289 349"/>
+<path fill="#eddbb7" stroke-width="7" d="M271 359 L282 382 Q297 386 304 374 L296 345Z"/>
+<path fill="none" stroke-width="6" d="M132 303 L132 331 M123 308 L141 309 M123 323 L141 324"/>
+<path fill="none" stroke-width="10" d="M206 143 Q197 114 212 115 M225 141 Q222 109 235 117 M245 142 Q251 111 263 126"/>
+<path fill="#46566c" d="M324 405 L377 376 L424 425 L402 474 L340 468Z"/>
+<path fill="#eddbb7" stroke-width="8" d="M336 401 L371 380 L407 421 L378 446Z"/>
+<path fill="#c77f80" d="M369 399 Q332 387 336 362 L351 321 L350 285 Q350 256 371 259 Q396 270 391 309 L432 304 Q462 311 459 331 L447 388 Q421 420 369 399Z"/>
+<path fill="none" stroke-width="7" d="M396 328 L450 329 M391 351 L446 352 M387 373 L436 374"/>
+<path fill="none" stroke-width="9" d="M406 257 L420 236 M434 277 L459 268"/>
+</g></svg>

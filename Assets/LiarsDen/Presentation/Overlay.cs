@@ -180,6 +180,12 @@ namespace LiarsDen.Presentation
         void ShowPull(GameView v, Scene s)
         {
             bool you = s.Pid == v.Me, result = s.Stage == PullStage.Result;
+            bannerWho.fontSize = 30;
+            bannerWho.rectTransform.sizeDelta = new Vector2(960, 40);
+            bannerWho.rectTransform.anchoredPosition = new Vector2(0, -16);
+            bannerResult.fontSize = 58;
+            bannerResult.rectTransform.sizeDelta = new Vector2(960, 76);
+            bannerResult.rectTransform.anchoredPosition = new Vector2(0, 14);
             string who = you ? $"You {Ui.Esc(s.Why)}." : $"<b>{Name(v, s.Pid)}</b> {Ui.Esc(s.Why)}.";
             if (Moonshine)
             {
@@ -191,7 +197,19 @@ namespace LiarsDen.Presentation
                 else glasses.Land(s.Dead);
                 string jam = poker && glasses.Poisoned >= 8 ? " 5% chance to spit it out." : "";
                 bannerWho.text = $"{who}  <b>{glasses.Caption}</b>{jam}";
-                banner.sizeDelta = new Vector2(1000, 236);
+                // Deck already has one physical tray. Keep its odds readable without a second set of glasses
+                // or a tall panel covering the House's shadow and the actual serving action.
+                glasses.gameObject.SetActive(poker);
+                banner.sizeDelta = new Vector2(1000, poker ? 236 : 104);
+                if (!poker)
+                {
+                    bannerWho.fontSize = 26;
+                    bannerWho.rectTransform.sizeDelta = new Vector2(960, 34);
+                    bannerWho.rectTransform.anchoredPosition = new Vector2(0, -10);
+                    bannerResult.fontSize = 38;
+                    bannerResult.rectTransform.sizeDelta = new Vector2(960, 50);
+                    bannerResult.rectTransform.anchoredPosition = new Vector2(0, 6);
+                }
             }
             else
             {

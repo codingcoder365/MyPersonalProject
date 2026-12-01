@@ -45,3 +45,11 @@ Add a row whenever something is added, replaced, or removed.
 | Devil dealer shadow | `DealerShadow.cs`, `DealerShadowCue.cs` | Original runtime animation by Codex (AI), 2026-12-01; reuses the project's original `Resources/Characters/Devil/angle0.png` | No new external images, audio, fonts or models. The silhouette is a public-event cosmetic cue. |
 | Devil's poison vial/hand and spiked-shot trays | `tools/art/build_devil_vial.py`, `ArtSource/DevilVial.blend`, `Resources/Environment/DevilVial.fbx`, `DevilSpike.cs`, `ShotTrays.cs`, `ShotGlassRow.cs` | Original Blender model and runtime animation by Claude (AI), 2026-12-01 | AI-assisted original project art and synthesized clink/drip audio; no downloaded third-party assets. |
 | Shared serving tray and hand, liquid poison ripple and soft Devil shadow | `ShotTrays.cs`, `DealerTrayHand.cs`, `PoisonRipple.cs`, `Resources/Effects/PoisonRipple.shader`, `Resources/Shaders/DevilShadow.shader` | Original runtime animation and HLSL by Codex (AI), 2026-12-01; serving hand reuses the original `DevilHand` mesh from the project's Revolver model without the weapon | No external shaders, images, audio or models. Shared tray extends Claude's original shot art and vial animation. |
+
+## Original drawn reactions — 2026-12-01
+
+Six flat, transparent cast stickers (laugh/suspect/panic/gg/taunt/cheers) use original SVG paths authored in code for this project with Codex assistance. No image-model output or third-party artwork is included. Editable SVGs and hashes: `ArtSource/Emotes/`; reproducible renderer: `tools/art/draw_emotes.py` with `resvg-py==0.5.0`. Runtime PNGs are 512×512 RGBA in `Resources/UI/Emotes`, with identical phone copies. Each has a short presentation-only gesture.
+
+Reference: the official [Exploding Kittens 2 page](https://www.marmaladegamestudio.com/games/exploding-kittens-2) describes expressive avatar/emoji reactions. The user chose simple drawn sticker reactions over text boxes. We did not use its characters, card artwork, screenshots, music or emoji assets.
+
+The short shot-glass sip is original procedural audio in `ShotTrays.BuildAudio`; seeded cosmetic synthesis does not consume gameplay RNG.
