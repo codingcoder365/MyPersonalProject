@@ -264,38 +264,72 @@ test('loaded art owns its silhouette; failed themes use the same Classic face th
 });
 
 test('Moonshine suspense never reads an outcome and preserves exact six/eight-slot public odds',()=>{
+  const players=change=>[0,1,2,3].map(pid=>({pid,name:'Player'+pid,emoji:'x',alive:true,cards:4,shots:0,bet:1,folded:false,...(pid===0?change:{})}));
+  const hiddenScene=(id,odds)=>{
+    const scene={id,kind:'pull',pid:0,why:'called it wrong',odds,stage:'spin'};
+    for(const key of ['dead','jam','line']) Object.defineProperty(scene,key,{get(){throw new Error('Early outcome read: '+key);}});
+    return scene;
+  };
   const p=setup();
-  const scene={id:21,kind:'pull',pid:0,why:'called it wrong',odds:'1 in 3',stage:'spin'};
-  for(const key of ['dead','jam','line']) Object.defineProperty(scene,key,{get(){throw new Error('Early outcome read: '+key);}});
-  assert.doesNotThrow(()=>p.render({scene,myTurn:false,phase:'busy'},{punishment:'moonshine'}));
-  const html=p.node('.ovbox').innerHTML;
-  assert.ok(html.includes('class="moon-jug"'));assert.ok(html.includes('One bad batch'));
-  assert.ok(html.includes('1 in 3'));assert.ok(!html.includes('class="gun'));
-  assert.ok(!html.includes('scene bad-batch'));assert.ok(!html.includes('ghosted'));
-  assert.equal((p.node('.seat[data-pid="0"] .cyl').innerHTML.match(/<i /g)||[]).length,6);
-  const q=setup('poker');q.render({scene:{id:22,kind:'pull',pid:0,why:'folded',odds:'8 of 8 loaded, jams 5% of the time',stage:'spin'}},{punishment:'moonshine'});
-  assert.ok(q.node('.ovbox').innerHTML.includes('8 of 8 tainted, 5% chance to spit it out'));
-  assert.equal((q.node('.seat[data-pid="0"] .cyl').innerHTML.match(/<i /g)||[]).length,8);
-  assert.ok(q.node('.controls').innerHTML.includes('drink with'));
+  for(let shots=0;shots<6;shots++){
+    const left=6-shots;
+    assert.doesNotThrow(()=>p.render({players:players({shots}),scene:hiddenScene(21+shots,`1 in ${left}`),myTurn:false,phase:'busy'},{punishment:'moonshine'}));
+    const html=p.node('.ovbox').innerHTML,cyl=p.node('.seat[data-pid="0"] .cyl').innerHTML;
+    assert.ok(html.includes('class="moon-jug"'));assert.ok(html.includes('Bottoms up…'));
+    assert.ok(html.includes(`1 in ${left}`));assert.ok(!html.includes('class="gun'));
+    assert.ok(!html.includes('scene bad-batch'));assert.ok(!html.includes('ghosted'));
+    assert.ok(!html.includes('SPIKED!'));assert.ok(!html.includes('Clean shot.'));
+    assert.equal(p.node('.seat[data-pid="0"] .odds').textContent,`1 of ${left} shot${left===1?'':'s'} spiked`);
+    assert.equal((cyl.match(/<i /g)||[]).length,6);assert.equal((cyl.match(/class="spent"/g)||[]).length,shots);
+  }
+  const q=setup('poker');
+  for(let bet=1;bet<=8;bet++){
+    const odds=`${bet} of 8 loaded${bet===8?', jams 5% of the time':''}`;
+    assert.doesNotThrow(()=>q.render({players:players({bet}),scene:hiddenScene(40+bet,odds)},{punishment:'moonshine'}));
+    const html=q.node('.ovbox').innerHTML,cyl=q.node('.seat[data-pid="0"] .cyl').innerHTML;
+    assert.ok(html.includes(`${bet} of 8 spiked`));assert.equal(html.includes('5% chance to spit it out'),bet===8);
+    assert.equal(p.node('.ovbox').innerHTML.includes('5% chance to spit it out'),false);
+    assert.equal((cyl.match(/<i /g)||[]).length,8);assert.equal((cyl.match(/class=""/g)||[]).length,bet);
+    assert.equal(q.node('.seat[data-pid="0"] .odds').textContent,`${bet} of 8 shots spiked${bet===8?' · 5% escape':''}`);
+    assert.ok(q.node('.controls').innerHTML.includes(`Fold: ${bet}/8 spiked`));
+    q.render({players:players({bet,folded:true})});assert.ok(q.node('.controls').innerHTML.includes(`You folded. ${bet} of 8 shots spiked.`));
+  }
+  q.render({players:players({bet:8}),poker:{stage:0,board:[],pot:12,allin:1}});
+  assert.ok(q.node('.controls').innerHTML.includes('Match: all 8 spiked'));
+  assert.ok(q.node('.table').innerHTML.includes('Match with 8 spiked shots or fold.'));
+  q.render({players:players({bet:0,folded:true,coward:true}),poker:{stage:0,board:[],pot:12,allin:-1}});
+  assert.equal(q.node('.seat[data-pid="0"] .odds').textContent,'safe this hand');
+  assert.ok(q.node('.table').innerHTML.includes('Spiked shots on the table: <b>12</b>'));
+  assert.deepEqual(p.actions,[]);assert.deepEqual(q.actions,[]);assert.deepEqual(p.counts,[]);assert.deepEqual(q.counts,[]);
 });
 
-test('Moonshine outcomes use comic pour language, while old hosts keep the revolver',()=>{
+test('Moonshine outcomes use spiked-shot language, while old hosts keep the revolver',()=>{
   const p=setup();const scene={id:25,kind:'pull',pid:0,why:'got caught lying',odds:'1 in 4',stage:'result',dead:false,jam:false};
-  p.render({scene},{punishment:'moonshine'});assert.ok(p.node('.ovbox').innerHTML.includes('Still standing.'));
+  p.render({scene},{punishment:'moonshine'});assert.ok(p.node('.ovbox').innerHTML.includes('Clean shot.'));
   p.render({scene:{...scene,id:26,jam:true}});assert.ok(p.node('.ovbox').innerHTML.includes('Spat it out!'));
   p.render({scene:{...scene,id:27,dead:true,line:'old revolver gag'}});
-  assert.ok(p.node('.ovbox').innerHTML.includes('BAD BATCH!'));assert.ok(p.node('.ovbox').innerHTML.includes('scene bad-batch'));
+  assert.ok(p.node('.ovbox').innerHTML.includes('SPIKED!'));assert.ok(p.node('.ovbox').innerHTML.includes('scene bad-batch'));
   assert.ok(!p.node('.ovbox').innerHTML.includes('old revolver gag'));
   p.render({},{});assert.ok(p.node('.ovbox').innerHTML.includes('class="gun'));assert.ok(p.node('.ovbox').innerHTML.includes('old revolver gag'));
   const q=setup();q.render({scene});assert.ok(q.node('.ovbox').innerHTML.includes('*click*'));
   q.render({scene:{...scene,id:28,jam:true}},{punishment:'revolver'});assert.ok(q.node('.ovbox').innerHTML.includes('It JAMMED!'));
+  for(const lied of [false,true]){
+    const reveal={id:lied?30:29,kind:'deckReveal',accused:1,caller:2,cards:['K'],truth:[!lied],table:'K',lied};
+    p.render({scene:reveal},{punishment:'moonshine'});
+    assert.ok(p.node('.ovbox').innerHTML.includes(lied?'Player1</b> drinks a shot.':'Player2</b> was wrong and drinks a shot.'));
+    p.render({},{punishment:'revolver'});
+    assert.ok(p.node('.ovbox').innerHTML.includes(lied?'Player1</b> takes the gun.':'Player2</b> was wrong and takes the gun.'));
+  }
 });
 
 test('host punishment metadata is cosmetic and cannot clear selection or send an action',()=>{
   const p=setup();p.click('sel',1);p.click('sel',3);
   p.render({msg:'Player1 picks up the revolver…'},{punishment:'moonshine'});
-  assert.equal(p.node('.msg').textContent,'Player1 takes the house pour…');
+  assert.equal(p.node('.msg').textContent,'Player1 reaches for a shot…');
   assert.equal((p.node('.controls').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
-  p.render({},{punishment:'revolver'});assert.deepEqual(p.counts,[1,2]);assert.deepEqual(p.actions,[]);
+  const intro='Everyone antes one bullet. Call to load another, or fold and pull with what you’ve bet.';
+  p.render({msg:intro});assert.equal(p.node('.msg').textContent,'Every bet spikes one of 8 shots. Call to spike another, or fold and drink with what you’ve bet.');
+  p.render({},{punishment:'revolver'});assert.equal(p.node('.msg').textContent,intro);
+  assert.deepEqual(p.counts,[1,2]);assert.deepEqual(p.actions,[]);
   p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[1,3]}]);
 });

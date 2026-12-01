@@ -35,6 +35,7 @@ namespace LiarsDen.Presentation
         bool moonshineGame;
         CameraDirector director;
         TableCards tableCards;
+        DealerShadow dealerShadow;
         Sfx sfx;
         AdaptiveMusic music;
         CasinoAtmosphere atmosphere;
@@ -121,6 +122,7 @@ namespace LiarsDen.Presentation
             // The pile sits behind the middle of the felt; the UI read-out (table card / board) sits in front of it.
             tableCards = new GameObject("Table Cards").AddComponent<TableCards>();
             tableCards.Init(seatSpots, tableCenter + new Vector3(0.0f, 0.001f, 0.45f), chars);
+            dealerShadow = DealerShadow.Create(transform);
             var readoutPoint = tableCenter + new Vector3(0f, 0f, -0.6f);
 
             sfx = gameObject.AddComponent<Sfx>();
@@ -177,6 +179,7 @@ namespace LiarsDen.Presentation
             menu.OnPreview = () => {menu.SetVisible(false);characterPreview.Open();};
             BuildOnlineUi(canvasGo, canvasRoot, cam);
             BuildTutorial(canvasGo, canvasRoot); // last, so the Devil's panel draws on top
+            BuildShotGlasses(tableCenter);       // moonshine spike-and-shuffle trays (TableController.ShotGlasses.cs)
 
             ShowMenu();
             if (autoStart) StartGame(mode);
@@ -191,6 +194,7 @@ namespace LiarsDen.Presentation
             atmosphere.Apply(null);
             foreach (var c in chars) c.gameObject.SetActive(false);
             tableCards.Clear();
+            dealerShadow.Clear();
             gun.Shaking = false;
             gun.GoHome();
             moonshine.GoHome();
@@ -260,6 +264,7 @@ namespace LiarsDen.Presentation
             atmosphere.Apply(null);
             foreach (var c in chars) { c.Shaking = false; c.gameObject.SetActive(false); }
             tableCards.Clear();
+            dealerShadow.Clear();
             gun.Shaking = false;
             gun.GoHome();
             moonshine.GoHome();
@@ -310,6 +315,7 @@ namespace LiarsDen.Presentation
             characterPreview.Hide();
             for (int i = 0; i < 4; i++) chars[i].Setup(incoming != null ? incoming.Players[i].Emoji : game.Players[i].Emoji);
             tableCards.Clear();
+            dealerShadow.Clear();
             gun.GoHome();
             director.Release();
             overlay.Hide();
@@ -433,6 +439,7 @@ namespace LiarsDen.Presentation
             music.Apply(v);
             atmosphere.Apply(v);
             castReactions.Apply(v);
+            dealerShadow.Apply(v);
             if (moonshineGame) moonshine.Apply(v, chars);
             hud.Render(v);
             if (Seat >= 0) controls.Render(v);
@@ -548,6 +555,9 @@ namespace LiarsDen.Presentation
                         gun.Present(victim.Head);
                         director.Focus(gun.FramingPoint(victim.Head), RevolverView.FocusPush, RevolverView.FocusZoom);
                     }
+                    else if (v.Mode == GameMode.Deck && shotTrays)
+                        // Keep the serving hand, tray and face together in the Moonshine shot.
+                        director.Focus(Vector3.Lerp(victim.Head, victim.TableSpot, .38f), .18f, 1f);
                     else director.Focus(victim.Head);
                 }
             }

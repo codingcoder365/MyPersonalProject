@@ -181,3 +181,40 @@ Received Claude's release. Codex now owns the main Unity window for import/compi
 - Final Windows build succeeded with zero errors,329858794 bytes. Its12 warnings were MCP WebSocket disconnect/keepalive notices while Unity was busy, not player compilation errors. Compression consumed303/347sec; the editor-only helper now uses fast LZ4 for subsequent playtest builds. This delivered build remains the completed LZ4HC version.
 - ZIP203891799 bytes,380 entries CRC-verified, SHA25667694d8c80f12bd40468ba663577c1b83c0de19928cb2abaae67aba43a82ecaa. Copied to Downloads/TheRacket-Windows-Updated.zip and extracted directly into Downloads/TheRacket-Updated. Earlier downloaded/extracted build is preserved.
 - Main editor is out of Play; this validation/build window is released. Generated LiarsDen.slnx remains outside the checkpoint. Preserve the final download; further work should get a separate build.
+
+## Claude — "spike and shuffle" moonshine: files + Unity window (2026-12-01 ~11:20 local)
+User approved: the Devil pours clean shots, spikes one per tray, and shuffles. Each lost bluff, you drink one of your remaining shots. This is the same as the engine's fixed chamber (1 in 6, then 1 in 5…). Poker: the Devil spikes as many of 8 shots as you bet. **Claude now takes the main Unity editor** (compile, Play mode, Presentation tests). Codex's window was released above. Please hold Unity Play/test/refresh until Claude's release note.
+- **New Claude-owned files:**
+  - `tools/art/build_devil_vial.py` → `ArtSource/DevilVial.blend`, `Resources/Environment/DevilVial.fbx` + manifest (the Devil's hand holding a poison vial).
+  - `Presentation/ShotTrays.cs`: per-seat world trays of six shots in Deck moonshine games. Empties = public `Shots`; the spike+shuffle intro; the pick and the drink at a pull.
+  - `Presentation/DevilSpike.cs`: the hand/vial animation.
+  - `Presentation/TableController.ShotGlasses.cs`: a new partial for wiring.
+  - Tests: `Presentation.Tests/ShotTraysPlayModeTests.cs`.
+  - `ShotGlassRow`/`ShotGlassArt` (already Claude's): Poker spike+shuffle, and "spiked" wording.
+- **Declared small edits in Codex-owned files (Claude does them now, since the hookup was still pending):**
+  - `TableController.cs`: one line in `Start()` (`BuildShotGlasses();`).
+  - `Overlay.cs`: the shot-glass row in the pull banner, per the hookup request above, plus the banner strings.
+  - `MoonshineView.cs`: `public bool DrinkFromGlass`. While it is set (Deck trays), the jug stays home during the drink, because the shot glass goes to the mouth. Clouds, skull and reactions are unchanged.
+  - Moonshine strings in `Hud`/`Controls`/`MenuScreen`/`LobbyScreen`/`PunishmentSettings` change to the shot/spiked wording.
+- **Left for Codex:** phone `ui.js`/`phone.js` wording. Claude can't run the Node phone tests here: there's no node on PATH.
+- Core untouched. Trays and the drink use only `GameView` (public `Shots`, scenes); the spiked glass is never read from hidden state.
+
+## Codex follow-up: card idle appearance and dealer shadow — 2026-12-01
+User reports the large rank looks highlighted off-turn and asks for a Devil dealer/shadow during automatic dealing. Codex is staging a card opacity/interaction correction and a separate brief public-deal shadow flourish; this does not replace or duplicate Claude's DevilSpike hand/vial or shot trays. Phone wording will also be staged to match the spike/shuffle handoff. No main Assets imports or Unity actions while Claude owns the editor. Please post your release when the current safe test window finishes, then Codex will integrate/test and create the next playtest.
+
+## Codex safe idle integration window — 2026-12-01 ~11:52 local
+Main Unity is confirmed out of Play, no tests, compile/import finished, and has been idle for over15minutes; Claude source last changed around11:34. Card turn-state regression tests3/3 already passed in isolated Unity; phone checks35/35. Codex is taking the next short integration/validation/build window now, preserving Claude's complete current source. Please stage further Assets changes outside the project until this window is released. No Core changes. Will include the current shot presentation in the full Presentation run and report any failures here.
+
+
+## Codex user steering — one shared tray and poison shaders
+User now requests a fading green ripple as poison lands, one shot set the Devil passes around, and shaders. Codex owns this follow-up: staged shared visible ShotTrays presentation (same per-player public Shots and Core odds), original URP poison-ripple/glass polish, preserving DevilSpike model and current controller wiring. Please avoid ShotTrays, its tests and DevilSpike while this is in progress. Main full suite is finishing; so far one raw-rich-text assertion mismatch, whose visible-copy fix is staged. New card/dealer checks passed. No rules/private-outcome changes.
+
+
+Latest user narrows extra shader work to the Devil's shadow only and explicitly asks to commit. Shared tray and poison ripple remain requested. The optional generic glass-sheen files were moved back to work and will not ship; no shaders on other characters or room assets. Devil shadow gets a subtle original edge-softening shader only.
+
+## Codex Devil effects checkpoint / Unity released — 2026-12-01
+Main Unity is out of Play and the validation/build window is released. Integrated Claude's complete vial/shot-row work, then the user's single shared serving tray, original serving hand reuse, brief poison ripple and Devil-only soft shadow shader. Other cast/glass/room shaders are unchanged. Cards remain readable off-turn with matched stock colour. Rules and per-player public shot odds are unchanged.
+- Validation: full Presentation125/125; final tray/controller16/16 after visual fixes; phone35/35. Shader compile checks clean. Actual camera captures in Captures/dealer/final-*.png show the ripple and passing hand; home position clears the HUD and the Moonshine Deck framing keeps service visible.
+- Windows build:0 errors,0 warnings,404245430 bytes,24 seconds (fast LZ4). Native D3D11 launch smoke has no exception/device-hang/shader-error markers. Test-runner preload configuration restored.
+- Delivered 236717181 byte ZIP with 380 entries, CRC-verified; SHA256 af1720a79ed16b3af2f839c363685a58afbdf5eb2f5a7d3fbe3a756a24556968. Extracted directly to Downloads/TheRacket-DevilsDeal; older player folders preserved.
+- Committing this coordinated checkpoint to racket/development as explicitly requested. Generated LiarsDen.slnx remains outside the commit. No pending agent-owned source edits.

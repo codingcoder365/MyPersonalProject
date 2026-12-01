@@ -465,7 +465,7 @@ namespace LiarsDen.Presentation
 
         // ---------- the script ----------
 
-        string PayPhrase => moonshine ? "drink a shot of my moonshine. One shot in six is poisoned" : "take a turn with my revolver";
+        string PayPhrase => moonshine ? "drink one of the six shots on your tray. I spiked one of them" : "take a turn with my revolver";
         string Pays(int seat) => seat == 0
             ? (moonshine ? "You drink." : "You pull the trigger.")
             : ShortNames[seat] + (moonshine ? " drinks." : " pulls the trigger.");
@@ -639,7 +639,7 @@ namespace LiarsDen.Presentation
                     {
                         Id = "pull", Face = "angle", Gate = true,
                         Text = moonshine
-                            ? "The loser drinks a shot. Six shots, one poisoned. Survive, and that clean glass is gone, so the next is worse: 1 in 5, then 1 in 4. The risk under each name keeps score."
+                            ? "The loser drinks a shot from their tray. I spiked one of the six and shuffled them, so nobody knows which. Survive, and that glass is gone: 1 in 5, then 1 in 4."
                             : "The loser pulls. One chamber in six is loaded, and every empty click brings the bullet closer: 1 in 5, then 1 in 4. The risk under each name keeps score.",
                     }));
                 else
@@ -667,7 +667,7 @@ namespace LiarsDen.Presentation
                 {
                     Id = "poker", Face = "angle", Gate = true, Final = true, Next = "Keep playing  ›", Alt = "Back to menu",
                     Text = moonshine
-                        ? "Liar's Poker: Texas Hold'em over eight shots. Every call poisons one more of them. Fold or lose the showdown and you drink one. Win and you drink nothing."
+                        ? "Liar's Poker: Texas Hold'em over eight shots. Every call, I spike one more. Fold or lose the showdown and you drink one. Win and you drink nothing."
                         : "Liar's Poker: Texas Hold'em with bullets for chips. Each call loads another round. Fold or lose the showdown and you pull with all of them. Win and you pull nothing.",
                     OnNext = () => { ReleasePuppets(); Finish(); },
                     OnAlt = () => { Finish(); BackToMenu?.Invoke(); },

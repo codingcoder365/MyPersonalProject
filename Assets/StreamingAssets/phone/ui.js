@@ -129,10 +129,12 @@ function create(host, opts){
   const moonshine=()=>punishment==='moonshine';
   function punishmentText(value){
     const text=String(value==null?'':value);
-    return !moonshine()?text:text.replace(/picks up the revolver/g,'takes the house pour')
-      .replace(/takes the gun/g,'takes the house pour').replace(/bullets/g,'tainted measures').replace(/bullet/g,'tainted measure')
-      .replace(/Call to load another/g,'Call to add another').replace(/pull with/g,'drink with')
-      .replace(/jams 5% of the time/g,'5% chance to spit it out').replace(/loaded/g,'tainted').replace(/Load it\./g,'Pour it.');
+    return !moonshine()?text:text.replace(/picks up the revolver/g,'reaches for a shot')
+      .replace('Everyone antes one bullet. Call to load another, or fold and pull with what you’ve bet.',
+        'Every bet spikes one of 8 shots. Call to spike another, or fold and drink with what you’ve bet.')
+      .replace(/takes the gun/g,'drinks a shot').replace(/bullets/g,'spiked shots').replace(/bullet/g,'spiked shot')
+      .replace(/Call to load another/g,'Call to spike another').replace(/pull with/g,'drink with')
+      .replace(/jams 5% of the time/g,'5% chance to spit it out').replace(/loaded/g,'spiked').replace(/Load it\./g,'Spike it.');
   }
   function selectionChanged(){
     const count=role==='player' && V && V.myTurn && !pending ? (V.mode==='deck' ? sel.size : picking?1:0) : 0;
@@ -158,11 +160,11 @@ function create(host, opts){
       else if(v.mode==='poker' && v.poker){
         meta = p.coward ? 'coward-folded' : p.folded ? 'folded' : p.allin ? 'ALL IN' : 'in the hand';
         cyl = Array.from({length:8},(_,k)=>`<i class="${k<p.bet?'':'spent'}"></i>`).join('');
-        odds = p.coward ? 'safe this hand' : `${p.bet} of 8 ${moonshine()?'tainted':'loaded'}${p.bet>=8?' · 5% escape':''}`;
+        odds = p.coward ? 'safe this hand' : `${p.bet} of 8 ${moonshine()?'shots spiked':'loaded'}${p.bet>=8?' · 5% escape':''}`;
       } else {
         meta = `${p.cards} card${p.cards===1?'':'s'}`;
         cyl = Array.from({length:6},(_,k)=>`<i class="${k<p.shots?'spent':''}"></i>`).join('');
-        odds = `1 in ${6-p.shots} to ${moonshine()?'go ghost':'die'}`;
+        odds = moonshine()?`1 of ${6-p.shots} shot${p.shots===5?'':'s'} spiked`:`1 in ${6-p.shots} to die`;
       }
       el.querySelector('.cyl').classList.toggle('pours',moonshine());
       el.querySelector('.meta').textContent=meta; el.querySelector('.cyl').innerHTML=cyl; el.querySelector('.odds').textContent=odds;
@@ -182,7 +184,7 @@ function create(host, opts){
       const len=P.board.length, from = len>prevBoard ? prevBoard : 99; prevBoard=len;
       const board=[0,1,2,3,4].map(i=> i<len ? pCard(P.board[i], i>=from?'flip':'', i>=from?`style="animation-delay:${(i-from)*.15}s"`:'') : dCard('?')).join('');
       t.innerHTML=`<div class="lbl">${E.STAGES[P.stage]}</div><div class="board">${board}</div>
-        <div class="claim">${P.allin>=0 ? `<b>${esc(v.players[P.allin].name)} went all in.</b> Match with 8 ${moonshine()?'tainted measures':'bullets'} or fold.` : `${moonshine()?'Measures':'Bullets'} on the table: <b>${P.pot}</b>`}</div>`;
+        <div class="claim">${P.allin>=0 ? `<b>${esc(v.players[P.allin].name)} went all in.</b> Match with 8 ${moonshine()?'spiked shots':'bullets'} or fold.` : `${moonshine()?'Spiked shots':'Bullets'} on the table: <b>${P.pot}</b>`}</div>`;
     }
   }
   function renderControls(){
@@ -205,14 +207,14 @@ function create(host, opts){
       const P=v.poker; if(!P){ c.innerHTML=''; return; }
       const meP=me, n=meP.bet;
       let flag;
-      if(meP.folded) flag = meP.coward ? 'You coward-folded. Safe this hand.' : moonshine()?`You folded. Your pour has ${n} of 8 tainted measures.`:`You folded. You’ll pull with ${n} bullet${n===1?'':'s'}.`;
+      if(meP.folded) flag = meP.coward ? 'You coward-folded. Safe this hand.' : moonshine()?`You folded. ${n} of 8 shots spiked.`:`You folded. You’ll pull with ${n} bullet${n===1?'':'s'}.`;
       else if(v.myTurn) flag = P.allin>=0 ? 'Someone’s all in. Match or fold.' : picking ? 'Tap the card you want to swap.' : 'Your turn. Call or fold.';
       else flag=waitTxt;
       const canSwitch = my && P.allin<0 && P.stage<=1 && !v.switched;
       const cards=v.hand.map((x,i)=> picking&&my ? pCard(x,'pickable',`data-act="swap" data-i="${i}"`,'button') : pCard(x)).join('');
       const btns = P.allin>=0 && P.allin!==v.me
-        ? `<button class="btn red" data-act="match" ${dis}>Match: 8 ${moonshine()?'tainted measures':'bullets'}</button><button class="btn ghost" data-act="fold" ${dis}>Fold, ${moonshine()?'drink':'pull'} with ${n}</button>`
-        : `<button class="btn brass" data-act="call" ${dis}>Call: ${n} → ${Math.min(8,n+1)}</button><button class="btn ghost" data-act="fold" ${dis}>Fold, ${moonshine()?'drink':'pull'} with ${n}</button><button class="btn red" data-act="allin" ${dis}>All in</button>`;
+        ? `<button class="btn red" data-act="match" ${dis}>${moonshine()?'Match: all 8 spiked':'Match: 8 bullets'}</button><button class="btn ghost" data-act="fold" ${dis}>${moonshine()?`Fold: ${n}/8 spiked`:`Fold, pull with ${n}`}</button>`
+        : `<button class="btn brass" data-act="call" ${dis}>Call: ${n} → ${Math.min(8,n+1)}</button><button class="btn ghost" data-act="fold" ${dis}>${moonshine()?`Fold: ${n}/8 spiked`:`Fold, pull with ${n}`}</button><button class="btn red" data-act="allin" ${dis}>All in</button>`;
       c.innerHTML=`<div class="turnflag ${v.myTurn?'you':''}">${flag}</div>
         <div class="hand">${cards}</div>
         <div class="hint">${v.hand.length ? `Your best hand: ${E.handName(E.bestHand([...v.hand,...P.board]))}` : ''}</div>
@@ -242,7 +244,7 @@ function create(host, opts){
       h=`<div class="ovtitle disp ${s.lied?'red':'green'}">${s.lied?'Liar!':'Truth!'}</div>
         <p><b>${esc(a.name)}</b> claimed ${s.cards.length} ${s.cards.length===1?E.D1[s.table]:E.DK[s.table]}:</p>
         <div class="hand">${s.cards.map((c,i)=>dCard(c, 'flip '+(s.truth[i]?'good':'bad'), `style="animation-delay:${i*.18}s"`)).join('')}</div>
-        <p style="margin-top:12px">${s.lied ? `<b>${esc(a.name)}</b> takes ${moonshine()?'the house pour':'the gun'}.` : `<b>${esc(cl.name)}</b> was wrong and takes ${moonshine()?'the house pour':'the gun'}.`}</p>`;
+        <p style="margin-top:12px">${s.lied ? `<b>${esc(a.name)}</b> ${moonshine()?'drinks a shot':'takes the gun'}.` : `<b>${esc(cl.name)}</b> was wrong and ${moonshine()?'drinks a shot':'takes the gun'}.`}</p>`;
     } else if(s.kind==='showdown'){
       h=`<div class="ovtitle disp brass">Showdown</div><div class="revealrow">${s.board.map(c=>pCard(c,'sm')).join('')}</div>
         ${s.rows.map((r,k)=>`<div class="revealrow flip" style="animation-delay:${k*.25}s"><span class="e">${esc(P(r.pid).emoji)}</span>${r.hand.map(c=>pCard(c,'sm '+(r.win?'good':'bad'))).join('')}<span class="hn ${r.win?'win':''}">${esc(r.name)}</span></div>`).join('')}
@@ -250,12 +252,12 @@ function create(host, opts){
     } else if(s.kind==='pull'){
       const p=P(s.pid), you=s.pid===v.me, res=s.stage==='result';
       const who = you ? `You ${esc(s.why)}.` : `<b>${esc(p.name)}</b> ${esc(s.why)}.`;
-      const out = !res ? '' : s.dead ? `<span style="color:var(--red)">${moonshine()?'BAD BATCH!':esc(s.line)}</span>` : `<span style="color:var(--green)">${moonshine()?(s.jam?'Spat it out!':'Still standing.'):(s.jam?'It JAMMED!':'*click*')}</span>`;
+      const out = !res ? '' : s.dead ? `<span style="color:var(--red)">${moonshine()?'SPIKED!':esc(s.line)}</span>` : `<span style="color:var(--green)">${moonshine()?(s.jam?'Spat it out!':'Clean shot.'):(s.jam?'It JAMMED!':'*click*')}</span>`;
       const sceneClass=moonshine()?(res?(s.dead?'bad-batch':'good-batch'):'moon-wait'):(res&&s.dead?'banged':'');
       const prop=moonshine()?JUG:GUN.replace('class="gun"', `class="gun ${res?'':'shaking'}"`);
-      h=`${moonshine()?'<div class="lbl">THE HOUSE POUR</div>':''}<p>${who} Odds: <b>${esc(punishmentText(s.odds))}</b></p>
+      h=`${moonshine()?'<div class="lbl">SHOT-GLASS ROULETTE</div>':''}<p>${who} Odds: <b>${esc(punishmentText(s.odds))}</b></p>
         <div class="scene ${sceneClass}">${prop}<div class="victim ${res?(s.dead?'ghosted':''):moonshine()?'held-breath':'shaking'}">${res&&s.dead?'👻':esc(p.emoji)}</div></div>
-        <div class="result disp ${res?'':'dots'}">${!res&&moonshine()?'One bad batch':out}</div>`;
+        <div class="result disp ${res?'':'dots'}">${!res&&moonshine()?'Bottoms up…':out}</div>`;
       if(res && s.dead && you && root.navigator && navigator.vibrate) try{ navigator.vibrate([200,80,400]); }catch(e){}
     }
     box.innerHTML=h; ov.classList.add('show');

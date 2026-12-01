@@ -29,6 +29,11 @@ namespace LiarsDen.Presentation
         float phaseAt;
         const float LipHeight = .455f;
 
+        /// <summary>
+        /// Liar's Deck "spike and shuffle" (ShotTrays): the loser drinks one of their tray's shots, so the jug stays home.
+        /// Clouds, skull and reactions still play on the public result. (Claude, declared in AGENT_COORDINATION.md.)
+        /// </summary>
+        public bool DrinkFromGlass { get; set; }
         public Vector3 ReactionOrigin => effectOrigin;
         public bool IsDrinking => phase == 1;
         public bool PoisonVisible => phase == 2 && poisoned && Time.unscaledTime - phaseAt >= .18f;
@@ -108,7 +113,12 @@ namespace LiarsDen.Presentation
             if (!cameraRef) cameraRef = Camera.main;
             float age = Time.unscaledTime - phaseAt;
             float ease = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 8);
-            if (phase == 1 && victim)
+            if (phase == 1 && victim && DrinkFromGlass)
+            {
+                jug.SetPositionAndRotation(Vector3.Lerp(jug.position, home, ease), Quaternion.Slerp(jug.rotation, homeRotation, ease));
+                ResetCork(1);
+            }
+            else if (phase == 1 && victim)
             {
                 Vector3 mouth = victim.Head - Vector3.up * .17f + ToCamera(victim.Head) * .20f;
                 Quaternion facing = Quaternion.LookRotation(-ToCamera(victim.Head), Vector3.up);

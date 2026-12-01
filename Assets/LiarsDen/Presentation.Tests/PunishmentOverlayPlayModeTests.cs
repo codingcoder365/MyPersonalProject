@@ -42,31 +42,40 @@ namespace LiarsDen.Presentation.Tests
                 Pid = 0, Why = "called it wrong", Odds = "1 in 3", Dead = true, Jam = true, Line = "future gun gag" };
             overlay.Render(view);
             var result = Label("Revolver Banner/Result");
-            Assert.That(result.text, Is.EqualTo("One bad batch…"));
+            var glasses = canvas.transform.Find("Overlay/Revolver Banner/Shot Glasses").GetComponent<ShotGlassRow>();
+            Assert.That(result.text, Is.EqualTo("Bottoms up…"));
             Assert.That(result.color, Is.EqualTo(PlaceholderArt.Bone));
-            Assert.That(Label("Revolver Banner/Who").text, Does.Contain("1 in 3"));
+            Assert.That(Label("Revolver Banner/Who").text, Does.Contain("Drink 1 of 3 shots. One is spiked."), "public odds 1 in 3 as glasses");
+            Assert.That(glasses.gameObject.activeSelf, Is.True);
+            Assert.That(glasses.Total, Is.EqualTo(6));
+            Assert.That(glasses.Drunk, Is.EqualTo(3), "three of six already survived");
+            Assert.That(glasses.Landed, Is.EqualTo(-1), "the spin never shows the outcome");
             yield return null;
-            Assert.That(result.text, Does.Not.Contain("BAD BATCH!"));
+            Assert.That(result.text, Does.Not.Contain("SPIKED!"));
 
             view.Scene.Stage = PullStage.Result;
             overlay.Render(view);
-            Assert.That(result.text, Is.EqualTo("BAD BATCH!"));
+            Assert.That(result.text, Is.EqualTo("SPIKED!"));
             Assert.That(result.color, Is.EqualTo(PlaceholderArt.HellRed));
+            Assert.That(glasses.StateOf(glasses.Landed), Is.EqualTo(GlassState.Poisoned));
             view.Scene.Id++;
             view.Scene.Dead = false;
             view.Scene.Odds = "8 of 8 loaded, jams 5% of the time";
             overlay.Render(view);
             Assert.That(result.text, Is.EqualTo("Spat it out!"));
-            Assert.That(Label("Revolver Banner/Who").text, Does.Contain("8 of 8 tainted, 5% chance to spit it out"));
+            var visibleOdds = Label("Revolver Banner/Who").text.Replace("<b>", "").Replace("</b>", "");
+            Assert.That(visibleOdds, Does.Contain("All 8 shots are spiked. 5% chance to spit it out."));
+            Assert.That(glasses.StateOf(glasses.Landed), Is.EqualTo(GlassState.Clean));
             view.Scene.Id++;
             view.Scene.Jam = false;
             overlay.Render(view);
-            Assert.That(result.text, Is.EqualTo("Still standing."));
+            Assert.That(result.text, Is.EqualTo("Clean shot."));
 
             PunishmentSettings.SetStyle(PunishmentStyle.Revolver);
             overlay.Render(view); // Same scene, changed presentation: no stale moonshine result.
             Assert.That(result.text, Is.EqualTo("*click*"));
             Assert.That(Label("Revolver Banner/Who").text, Does.Contain("8 of 8 loaded, jams 5% of the time"));
+            Assert.That(glasses.gameObject.activeSelf, Is.False, "the revolver banner has no glasses");
         }
 
         [UnityTest]
@@ -80,7 +89,7 @@ namespace LiarsDen.Presentation.Tests
             var footer = Label("Panel/Footer");
             while (!footer.gameObject.activeSelf && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             Assert.That(footer.gameObject.activeSelf, Is.True);
-            Assert.That(footer.text, Does.Contain("takes the house pour"));
+            Assert.That(footer.text, Does.Contain("drinks a shot"));
             PunishmentSettings.SetStyle(PunishmentStyle.Revolver);
             view.Scene.Id++;
             overlay.Render(view);

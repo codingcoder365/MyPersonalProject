@@ -1,0 +1,575 @@
+using System;
+using System.Collections.Generic;
+using LiarsDen.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LiarsDen.Presentation
+{
+    /// <summary>
+    /// One shared service tray. It visits the public drinker and displays that player's surviving-shot
+    /// count, then returns to the House. Only public Shots/Alive/result views enter this presentation.
+    /// The single introductory spike is theatrical; no glass stores or predicts the hidden poison.
+    /// </summary>
+    public sealed class ShotTrays : MonoBehaviour
+    {
+        public const int ShotsPerTray = 6;
+        const float GlassHeight = .13f, Spacing = .088f, BoardHeight = .014f;
+        const float PopTime = .35f, DevilDelay = .55f, SwapTime = .17f;
+        const float PassTime = .42f, TickTime = .52f, FlyTime = .34f, ReturnTime = .4f;
+        const int Swaps = 5;
+
+        public Func<GameView> ViewSource;
+        public Func<bool> Wanted;
+        public Func<object> TableToken;
+        public MoonshineView Jug;
+
+        sealed class Glass
+        {
+            public Transform T;
+            public SpriteRenderer Sr;
+            public int Slot;
+            public GlassState State = GlassState.Full;
+            public float From, MoveT = 1, ArcUp, ArcOut, PopAt = -1, Flash, Lit;
+        }
+
+        CharacterView[] cast;
+        Vector3 tableCenter;
+        Camera cam;
+        Transform tray;
+        Text caption;
+        readonly List<Glass> glasses = new List<Glass>();
+        readonly List<SpriteRenderer> glassRenderers = new List<SpriteRenderer>();
+        readonly int[] survived = new int[4];
+        readonly bool[] alive = new bool[4];
+        readonly string[] names = new string[4];
+        DevilSpike devil;
+        DealerTrayHand hand;
+        PoisonRipple ripple;
+        Material boardMaterial;
+        AudioSource voice;
+        AudioClip clink, drip;
+        Sfx sfx;
+        static Sprite[] sprites;
+        readonly System.Random shuffle = new System.Random();
+
+        bool showing, introPending, devilSent;
+        object token;
+        int appliedVersion = int.MinValue, spikesLanded, swapsDone;
+        GameView lastView;
+        float introAt = -1, shuffleAt = -1;
+        int displayedSeat = -1, handledScene = -1, drinkSeat = -1, cursor = -1;
+        Glass drinkGlass;
+        float choosingAt, drinkAt, resultAt = -1, nextTick, tickInterval;
+        bool drinkSpiked;
+        enum Travel { None, Serving, Returning }
+        Travel travel;
+        Vector3 passFrom, passTo;
+        float passAt;
+
+        public static float TimeScale = 1;
+        static float clock;
+        static int clockFrame = -1;
+        public static float Now
+        {
+            get
+            {
+                if (Time.frameCount != clockFrame)
+                {
+                    clockFrame = Time.frameCount;
+                    clock += Mathf.Min(Time.unscaledDeltaTime, .1f) * TimeScale;
+                }
+                return clock;
+            }
+        }
+
+        public bool Showing => showing;
+        public bool IntroPlaying => introAt >= 0;
+        public int SpikesLanded => spikesLanded;
+        public bool Drinking => drinkGlass != null;
+        public bool Serving => travel == Travel.Serving;
+        public bool Returning => travel == Travel.Returning;
+        public int ServedSeat => displayedSeat;
+        public int VisibleTrays => showing && tray && tray.gameObject.activeInHierarchy ? 1 : 0;
+        public Vector3 TrayPosition => tray ? tray.position : HomePosition;
+        // Keep the shared tray clear of the jug and public-card readout at x0 / z-.55.
+        public Vector3 HomePosition => tableCenter + new Vector3(-.65f, .003f, -.95f);
+        public Vector3? DrinkPosition => drinkGlass != null ? drinkGlass.T.position : (Vector3?)null;
+        public DevilSpike Devil => devil;
+        public DealerTrayHand ServingHand => hand;
+        public PoisonRipple Ripple => ripple;
+        public IReadOnlyList<SpriteRenderer> GlassRenderers => glassRenderers;
+        public int DisplayedEmptyGlasses => Count(GlassState.Empty);
+        public int DisplayedFullGlasses => Count(GlassState.Full);
+        public bool ResultPoisonVisible => resultAt >= 0 && drinkSpiked && drinkGlass != null;
+        // Compatibility accessors now describe public per-player counters, not extra rendered trays.
+        public int EmptyGlasses(int seat) => seat >= 0 && seat < survived.Length ? survived[seat] : 0;
+        public int FullGlasses(int seat) => seat >= 0 && seat < survived.Length ? ShotsPerTray - survived[seat] : 0;
+        public float TrayAlpha(int seat) => VisibleTrays == 1 && seat == displayedSeat ? 1 : 0;
+        public Vector3 TrayCenter(int seat) => TrayPosition;
+
+        int Count(GlassState state)
+        {
+            int count = 0;
+            foreach (var g in glasses) if (g.State == state && g != drinkGlass) count++;
+            return count;
+        }
+
+        public static ShotTrays Create(CharacterView[] cast, Vector3 tableCenter)
+        {
+            var go = new GameObject("Moonshine Shot Trays");
+            var t = go.AddComponent<ShotTrays>();
+            t.cast = cast; t.tableCenter = tableCenter;
+            t.devil = DevilSpike.Create();
+            t.devil.transform.SetParent(go.transform, true);
+            t.hand = DealerTrayHand.Create(go.transform);
+            t.ripple = PoisonRipple.Create(go.transform);
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            t.boardMaterial = new Material(shader) { name = "Shared shot tray / weathered plank", color = PlaceholderArt.Hex("6b3a22") };
+            if (t.boardMaterial.HasProperty("_BaseColor")) t.boardMaterial.SetColor("_BaseColor", t.boardMaterial.color);
+            if (t.boardMaterial.HasProperty("_Smoothness")) t.boardMaterial.SetFloat("_Smoothness", .15f);
+            t.BuildTray();
+            t.BuildAudio();
+            t.Hide();
+            return t;
+        }
+
+        void BuildTray()
+        {
+            tray = new GameObject("Shared shot tray").transform;
+            tray.SetParent(transform, false);
+            var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            board.name = "Shared serving plank";
+            Destroy(board.GetComponent<Collider>());
+            board.transform.SetParent(tray, false);
+            board.transform.localScale = new Vector3(ShotsPerTray * Spacing + .03f, BoardHeight, .1f);
+            board.transform.localPosition = Vector3.up * BoardHeight * .5f;
+            board.GetComponent<Renderer>().sharedMaterial = boardMaterial;
+            for (int i = 0; i < ShotsPerTray; i++)
+            {
+                var go = new GameObject("Shot " + i);
+                go.transform.SetParent(tray, false);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = Sprites[(int)GlassState.Full];
+                glasses.Add(new Glass { T = go.transform, Sr = sr, Slot = i, From = SlotX(i) });
+                glassRenderers.Add(sr);
+            }
+            var label = new GameObject("Who is being served", typeof(RectTransform), typeof(Canvas));
+            label.transform.SetParent(tray, false);
+            var rect = (RectTransform)label.transform;
+            rect.localPosition = new Vector3(0, GlassHeight + .045f, 0);
+            rect.localScale = Vector3.one * .0022f;
+            rect.sizeDelta = new Vector2(320, 34);
+            label.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            caption = Ui.Label(rect, "Public tray count", "HOUSE SHOTS", 23, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
+            caption.supportRichText = false;
+            caption.rectTransform.Fill();
+        }
+
+        void Update()
+        {
+            if (!cam) cam = Camera.main;
+            var view = ViewSource?.Invoke();
+            bool wanted = Wanted != null && Wanted() && view != null && view.Mode == GameMode.Deck && view.Players != null;
+            if (!wanted) { if (showing) Hide(); return; }
+            var nextToken = TableToken?.Invoke();
+            if (!showing || !ReferenceEquals(nextToken, token) || view.Version < appliedVersion)
+            {
+                token = nextToken;
+                Begin();
+            }
+            if (view.Version != appliedVersion || !ReferenceEquals(view, lastView)) Apply(view);
+            Animate();
+        }
+
+        public void Begin()
+        {
+            showing = true;
+            handledScene = displayedSeat = -1;
+            introPending = true;
+            introAt = shuffleAt = -1;
+            spikesLanded = 0; devilSent = false; swapsDone = Swaps;
+            ResetDrink(); travel = Travel.None;
+            devil.Cancel(); hand.Hide(); ripple.Cancel();
+            appliedVersion = int.MinValue; lastView = null;
+            Array.Clear(survived, 0, survived.Length);
+            for (int i = 0; i < alive.Length; i++) alive[i] = true;
+            tray.gameObject.SetActive(true);
+            tray.position = HomePosition;
+            ConfigureGlasses(0);
+            if (Jug) Jug.DrinkFromGlass = true;
+        }
+
+        public void Hide()
+        {
+            showing = false;
+            ResetDrink(); travel = Travel.None;
+            if (devil) devil.Cancel();
+            if (hand) hand.Hide();
+            if (ripple) ripple.Cancel();
+            if (voice) voice.Stop();
+            introAt = shuffleAt = -1;
+            token = null;
+            if (Jug) Jug.DrinkFromGlass = false;
+            if (tray) tray.gameObject.SetActive(false);
+        }
+
+        public void Apply(GameView view)
+        {
+            if (view == null || view.Players == null) return;
+            appliedVersion = view.Version; lastView = view;
+            bool fresh = true;
+            for (int i = 0; i < survived.Length; i++)
+            {
+                var player = i < view.Players.Length ? view.Players[i] : null;
+                survived[i] = player != null ? Mathf.Clamp(player.Shots, 0, ShotsPerTray - 1) : 0;
+                alive[i] = player != null && player.Alive;
+                names[i] = player != null ? player.Name : "Player";
+                if (survived[i] > 0 || !alive[i]) fresh = false;
+            }
+            if (introPending)
+            {
+                introPending = false;
+                if (fresh && view.Scene == null) StartIntro();
+            }
+            var scene = view.Scene;
+            if (scene != null && scene.Kind == SceneKind.Pull && scene.Pid >= 0 && scene.Pid < survived.Length)
+            {
+                if (scene.Id != handledScene)
+                {
+                    handledScene = scene.Id;
+                    bool result = scene.Stage == PullStage.Result;
+                    // A late result already includes the newly survived shot. Reconstruct its pre-drink
+                    // count only after the result is public; never inspect Dead/ Jam while spinning.
+                    int before = survived[scene.Pid];
+                    if (result && (!scene.Dead || scene.Jam)) before = Mathf.Max(0, before - 1);
+                    BeginDrink(scene.Pid, before, result);
+                }
+                if (scene.Stage == PullStage.Result && drinkSeat >= 0 && resultAt < 0) Result(scene.Dead && !scene.Jam);
+            }
+            else if (drinkSeat >= 0) FinishDrink();
+            else if (displayedSeat >= 0 && travel == Travel.None && !IntroPlaying) SyncEmpties(survived[displayedSeat]);
+            UpdateCaption();
+        }
+
+        void UpdateCaption()
+        {
+            caption.text = displayedSeat < 0 ? "HOUSE SHOTS" :
+                names[displayedSeat] + "  ·  " + (ShotsPerTray - survived[displayedSeat]) + " FULL";
+        }
+
+        void StartIntro()
+        {
+            introAt = Now; swapsDone = 0;
+            foreach (var g in glasses) g.PopAt = introAt + g.Slot * .045f;
+        }
+
+        void UpdateIntro(float now)
+        {
+            if (introAt < 0) return;
+            if (!devilSent && now >= introAt + DevilDelay)
+            {
+                devilSent = true;
+                var target = glasses[shuffle.Next(glasses.Count)];
+                devil.Visit(new[] { target.T.position + Vector3.up * GlassHeight * .82f }, _ =>
+                {
+                    if (!showing || introAt < 0) return;
+                    spikesLanded++;
+                    ripple.Play(target.T.position + Vector3.up * (GlassHeight * .82f + .002f), .068f);
+                    Play(drip, .5f);
+                });
+            }
+            // Real-time ripple must fully disappear before shuffling. It never leaves a permanent tint
+            // that could identify the theatrically spiked glass when a player later drinks.
+            if (devilSent && !devil.Busy && !ripple.Playing && shuffleAt < 0) shuffleAt = now;
+            if (shuffleAt < 0) return;
+            if (swapsDone < Swaps && now >= shuffleAt + swapsDone * SwapTime)
+            {
+                if (swapsDone == 0) { ripple.Cancel(); foreach (var g in glasses) g.Flash = 0; }
+                Swap(); swapsDone++;
+                Play(clink, .25f);
+            }
+            if (swapsDone == Swaps && now >= shuffleAt + Swaps * SwapTime) introAt = shuffleAt = -1;
+        }
+
+        void SettleIntro()
+        {
+            devil.Cancel(); ripple.Cancel();
+            introAt = shuffleAt = -1; swapsDone = Swaps;
+            foreach (var g in glasses) { g.MoveT = 1; g.PopAt = -1; g.Flash = 0; }
+        }
+
+        void Swap()
+        {
+            var full = glasses.FindAll(g => g.State == GlassState.Full && g != drinkGlass);
+            if (full.Count < 2) return;
+            int a = shuffle.Next(full.Count), b = shuffle.Next(full.Count - 1);
+            if (b >= a) b++;
+            int from = full[a].Slot;
+            Move(full[a], full[b].Slot, .075f, -.06f);
+            Move(full[b], from, .02f, .05f);
+        }
+
+        void BeginDrink(int seat, int before, bool lateJoin)
+        {
+            if (drinkSeat >= 0) FinishDrink();
+            SettleIntro();
+            displayedSeat = drinkSeat = seat;
+            resultAt = -1; drinkSpiked = false; cursor = -1;
+            ConfigureGlasses(before);
+            choosingAt = Now + (lateJoin ? 0 : PassTime);
+            nextTick = choosingAt; tickInterval = .07f;
+            if (lateJoin)
+            {
+                travel = Travel.None; hand.Hide(); tray.position = ServicePosition(seat);
+                Pick();
+            }
+            else StartPass(ServicePosition(seat), Travel.Serving);
+        }
+
+        Vector3 ServicePosition(int seat)
+        {
+            var spot = cast != null && seat < cast.Length && cast[seat] ? cast[seat].TableSpot : tableCenter;
+            Vector3 fwd = FlatForward();
+            float dx = spot.x - tableCenter.x;
+            bool inner = Mathf.Abs(dx) < 1;
+            var center = inner ? spot + fwd * .24f : spot - fwd * .58f;
+            center.x = tableCenter.x + dx * (inner ? 1 : .9f);
+            center.y = tableCenter.y + .003f;
+            return center;
+        }
+
+        void StartPass(Vector3 target, Travel direction)
+        {
+            passFrom = tray.position; passTo = target; passAt = Now; travel = direction;
+        }
+
+        void Pick()
+        {
+            if (drinkGlass != null) return;
+            foreach (var g in glasses)
+                if (g.State == GlassState.Full && (cursor < 0 || cursor == g.Slot)) { drinkGlass = g; break; }
+            if (drinkGlass == null) drinkGlass = glasses.Find(g => g.State == GlassState.Full);
+            drinkAt = Now;
+            if (drinkGlass != null) drinkGlass.Lit = 1;
+        }
+
+        void Result(bool spiked)
+        {
+            resultAt = Now; drinkSpiked = spiked;
+            if (drinkGlass == null) Pick();
+            if (drinkGlass != null)
+            {
+                drinkGlass.Sr.sprite = Sprites[(int)(spiked ? GlassState.Poisoned : GlassState.Clean)];
+                drinkGlass.Flash = spiked ? 1 : 0;
+            }
+            Play(clink, spiked ? .15f : .3f);
+        }
+
+        void FinishDrink()
+        {
+            int seat = drinkSeat;
+            var used = drinkGlass;
+            bool clean = resultAt >= 0 && !drinkSpiked;
+            ResetDrink();
+            if (used != null && clean) SetState(used, GlassState.Empty);
+            if (seat >= 0) SyncEmpties(survived[seat]);
+            foreach (var g in glasses) { g.Lit = 0; g.Flash = 0; }
+            StartPass(HomePosition, Travel.Returning);
+            UpdateCaption();
+        }
+
+        void ResetDrink()
+        {
+            drinkGlass = null; drinkSeat = -1; resultAt = -1; cursor = -1; drinkSpiked = false;
+        }
+
+        void ConfigureGlasses(int empties)
+        {
+            for (int i = 0; i < glasses.Count; i++)
+            {
+                var g = glasses[i];
+                g.Slot = i; g.From = SlotX(i); g.MoveT = 1; g.PopAt = -1; g.Flash = g.Lit = 0;
+                SetState(g, i >= ShotsPerTray - empties ? GlassState.Empty : GlassState.Full);
+            }
+        }
+
+        void SyncEmpties(int empties)
+        {
+            int have = 0;
+            foreach (var g in glasses) if (g.State == GlassState.Empty) have++;
+            for (int i = glasses.Count - 1; i >= 0 && have < empties; i--)
+                if (glasses[i].State != GlassState.Empty && glasses[i] != drinkGlass) { SetState(glasses[i], GlassState.Empty); have++; }
+            for (int i = 0; i < glasses.Count && have > empties; i++)
+                if (glasses[i].State == GlassState.Empty) { SetState(glasses[i], GlassState.Full); have--; }
+            // A public poison result is transient: all unconsumed glasses return to the same ordinary art.
+            foreach (var g in glasses) if (g != drinkGlass && g.State != GlassState.Empty) SetState(g, GlassState.Full);
+            Relayout();
+        }
+
+        static void SetState(Glass g, GlassState state)
+        {
+            g.State = state; g.Sr.sprite = Sprites[(int)state]; g.T.gameObject.SetActive(true);
+        }
+
+        void Relayout()
+        {
+            var order = new List<Glass>(glasses);
+            order.Sort((a, b) =>
+            {
+                int x = a.State == GlassState.Full ? 0 : 1, y = b.State == GlassState.Full ? 0 : 1;
+                return x != y ? x - y : a.Slot - b.Slot;
+            });
+            for (int i = 0; i < order.Count; i++) if (order[i].Slot != i) Move(order[i], i, .02f, 0);
+        }
+
+        void Move(Glass g, int slot, float up, float outwards)
+        {
+            g.From = CurrentX(g); g.Slot = slot; g.MoveT = 0; g.ArcUp = up; g.ArcOut = outwards;
+        }
+
+        Vector3 FlatForward()
+        {
+            Vector3 fwd = cam ? cam.transform.forward : Vector3.forward;
+            fwd.y = 0;
+            return fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+        }
+
+        void Animate()
+        {
+            float now = Now, dt = Mathf.Min(Time.unscaledDeltaTime, .05f) * TimeScale;
+            UpdateIntro(now);
+            tray.rotation = Quaternion.LookRotation(FlatForward(), Vector3.up);
+            if (travel != Travel.None)
+            {
+                float progress = Mathf.Clamp01((now - passAt) / PassTime);
+                float ease = Mathf.SmoothStep(0, 1, progress);
+                tray.position = Vector3.Lerp(passFrom, passTo, ease) + Vector3.up * Mathf.Sin(progress * Mathf.PI) * .012f;
+                hand.SetPose(tray.position, passTo - passFrom, Mathf.SmoothStep(0, 1, Mathf.Sin(progress * Mathf.PI)));
+                if (progress >= 1) { travel = Travel.None; hand.Hide(); }
+            }
+            else hand.Hide();
+
+            if (drinkSeat >= 0 && drinkGlass == null && now >= choosingAt)
+            {
+                if (now >= nextTick)
+                {
+                    var full = glasses.FindAll(g => g.State == GlassState.Full);
+                    full.Sort((a, b) => a.Slot - b.Slot);
+                    if (full.Count > 0)
+                    {
+                        int at = full.FindIndex(g => g.Slot == cursor);
+                        cursor = full[(at + 1) % full.Count].Slot;
+                    }
+                    nextTick = now + tickInterval; tickInterval = Mathf.Min(.22f, tickInterval * 1.15f);
+                    Play(clink, .08f);
+                }
+                if (now - choosingAt >= TickTime || resultAt >= 0) Pick();
+            }
+            if (drinkGlass != null && resultAt >= 0 && now - resultAt > (drinkSpiked ? 1.55f : .7f + ReturnTime)) FinishDrink();
+            foreach (var g in glasses) AnimateGlass(g, now, dt);
+        }
+
+        void AnimateGlass(Glass g, float now, float dt)
+        {
+            g.MoveT = Mathf.Min(1, g.MoveT + dt / SwapTime);
+            float e = Mathf.SmoothStep(0, 1, g.MoveT), arc = Mathf.Sin(e * Mathf.PI);
+            bool lit = drinkSeat >= 0 && drinkGlass == null && g.Slot == cursor;
+            g.Lit = Mathf.MoveTowards(g.Lit, lit ? 1 : 0, dt * 12);
+            float pop = g.PopAt < 0 ? 1 : EaseOutBack(Mathf.Clamp01((now - g.PopAt) / PopTime));
+            var local = new Vector3(Mathf.Lerp(g.From, SlotX(g.Slot), e), BoardHeight + arc * g.ArcUp + g.Lit * .018f, -arc * g.ArcOut);
+            Vector3 world = tray.TransformPoint(local);
+            Quaternion rotation = tray.rotation;
+            float scale = Mathf.Max(.001f, pop) * (1 + g.Lit * .12f);
+            if (g == drinkGlass && cast != null && drinkSeat < cast.Length && cast[drinkSeat])
+            {
+                var victim = cast[drinkSeat];
+                Vector3 toCamera = cam ? cam.transform.position - victim.Head : Vector3.back;
+                toCamera.y = 0;
+                toCamera = toCamera.sqrMagnitude > 1e-4f ? toCamera.normalized : Vector3.back;
+                Vector3 mouth = victim.Head - Vector3.up * .2f + toCamera * .2f;
+                float fly = Mathf.SmoothStep(0, 1, Mathf.Clamp01((now - drinkAt) / FlyTime));
+                float tip = Mathf.SmoothStep(0, 1, Mathf.Clamp01((now - drinkAt - FlyTime * .8f) / .35f));
+                if (resultAt >= 0 && !drinkSpiked)
+                {
+                    float back = Mathf.SmoothStep(0, 1, Mathf.Clamp01((now - resultAt - .7f) / ReturnTime));
+                    fly *= 1 - back; tip *= 1 - back;
+                }
+                else if (resultAt >= 0)
+                {
+                    float slip = Mathf.Clamp01((now - resultAt - .9f) / .6f);
+                    mouth += Vector3.down * slip * slip * .9f;
+                    tip = Mathf.Lerp(tip, 2.2f, slip);
+                }
+                world = Vector3.Lerp(world, mouth, fly) + Vector3.up * Mathf.Sin(fly * Mathf.PI) * .12f;
+                rotation = Quaternion.AngleAxis(-75 * tip, cam ? cam.transform.forward : Vector3.forward) * rotation;
+                scale *= Mathf.Lerp(1, 1.15f, fly);
+            }
+            g.T.SetPositionAndRotation(world, rotation);
+            g.T.localScale = Vector3.one * scale;
+            g.Flash = Mathf.Max(0, g.Flash - dt * (g == drinkGlass ? .4f : 1.6f));
+            var color = Color.Lerp(Color.white, new Color(.55f, 1, .35f, 1), g.Flash);
+            if (g.State == GlassState.Empty && g != drinkGlass) color *= new Color(.8f, .8f, .8f, .75f);
+            g.Sr.color = color;
+        }
+
+        float CurrentX(Glass g) => Mathf.Lerp(g.From, SlotX(g.Slot), Mathf.SmoothStep(0, 1, g.MoveT));
+        static float SlotX(int slot) => (slot - (ShotsPerTray - 1) * .5f) * Spacing;
+        static float EaseOutBack(float x)
+        {
+            const float c1 = 1.70158f, c3 = c1 + 1;
+            float u = x - 1;
+            return 1 + c3 * u * u * u + c1 * u * u;
+        }
+
+        static Sprite[] Sprites
+        {
+            get
+            {
+                if (sprites != null && sprites[0]) return sprites;
+                sprites = new Sprite[4];
+                for (int i = 0; i < sprites.Length; i++)
+                    sprites[i] = ShotGlassRow.MakeGlassSprite((GlassState)i, ShotGlassArt.Height / GlassHeight, new Vector2(.5f, 0));
+                return sprites;
+            }
+        }
+
+        void BuildAudio()
+        {
+            voice = gameObject.AddComponent<AudioSource>(); voice.playOnAwake = false; voice.spatialBlend = 0; voice.volume = .5f;
+            const int rate = 44100;
+            clink = Synth("shot_glass_clink", .16f, rate, (t, n) =>
+                (Mathf.Sin(2 * Mathf.PI * 2480 * t) * .5f + Mathf.Sin(2 * Mathf.PI * 3720 * t) * .3f) * Mathf.Exp(-t * 38));
+            var rng = new System.Random(66);
+            drip = Synth("poison_drip", .3f, rate, (t, n) =>
+            {
+                float plink = Mathf.Sin(2 * Mathf.PI * Mathf.Lerp(1300, 420, t / .08f) * t) * (t < .08f ? Mathf.Exp(-t * 30) : 0);
+                float hiss = ((float)rng.NextDouble() * 2 - 1) * .18f * Mathf.Clamp01((t - .05f) * 12) * Mathf.Exp(-(t - .05f) * 10);
+                return plink * .7f + hiss;
+            });
+        }
+
+        static AudioClip Synth(string name, float seconds, int rate, Func<float, int, float> f)
+        {
+            int n = (int)(seconds * rate); var data = new float[n];
+            for (int i = 0; i < n; i++) data[i] = Mathf.Clamp(f(i / (float)rate, i), -1, 1) * .8f;
+            var clip = AudioClip.Create(name, n, 1, rate, false); clip.SetData(data, 0); return clip;
+        }
+
+        void Play(AudioClip clip, float volume)
+        {
+            if (!clip || !voice) return;
+            if (!sfx) sfx = FindAnyObjectByType<Sfx>();
+            if (sfx && sfx.Muted) return;
+            voice.PlayOneShot(clip, volume);
+        }
+
+        void OnDisable() { if (showing) Hide(); }
+        void OnDestroy()
+        {
+            if (boardMaterial) Destroy(boardMaterial);
+            if (clink) Destroy(clink);
+            if (drip) Destroy(drip);
+        }
+    }
+}

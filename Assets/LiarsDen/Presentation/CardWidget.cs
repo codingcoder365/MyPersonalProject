@@ -28,7 +28,7 @@ namespace LiarsDen.Presentation
         const float FlipDuration = 0.30f, DealDuration = 0.46f;
         float lift, liftTarget, liftVelocity, hover, pointerLean;
         float flipTime = FlipDuration, flipDelay, dealTime = DealDuration, dealDelay;
-        float restLean, dealLean, baseOpacity = 1, selectionTime = 1;
+        float restLean, dealLean, selectionTime = 1;
         bool hovered, pressed, requestedFaceKnown, pendingFace, displayingFace;
         Card requestedFace, displayedFace;
         int artworkRevision = -1;
@@ -133,9 +133,10 @@ namespace LiarsDen.Presentation
             indexSuit.SetSuit(card.IsDeckCard ? 3 : card.Suit);
             indexSuit.color = indexLabel.color;
             // Match the traditional packs' paper without tinting their complete illustrations.
-            readableIndex.color = CardArtwork.CurrentStyle == CardStyle.Gilded ? PlaceholderArt.Hex("efe3c9")
-                : CardArtwork.CurrentStyle == CardStyle.Moonshine ? PlaceholderArt.Hex("eef0e8")
-                : CardArtwork.CurrentStyle == CardStyle.Classic ? PlaceholderArt.Hex("fffdf4") : Paper;
+            // Match the stock in each bundled texture, so the enlarged index reads as ink on the card.
+            readableIndex.color = CardArtwork.CurrentStyle == CardStyle.Gilded ? PlaceholderArt.Hex("efe3cd")
+                : CardArtwork.CurrentStyle == CardStyle.Moonshine ? PlaceholderArt.Hex("e8edf0")
+                : CardArtwork.CurrentStyle == CardStyle.Classic ? PlaceholderArt.Hex("f8f2e6") : Paper;
         }
 
         static void AddArtShadow(Image image)
@@ -325,7 +326,8 @@ namespace LiarsDen.Presentation
         public void SetRing(Color c) => ring.color = c;
         public void SetDim(bool dim)
         {
-            baseOpacity = dim ? 0.72f : 1;
+            // Keep overlapping paper layers opaque: fading them individually makes
+            // the rank patch brighter than the face, which looks like a selection.
             if (button) button.interactable = !dim;
         }
         public void SetLift(float pixels)
@@ -378,7 +380,7 @@ namespace LiarsDen.Presentation
             float scale = (pressed && canHover ? 0.975f : 1 + hover * 0.025f) * Mathf.Lerp(0.96f, 1, arriveEase);
             var size = new Vector3(flipScale * scale, scale, 1);
             var rotation = Quaternion.Euler(0, 0, restLean + hover * pointerLean + dealLean * (1 - arriveEase));
-            float alpha = baseOpacity * Mathf.Clamp01(arrival * 6);
+            float alpha = Mathf.Clamp01(arrival * 6);
             if ((body.anchoredPosition - position).sqrMagnitude > 0.0001f) body.anchoredPosition = position;
             if ((body.localScale - size).sqrMagnitude > 0.000001f) body.localScale = size;
             if (Quaternion.Angle(body.localRotation, rotation) > 0.01f) body.localRotation = rotation;

@@ -28,7 +28,10 @@ namespace LiarsDen.Presentation
         static bool Moonshine => PunishmentSettings.Style == PunishmentStyle.Moonshine;
 
         static string Odds(string value) => !Moonshine || string.IsNullOrEmpty(value) ? value
-            : value.Replace("loaded", "tainted").Replace("jams 5% of the time", "5% chance to spit it out");
+            : value.Replace("loaded", "spiked").Replace("jams 5% of the time", "5% chance to spit it out");
+        /// <summary>Moonshine is shot-glass roulette: the Devil spiked the shots and shuffled them (ShotGlassRow).</summary>
+        static string Pays => Moonshine ? "drinks a shot" : "takes the gun";
+        ShotGlassRow glasses;
 
         public void Build(RectTransform canvasRoot)
         {
@@ -68,6 +71,8 @@ namespace LiarsDen.Presentation
             bannerResult = Ui.Label(banner, "Result", "", 58, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Bold, true);
             bannerResult.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 14), new Vector2(960, 76));
             bannerGroup = banner.gameObject.AddComponent<CanvasGroup>();
+            glasses = ShotGlassRow.Create(banner, 58f);
+            ((RectTransform)glasses.transform).Place(new Vector2(.5f, 1f), new Vector2(.5f, 1f), new Vector2(0, -62), Vector2.zero);
 
             Hide();
         }
@@ -81,6 +86,7 @@ namespace LiarsDen.Presentation
             verdictCards.Clear(); verdictRings.Clear();
             panel.gameObject.SetActive(false);
             banner.gameObject.SetActive(false);
+            if (glasses) glasses.Clear();
         }
 
         public void Render(GameView v)
@@ -137,8 +143,7 @@ namespace LiarsDen.Presentation
                 c.SetRing(Color.clear);
                 verdictCards.Add(c); verdictRings.Add(s.Truth[i] ? PlaceholderArt.Good : PlaceholderArt.HellRed);
             }
-            string penalty = Moonshine ? "the house pour" : "the gun";
-            SetFooter(s.Lied ? $"<b>{Name(v, s.Accused)}</b> takes {penalty}." : $"<b>{Name(v, s.Caller)}</b> was wrong and takes {penalty}.");
+            SetFooter(s.Lied ? $"<b>{Name(v, s.Accused)}</b> {Pays}." : $"<b>{Name(v, s.Caller)}</b> was wrong and {Pays}.");
             verdictTitle = title.text; verdictColor = title.color; verdictFooter = footer.text;
             title.text = "Let's see…"; title.color = PlaceholderArt.Bone; footer.gameObject.SetActive(false);
             verdictAt = Time.unscaledTime + .30f + (s.Cards.Count - 1) * .055f;
@@ -176,20 +181,37 @@ namespace LiarsDen.Presentation
         {
             bool you = s.Pid == v.Me, result = s.Stage == PullStage.Result;
             string who = you ? $"You {Ui.Esc(s.Why)}." : $"<b>{Name(v, s.Pid)}</b> {Ui.Esc(s.Why)}.";
-            bannerWho.text = $"{who}  Odds: <b>{Ui.Esc(Odds(s.Odds))}</b>";
+            if (Moonshine)
+            {
+                // Shot-glass roulette, built only from the public odds text so it always matches the banner.
+                bool poker = v.Mode == GameMode.Poker || (s.Odds != null && s.Odds.Contains(" of "));
+                if (poker) glasses.Present(8, 0, ShotGlassRow.PoisonedFromOdds(s.Odds, 1));
+                else glasses.Present(6, 6 - ShotGlassRow.LeftFromDeckOdds(s.Odds), 1);
+                if (!result) { if (poker) glasses.SpikeThenSpin(); else glasses.Spin(); }
+                else glasses.Land(s.Dead);
+                string jam = poker && glasses.Poisoned >= 8 ? " 5% chance to spit it out." : "";
+                bannerWho.text = $"{who}  <b>{glasses.Caption}</b>{jam}";
+                banner.sizeDelta = new Vector2(1000, 236);
+            }
+            else
+            {
+                glasses.Clear();
+                bannerWho.text = $"{who}  Odds: <b>{Ui.Esc(Odds(s.Odds))}</b>";
+                banner.sizeDelta = new Vector2(1000, 150);
+            }
             if (!result)
             {
-                bannerResult.text = Moonshine ? "One bad batch…" : "…";
+                bannerResult.text = Moonshine ? "Bottoms up…" : "…";
                 bannerResult.color = PlaceholderArt.Bone;
             }
             else if (s.Dead)
             {
-                bannerResult.text = Moonshine ? "BAD BATCH!" : Ui.Esc(s.Line);
+                bannerResult.text = Moonshine ? "SPIKED!" : Ui.Esc(s.Line);
                 bannerResult.color = PlaceholderArt.HellRed;
             }
             else
             {
-                bannerResult.text = Moonshine ? (s.Jam ? "Spat it out!" : "Still standing.") : (s.Jam ? "It JAMMED!" : "*click*");
+                bannerResult.text = Moonshine ? (s.Jam ? "Spat it out!" : "Clean shot.") : (s.Jam ? "It JAMMED!" : "*click*");
                 bannerResult.color = PlaceholderArt.Good;
             }
             bannerOn = true;

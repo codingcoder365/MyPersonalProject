@@ -69,7 +69,7 @@ test('emote receive dispatch survives spectator mode and ignores a socket replac
 test('host punishment stays outside the Core view and reaches phone/lobby presentation',()=>{
   const p=phone();p.connect();
   p.receive({op:'lobby',mode:'deck',names:['Phone'],seated:true,punishment:'moonshine'});
-  assert.match(p.app.innerHTML,/Moonshine · the house pour/);
+  assert.match(p.app.innerHTML,/Moonshine · shot-glass roulette/);
   p.receive({op:'state',role:'player',punishment:'moonshine',v:{me:0,hand:['K']}});
   assert.equal(p.metadata[0].punishment,'moonshine');assert.equal(p.views[0].punishment,undefined);
   p.receive({op:'state',role:'player',v:{me:0,hand:['Q']}});

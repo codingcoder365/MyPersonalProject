@@ -142,7 +142,7 @@ namespace LiarsDen.Presentation
             bool moonshine = shownPunishment == "moonshine";
             Ui.SetButton(punishmentButton, "House rules: " + (moonshine ? "Moonshine" : "Revolver") + "  ›", !session.InGame);
             modeDescription.text = session.Mode == GameMode.Deck ? "Play face down. Call bluffs. Survive the house." :
-                moonshine ? "Hold'em with tainted measures as your bet." : "Hold'em with bullets as your bet.";
+                moonshine ? "Hold'em where every bet spikes another of 8 shots." : "Hold'em with bullets as your bet.";
             hostPlays.SetIsOnWithoutNotify(session.HostPlays);
             hostName.interactable = session.HostPlays;
             hostNameLabel.color = session.HostPlays ? PlaceholderArt.Brass : new Color(1, 1, 1, 0.35f);

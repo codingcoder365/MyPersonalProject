@@ -18,13 +18,14 @@ namespace LiarsDen.Presentation
         public static string PresentMessage(string text)
         {
             if (Style != PunishmentStyle.Moonshine || string.IsNullOrEmpty(text)) return text;
-            return text.Replace("picks up the revolver…", "takes the house pour…")
+            // Shot-glass roulette: the Devil spikes shots and shuffles them; losers drink one.
+            return text.Replace("picks up the revolver…", "reaches for a shot…")
                 .Replace("Everyone antes one bullet. Call to load another, or fold and pull with what you’ve bet.",
-                    "Everyone risks one tainted measure. Call to add another, or fold and drink what you’ve bet.")
-                .Replace(" bullets riding.", " tainted measures riding.")
+                    "Every bet spikes one of 8 shots. Call to spike another, or fold and drink with what you’ve bet.")
+                .Replace(" bullets riding.", " spiked shots riding.")
                 .Replace("folded and will pull with", "folded and will drink with")
-                .Replace(" bullets! Everyone else", " tainted measures! Everyone else")
-                .Replace(" bullet.", " tainted measure.").Replace(" bullets.", " tainted measures.");
+                .Replace(" bullets! Everyone else", " spiked shots! Everyone else")
+                .Replace(" bullet.", " spiked shot.").Replace(" bullets.", " spiked shots.");
         }
     }
 }

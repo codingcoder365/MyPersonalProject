@@ -1,0 +1,58 @@
+{
+  "original": "Original Blender geometry authored for The Racket (Liars Den); no third-party assets",
+  "builder": "tools/art/build_devil_vial.py",
+  "source": "ArtSource/DevilVial.blend",
+  "export": "FBX",
+  "units": "metres",
+  "source_up": "Blender +Z",
+  "fbx_axes": {
+    "forward": "-Z",
+    "up": "Y"
+  },
+  "parts": [
+    "DevilVial"
+  ],
+  "pivots_blender": {
+    "DevilVial": [
+      0.04547572508454323,
+      0.0,
+      0.08340837806463242
+    ]
+  },
+  "vial_axis_blender": [
+    0.47869184613227844,
+    0.0,
+    0.8779829740524292
+  ],
+  "notes": "Pivot is the vial mouth; the axis points from the base to the mouth.",
+  "materials": {
+    "DV_Devil_c0392b": "#c0392b",
+    "DV_DevilDark_86221d": "#86221d",
+    "DV_Claw_211a1d": "#211a1d",
+    "DV_Cuff_f2dfb9": "#f2dfb9",
+    "DV_Sleeve_2a2433": "#2a2433",
+    "DV_Smoke_5d5266": "#5d5266",
+    "DV_Brass_d6aa60": "#d6aa60",
+    "DV_Ink_1d1a22": "#1d1a22",
+    "DV_VialGlass_2e6a45": "#2e6a45",
+    "DV_Poison_8fe04a": "#8fe04a",
+    "DV_Label_efe3c2": "#efe3c2",
+    "DV_LabelInk_2a1c1e": "#2a1c1e"
+  },
+  "fbx_audit": {
+    "fbx_version": 7400,
+    "UnitScaleFactor": 100.0,
+    "model_transforms": {
+      "DevilVial": {}
+    },
+    "geometry_bounds": {
+      "DevilVial": {
+        "size": [
+          0.39532603323459625,
+          0.2772169690579176,
+          0.11099997907876968
+        ]
+      }
+    }
+  }
+}

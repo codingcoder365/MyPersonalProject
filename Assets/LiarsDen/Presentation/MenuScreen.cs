@@ -121,8 +121,8 @@ namespace LiarsDen.Presentation
             Highlight(pokerButton, m == GameMode.Poker);
             bool moonshine = PunishmentSettings.Style == PunishmentStyle.Moonshine;
             blurb.text = m == GameMode.Deck
-                ? "Play 1–3 cards face down. Tell a convincing lie.\nCall the bluff — somebody " + (moonshine ? "takes the house pour." : "takes the revolver.")
-                : (moonshine ? "Texas Hold'em. Bet tainted measures, not chips." : "Texas Hold'em with bullets instead of chips.") + "\nCall, fold, or go all in. Keep your nerve.";
+                ? "Play 1–3 cards face down. Tell a convincing lie.\n" + (moonshine ? "Losers drink 1 of 6 shots. One is spiked." : "Call the bluff — somebody takes the revolver.")
+                : (moonshine ? "Texas Hold'em. Every bet spikes another of 8 shots." : "Texas Hold'em with bullets instead of chips.") + "\nCall, fold, or go all in. Keep your nerve.";
             Ui.SetButton(punishmentButton, "House rules: " + PunishmentSettings.Label + "  ›", true);
         }
         static void Highlight(Button b, bool on)

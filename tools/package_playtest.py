@@ -46,8 +46,11 @@ Voice: off when joining. Click Voice on, then hold V to speak; release to stop.
 Typing, focus loss, sound mute, leaving and shutdown stop microphone capture.
 Emotes: six original cast reactions, with a cooldown and a local mute option.
 House rules: Moonshine is the default; Revolver uses the same game rules and odds.
+The Devil spikes one shared serving tray, then shuffles and passes it to the drinker.
+The green ripple fades before the shuffle. Remaining shots still belong to each player.
 Cards: cycle Classic, House, Moonshine and Gilded from the menu.
 The larger hand and table cards include clear rank/suit indices.
+Waiting cards stay readable; only your turn enables picking them.
 Music: separate menu, table and tension arrangements; accusations, reveals,
 punishment and late-game risk change the score. The jukebox toggles music alone.
 

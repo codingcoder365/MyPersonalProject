@@ -199,7 +199,7 @@ namespace LiarsDen.Presentation
             if (P == null) { HideActions(); flag.text = ""; return; }
             int n = me.Bet;
             bool moonshine = PunishmentSettings.Style == PunishmentStyle.Moonshine;
-            if (me.Folded) flag.text = me.Coward ? "Folded · Safe this hand." : $"Folded · {n}/8 " + (moonshine ? "tainted." : "loaded.");
+            if (me.Folded) flag.text = me.Coward ? "Folded · Safe this hand." : $"Folded · {n}/8 " + (moonshine ? "spiked." : "loaded.");
             else if (v.MyTurn)
                 flag.text = Ui.Colored(P.AllIn >= 0 ? "All in · Match or fold."
                     : picking ? "Choose a card to swap." : "Your turn · Call or fold.", PlaceholderArt.Bone);
@@ -214,7 +214,7 @@ namespace LiarsDen.Presentation
                 c.ShowFace(v.Hand[i]);
                 c.SetRing(picking && v.MyTurn ? PlaceholderArt.Brass : Color.clear);
                 c.SetLift(0f);
-                c.SetDim(me.Folded);
+                c.SetDim(!v.MyTurn || me.Folded);
             }
             if (v.Hand.Count > 0)
             {
@@ -227,16 +227,16 @@ namespace LiarsDen.Presentation
             if (P.AllIn >= 0 && P.AllIn != v.Me)
             {
                 main[2].gameObject.SetActive(false);
-                Ui.SetButton(main[0], moonshine ? "Match: 8 tainted" : "Match: 8 bullets", my);
+                Ui.SetButton(main[0], moonshine ? "Match: all 8 spiked" : "Match: 8 bullets", my);
                 Style(main[0], PlaceholderArt.HellRed, Color.white);
-                Ui.SetButton(main[1], moonshine ? $"Fold, drink with {n}" : $"Fold, pull with {n}", my);
+                Ui.SetButton(main[1], moonshine ? $"Fold: {n}/8 spiked" : $"Fold, pull with {n}", my);
                 Style(main[1], new Color(1, 1, 1, 0.15f), PlaceholderArt.Bone);
             }
             else
             {
                 Ui.SetButton(main[0], $"Call: {n} → {Mathf.Min(8, n + 1)}", my);
                 Style(main[0], PlaceholderArt.Brass, PlaceholderArt.Ink);
-                Ui.SetButton(main[1], moonshine ? $"Fold, drink with {n}" : $"Fold, pull with {n}", my);
+                Ui.SetButton(main[1], moonshine ? $"Fold: {n}/8 spiked" : $"Fold, pull with {n}", my);
                 Style(main[1], new Color(1, 1, 1, 0.15f), PlaceholderArt.Bone);
                 Ui.SetButton(main[2], "All in", my);
                 Style(main[2], PlaceholderArt.HellRed, Color.white);

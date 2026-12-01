@@ -106,7 +106,7 @@ function waiting(){
   const L=lobby, names=L && Array.isArray(L.names) ? L.names : [];
   const where = L && MODES[L.mode] ? `, playing ${MODES[L.mode]}` : '';
   const seat = !L ? '' : L.seated ? ' You’ve got a seat.' : ' The table’s full, so you’ll watch this one.';
-  const penalty = L && L.punishment==='moonshine' ? 'Moonshine · the house pour' : 'Classic revolver';
+  const penalty = L && L.punishment==='moonshine' ? 'Moonshine · shot-glass roulette' : 'Classic revolver';
   app.innerHTML=`<div class="lobby"><div class="devil" aria-hidden="true">😈</div><h2 class="disp big">You’re in.</h2>
     <p class="fine">Room <b>${esc(me.code)}</b>${where}.${seat} Waiting for the host to start…</p>
     <p class="fine punishment-setting">${penalty}</p>

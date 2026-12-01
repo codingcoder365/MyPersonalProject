@@ -208,7 +208,7 @@ namespace LiarsDen.Presentation
                 else if (v.Mode == GameMode.Poker && v.Poker != null)
                 {
                     state = p.Coward ? "SAFE FOLD" : p.Folded ? "FOLDED" : p.AllIn ? "ALL IN" : "";
-                    risk = p.Coward ? "" : p.Bet + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? "/8 tainted" : "/8 loaded");
+                    risk = p.Coward ? "" : p.Bet + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? "/8 spiked" : "/8 loaded");
                 }
                 else risk = "1/" + (6 - p.Shots) + " risk";
                 pl.Meta.text = state;
