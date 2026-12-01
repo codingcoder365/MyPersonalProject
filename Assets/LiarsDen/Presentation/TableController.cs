@@ -122,6 +122,7 @@ namespace LiarsDen.Presentation
             // The pile sits behind the middle of the felt; the UI read-out (table card / board) sits in front of it.
             tableCards = new GameObject("Table Cards").AddComponent<TableCards>();
             tableCards.Init(seatSpots, tableCenter + new Vector3(0.0f, 0.001f, 0.45f), chars);
+            RememberPartySeats(seatSpots, tableCenter + new Vector3(0.0f, 0.001f, 0.45f));
             dealerShadow = DealerShadow.Create(transform);
             var readoutPoint = tableCenter + new Vector3(0f, 0f, -0.6f);
 
@@ -143,6 +144,7 @@ namespace LiarsDen.Presentation
 
             hud = canvasGo.AddComponent<Hud>();
             hud.Build(canvasRoot, chars, gun, readoutPoint);
+            castReactions.OnWinner = (seat, line) => hud.ShowBubble(seat, line);
             hud.OnLeave = Leave;
             hud.OnMute = m => { sfx.Muted = m; playerVoice?.SetMasterMuted(m); };
             controls = canvasGo.AddComponent<Controls>();
@@ -161,8 +163,7 @@ namespace LiarsDen.Presentation
             lobby = canvasGo.AddComponent<LobbyScreen>();
             lobby.Build(canvasRoot);
             lobby.OnModeChanged = m => { if (session != null && !session.InGame) session.Mode = m; };
-            lobby.OnHostPlaysChanged = plays => { if (session != null && !session.InGame) session.HostPlays = plays; };
-            lobby.OnHostNameChanged = name => { if (session != null && !session.InGame) session.HostName = name; };
+            lobby.OnFillEmptySeatsChanged = fill => { if (session != null && !session.InGame) session.FillEmptySeats = fill; };
             lobby.OnPunishmentChanged = value =>
             {
                 if (session == null || session.InGame) return;
@@ -180,6 +181,7 @@ namespace LiarsDen.Presentation
             BuildOnlineUi(canvasGo, canvasRoot, cam);
             BuildTutorial(canvasGo, canvasRoot); // last, so the Devil's panel draws on top
             BuildShotGlasses(tableCenter);       // moonshine spike-and-shuffle trays (TableController.ShotGlasses.cs)
+            BuildRoomInvites(canvasRoot);
 
             ShowMenu();
             if (autoStart) StartGame(mode);
@@ -187,6 +189,8 @@ namespace LiarsDen.Presentation
 
         void ShowMenu()
         {
+            roomInvite?.Close();
+            roomInvite?.SetRoom(null, null);
             director.Interactive = false;
             StopHosting();
             game = null;
@@ -229,7 +233,7 @@ namespace LiarsDen.Presentation
                     throw new IOException("The phone controller page is missing from StreamingAssets/phone.");
                 server = new PhoneServer(webRoot);
                 server.Start();
-                session = new HostSession(server) { Mode = m, Punishment = PunishmentSettings.WireName, HostEmoji = localAvatar };
+                session = new HostSession(server) { Mode = m, Punishment = PunishmentSettings.WireName, HostPlays = false };
                 session.SocialReceived += ReceiveSocial;
                 phoneUrl = "http://" + LanAddress.Best() + ":" + server.Port;
                 mode = m;
@@ -247,6 +251,8 @@ namespace LiarsDen.Presentation
 
         public bool StartHostedGame()
         {
+            // A LAN host is the shared table. Private hands belong on phones, including the host's.
+            if (session != null && !onlineMode && !session.InGame) session.HostPlays = false;
             if (session == null || !session.Start(NowMs(), seed != 0 ? new System.Random(seed) : null)) return false;
             game = session.Game;
             mode = session.Mode;
@@ -257,6 +263,7 @@ namespace LiarsDen.Presentation
 
         void ShowLobby()
         {
+            roomInvite?.Close();
             if (onlineMode) { ShowOnlineWaiting(); return; }
             director.Interactive = false;
             game = null;
@@ -294,6 +301,8 @@ namespace LiarsDen.Presentation
 
         void StopHosting()
         {
+            overlay?.SetRoomScore(null, 0);
+            roomInvite?.Close();
             StopOnline();
             server?.Dispose();
             server = null;
@@ -307,6 +316,7 @@ namespace LiarsDen.Presentation
 
         void BeginTable(GameView incoming = null)
         {
+            roomInvite?.Close();
             moonshineGame = PunishmentSettings.Style == PunishmentStyle.Moonshine;
             UpdatePunishmentProps();
             moonshine.GoHome();
@@ -315,6 +325,7 @@ namespace LiarsDen.Presentation
             characterPreview.Hide();
             for (int i = 0; i < 4; i++) chars[i].Setup(incoming != null ? incoming.Players[i].Emoji : game.Players[i].Emoji);
             tableCards.Clear();
+            ArrangePartySeats(incoming ?? GameEngine.View(game, Seat));
             dealerShadow.Clear();
             gun.GoHome();
             director.Release();
@@ -443,6 +454,7 @@ namespace LiarsDen.Presentation
             if (moonshineGame) moonshine.Apply(v, chars);
             hud.Render(v);
             if (Seat >= 0) controls.Render(v);
+            ShowPartyScores();
             overlay.Render(v);
             tableCards.Render(v);
             if (session != null)

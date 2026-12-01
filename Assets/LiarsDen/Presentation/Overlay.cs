@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LiarsDen.Core;
+using LiarsDen.Net;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,6 +15,8 @@ namespace LiarsDen.Presentation
     {
         RectTransform root, panel, rows, buttons, banner;
         Text title, body, footer, bannerWho, bannerResult;
+        RoomLeaderboard roomScore;
+        bool showingGameOver;
         CanvasGroup panelGroup, bannerGroup;
         string key = "";
         float panelIn, bannerIn;
@@ -55,6 +58,8 @@ namespace LiarsDen.Presentation
             title = Ui.Label(panel, "Title", "", 64, PlaceholderArt.Brass, TextAnchor.MiddleCenter, FontStyle.Bold, true);
             title.font = Ui.DisplayFont; title.fontSize = 52;
             body = Ui.Label(panel, "Body", "", 28, PlaceholderArt.Bone, TextAnchor.MiddleCenter);
+            roomScore = RoomLeaderboard.Create(panel, "Room Score", 756, 8);
+            roomScore.gameObject.SetActive(false);
             rows = Ui.Rect("Rows", panel);
             var rowsCol = Ui.Column(rows, 10f, TextAnchor.UpperCenter);
             rowsCol.childControlWidth = rowsCol.childControlHeight = true;
@@ -87,6 +92,22 @@ namespace LiarsDen.Presentation
             panel.gameObject.SetActive(false);
             banner.gameObject.SetActive(false);
             if (glasses) glasses.Clear();
+            showingGameOver = false;
+            // Lobby/round transitions hide this panel but retain the previous rank baseline.
+            // A new room or solo mode explicitly clears it through SetRoomScore(null, 0).
+            if (roomScore) roomScore.gameObject.SetActive(false);
+        }
+
+        public void SetRoomScore(IReadOnlyList<ScoreEntry> scores, int matches)
+        {
+            if (!roomScore) return;
+            roomScore.SetScores(scores, matches);
+            // Room metadata can arrive after the final game snapshot. Refresh only the score;
+            // keep the existing buttons, keyboard selection and result entrance animation intact.
+            if (showingGameOver && roomScore)
+            {
+                roomScore.gameObject.SetActive(roomScore.Count > 0 && roomScore.Matches > 0);
+            }
         }
 
         public void Render(GameView v)
@@ -95,6 +116,7 @@ namespace LiarsDen.Presentation
             string k = v.Over ? "over:" + PunishmentSettings.Style : s != null ? s.Id + ":" + s.Stage + ":" + PunishmentSettings.Style : "";
             if (k == key) return;
             key = k;
+            showingGameOver = v.Over;
             verdictAt = verdictIn = resultIn = -1;
             verdictCards.Clear(); verdictRings.Clear();
             title.rectTransform.localScale = Vector3.one;
@@ -122,6 +144,7 @@ namespace LiarsDen.Presentation
             title.color = c;
             body.text = b;
             body.gameObject.SetActive(!string.IsNullOrEmpty(b));
+            roomScore.gameObject.SetActive(false);
             footer.text = "";
             footer.gameObject.SetActive(false);
             rows.gameObject.SetActive(false);
@@ -245,7 +268,9 @@ namespace LiarsDen.Presentation
             string b = iWon ? "The Devil tips his hat. <b>For now.</b>"
                 : iDied ? "The House collects your soul. <b>It was a pretty small soul.</b>"
                 : "Another night at the Devil’s table.";
+            if (r.Winner >= 0) b = "“" + CharacterMannerisms.VictoryLine(r.Emoji) + "”\n" + b;
             Reset(t, iWon ? PlaceholderArt.Brass : PlaceholderArt.HellRed, b);
+            roomScore.gameObject.SetActive(roomScore.Count > 0 && roomScore.Matches > 0);
             buttons.gameObject.SetActive(true);
             var again = Ui.Button(buttons, "Again", "Play again", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnAgain?.Invoke(), 28);
             ((RectTransform)again.transform).sizeDelta = new Vector2(240, 64);

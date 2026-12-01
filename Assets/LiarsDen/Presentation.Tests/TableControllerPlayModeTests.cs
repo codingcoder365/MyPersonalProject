@@ -367,8 +367,9 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(ui.Find("Lobby").gameObject.activeInHierarchy, Is.True);
             Assert.That(ui.Find("Menu").gameObject.activeInHierarchy, Is.False);
             Assert.That(controller.Session.HostPlays, Is.False);
-            Assert.That(ComponentAt<Text>("Lobby/LobbyPanel/RoomCode").text, Is.EqualTo(controller.Session.Code));
-            Assert.That(ComponentAt<Text>("Lobby/LobbyPanel/PhoneAddress").text, Is.EqualTo(controller.PhoneUrl));
+            Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Invite").GetComponentInChildren<Text>().text, Does.Contain(controller.Session.Code));
+            Assert.That(ui.Find("Lobby/LobbyPanel/PhoneAddress"), Is.Null);
+            Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Invite").interactable, Is.True);
             Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Start").interactable, Is.False);
             Assert.That(controller.StartHostedGame(), Is.False);
             Assert.That(controller.Game, Is.Null);
@@ -448,27 +449,37 @@ namespace LiarsDen.Presentation.Tests
         }
 
         [UnityTest]
-        public IEnumerator HostPlayingSettingsSeatNamedHost_AndShowPokerHand()
+        public IEnumerator PhonePokerRoomIsTableOnly_TwoPhonesPlay_AndLeavingRestoresSolo()
         {
             ComponentAt<Button>("Menu/Host").onClick.Invoke();
             ComponentAt<Button>("Lobby/LobbyPanel/Poker").onClick.Invoke();
-            ComponentAt<Toggle>("Lobby/LobbyPanel/HostPlays").isOn = true;
-            var name = ComponentAt<InputField>("Lobby/LobbyPanel/HostName");
-            yield return null;
-            Assert.That(name.interactable, Is.True);
-            name.text = "TableHost";
-            name.onEndEdit.Invoke(name.text);
-            yield return null;
-            Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Start").interactable, Is.True);
+            Assert.That(ui.Find("Lobby/LobbyPanel/HostPlays"), Is.Null);
+            Assert.That(ui.Find("Lobby/LobbyPanel/HostName"), Is.Null);
+            Assert.That(controller.Session.HostPlays, Is.False);
+            controller.Session.HostPlays = true; // A stale/programmatic preference cannot create a PC seat in a LAN room.
+            Assert.That(controller.StartHostedGame(), Is.False, "The shared screen cannot occupy a seat to start by itself.");
+            Assert.That(controller.Session.HostPlays, Is.False, "LAN start enforces table-only behavior beyond hiding the checkbox.");
+            yield return JoinPhone(0); yield return JoinPhone(1);
+            yield return WaitUntil(() => ComponentAt<Button>("Lobby/LobbyPanel/Start").interactable, "Connected phones make the table ready.");
             ComponentAt<Button>("Lobby/LobbyPanel/Start").onClick.Invoke();
-            yield return WaitUntil(() => controller.Game != null && controller.Game.Players[0].Hand.Count == 2, "host poker hand should be dealt");
+            yield return WaitUntil(() => controller.Game != null && controller.Game.Players[0].Hand.Count == 2, "phone poker hands should be dealt");
 
             Assert.That(controller.Game.Mode, Is.EqualTo(GameMode.Poker));
-            Assert.That(controller.Session.HostSeat, Is.Zero);
-            Assert.That(controller.Game.Players[0].Name, Is.EqualTo("TableHost"));
-            Assert.That(ui.Find("Controls").gameObject.activeInHierarchy, Is.True);
-            Assert.That(ui.Find("Controls/Hand").GetComponentsInChildren<CardWidget>().Length, Is.EqualTo(2));
-            Assert.That(ComponentAt<Text>("HUD/World Layer/Table Layer/Plate 0/Name").text, Is.EqualTo("TableHost (you)"));
+            Assert.That(controller.Session.HostSeat, Is.EqualTo(-1));
+            Assert.That(controller.Game.Players.Count(player => player.Human), Is.EqualTo(2));
+            Assert.That(controller.Game.Players[0].Name, Is.EqualTo("Phone0"));
+            Assert.That(controller.Game.Players[1].Name, Is.EqualTo("Phone1"));
+            Assert.That(ui.Find("Controls").gameObject.activeInHierarchy, Is.False);
+            Assert.That(ui.Find("Controls/Hand").GetComponentsInChildren<CardWidget>(true).Count(card => card.gameObject.activeInHierarchy), Is.Zero);
+            Assert.That(ComponentAt<Text>("HUD/World Layer/Table Layer/Plate 0/Name").text, Is.EqualTo("Phone0"));
+            Assert.That(controller.Act(GameAction.Call()), Is.Not.Null);
+            int port = controller.PhonePort;
+            Assert.That(PortIsListening(port), Is.True);
+            ComponentAt<Button>("HUD/Leave").onClick.Invoke();
+            yield return null;
+            Assert.That(controller.Session, Is.Null); Assert.That(controller.Game, Is.Null);
+            yield return AssertListenerClosed(port);
+            yield return SoloStarts(GameMode.Poker, 2);
         }
 
         [UnityTest]

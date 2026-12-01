@@ -39,6 +39,7 @@ namespace LiarsDen.Net
             public long AwaySince;
             /// <summary>Seat in the running game, or -1 (lobby, spectator, or replaced by a bot).</summary>
             public int Seat = -1;
+            internal string ScoreIdentity;
         }
 
         readonly IPeerTransport transport;
@@ -57,6 +58,9 @@ namespace LiarsDen.Net
         bool selectionDirty;
         GameMode mode = GameMode.Deck;
         bool hostPlays;
+        bool fillEmptySeats = true;
+        readonly SessionScores scores = new SessionScores();
+        int guestIdentity;
         string hostName = "Host";
         string hostEmoji = "🦝";
         string punishment = "revolver";
@@ -74,6 +78,15 @@ namespace LiarsDen.Net
         /// <summary>Bumped whenever the lobby (or who's connected) changes, so the host screen knows to redraw.</summary>
         public int LobbyVersion { get; private set; }
         public IReadOnlyList<Peer> Peers => peers;
+        public IReadOnlyList<ScoreEntry> Scores { get { scores.Record(Game); return scores.Rows; } }
+        public int Matches { get { scores.Record(Game); return scores.Matches; } }
+
+        /// <summary>Frozen during a match. False leaves unused slots empty and forfeits expired departures.</summary>
+        public bool FillEmptySeats
+        {
+            get => fillEmptySeats;
+            set { if (!InGame && fillEmptySeats != value) { fillEmptySeats = value; LobbyChanged(); } }
+        }
         /// <summary>Host-local cosmetic intent only; no indices/ranks and never included in client views.</summary>
         public IReadOnlyList<int> SelectedCardCounts { get { RefreshSelections(); return selectedCardCountsView; } }
         public int SelectionVersion { get { RefreshSelections(); return selectionVersion; } }
@@ -135,7 +148,7 @@ namespace LiarsDen.Net
         {
             int free = hostPlays ? 3 : 4;
             var list = new List<Peer>(4);
-            foreach (var p in peers) if (list.Count < free) list.Add(p);
+            foreach (var p in peers) if (p.Connected && list.Count < free) list.Add(p);
             return list;
         }
 
@@ -151,7 +164,7 @@ namespace LiarsDen.Net
         public int HumansInLobby => (hostPlays ? 1 : 0) + SeatedInLobby().Count;
 
         /// <summary>At least one seated human must actually be connected when starting.</summary>
-        public bool CanStart => !InGame && (hostPlays || SeatedInLobby().Exists(p => p.Connected));
+        public bool CanStart => !InGame && HumansInLobby >= (fillEmptySeats ? 1 : 2);
 
         // ---------- transport events ----------
 
@@ -217,7 +230,8 @@ namespace LiarsDen.Net
             }
             else
             {
-                p = new Peer { ClientId = clientId, Name = Protocol.CleanName(name), Emoji = Protocol.CleanEmoji(emoji) };
+                p = new Peer { ClientId = clientId, Name = Protocol.CleanName(name), Emoji = Protocol.CleanEmoji(emoji),
+                    ScoreIdentity = clientId != null ? "human:" + clientId : "guest:" + (++guestIdentity) };
                 peers.Add(p);
             }
             p.Connection = connection;
@@ -317,11 +331,15 @@ namespace LiarsDen.Net
             foreach (var p in seated) humans.Add(new HumanSeat(p.Name, p.Emoji, p.ClientId ?? ("conn" + p.Connection)));
             if (humans.Count == 0) return false;
 
-            Game = GameEngine.Create(mode, humans, now, gameRng ?? new Random(rng.Next()));
+            Game = GameEngine.Create(mode, humans, now, gameRng ?? new Random(rng.Next()), fillEmptySeats);
             HostSeat = hostPlays ? 0 : -1;
             foreach (var p in peers) p.Seat = -1;
             int seat = hostPlays ? 1 : 0;
             foreach (var p in seated) p.Seat = seat++;
+            var scoreKeys = new string[4];
+            if (hostPlays) scoreKeys[0] = "host";
+            foreach (var p in seated) scoreKeys[p.Seat] = p.ScoreIdentity;
+            scores.Begin(Game, scoreKeys);
             RefreshSelections();
             dirty = true;
             Push(now, true);
@@ -332,6 +350,7 @@ namespace LiarsDen.Net
         /// <summary>"Play again": everyone goes back to the lobby; players who left are dropped.</summary>
         public void BackToLobby(long now)
         {
+            scores.Record(Game);
             Game = null;
             RefreshSelections();
             HostSeat = -1;
@@ -367,6 +386,7 @@ namespace LiarsDen.Net
             if (InGame)
             {
                 if (GameEngine.Tick(Game, now)) changed = dirty = true;
+                if (scores.Record(Game)) changed = dirty = true;
                 RefreshSelections();
                 if ((dirty && now - lastPush >= PushIntervalMs) || now - lastPush >= KeepAliveMs) Push(now, false);
             }
@@ -379,13 +399,15 @@ namespace LiarsDen.Net
         bool ExpireDisconnected(long now)
         {
             bool changed = false;
+            var forfeits = new List<int>();
             for (int i = peers.Count - 1; i >= 0; i--)
             {
                 var p = peers[i];
                 if (p.Connected || now - p.AwaySince < ReconnectGraceMs) continue;
                 if (InGame && p.Seat >= 0)
                 {
-                    GameEngine.Botify(Game, p.Seat, now);
+                    if (fillEmptySeats) GameEngine.Botify(Game, p.Seat, now);
+                    else forfeits.Add(p.Seat);
                     SetSelection(p.Seat, 0);
                     changed = dirty = true;
                 }
@@ -394,6 +416,8 @@ namespace LiarsDen.Net
                 LobbyChanged();
             }
 
+            if (forfeits.Count > 0) GameEngine.Forfeit(Game, forfeits, now);
+            if (scores.Record(Game)) changed = dirty = true;
             return changed;
         }
 
@@ -426,11 +450,13 @@ namespace LiarsDen.Net
 
         string StateJson(string role, GameView v)
         {
+            scores.Record(Game);
             var w = new JsonWriter().BeginObject().Prop("op", "state").Prop("role", role).Prop("punishment", punishment).Name("v");
             Protocol.WriteView(w, v);
             w.Name("choices").BeginArray();
             for (int i = 0; i < selectedCardCounts.Length; i++) w.Value(selectedCardCounts[i]);
             w.EndArray();
+            WriteRoomMetadata(w);
             return w.EndObject().ToString();
         }
 
@@ -443,10 +469,19 @@ namespace LiarsDen.Net
             {
                 if (!p.Connected) continue;
                 var w = new JsonWriter().BeginObject().Prop("op", "lobby").Prop("code", Code).Prop("mode", Protocol.ModeName(mode)).Prop("punishment", punishment)
-                    .Prop("seated", seated.Contains(p)).Prop("waiting", Math.Max(0, peers.Count - seated.Count)).Name("names").BeginArray();
+                    .Prop("seated", seated.Contains(p)).Prop("waiting", Math.Max(0, peers.FindAll(x => x.Connected).Count - seated.Count))
+                    .Prop("humans", HumansInLobby).Prop("canStart", CanStart).Name("names").BeginArray();
                 foreach (var n in names) w.Value(n);
-                transport.Send(p.Connection, w.EndArray().EndObject().ToString());
+                w.EndArray();
+                WriteRoomMetadata(w);
+                transport.Send(p.Connection, w.EndObject().ToString());
             }
+        }
+
+        void WriteRoomMetadata(JsonWriter w)
+        {
+            w.Prop("fillEmptySeats", fillEmptySeats).Prop("matches", scores.Matches);
+            Protocol.WriteScores(w, scores.Rows);
         }
 
         void LobbyChanged()

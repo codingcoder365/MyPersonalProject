@@ -67,3 +67,22 @@ What we decided while prototyping, and why. Newest last.
 51. **Punishments prepare before the public result.** The revolver cylinder locks after0.95s and holds the cocked hammer before the earliest1.7s public result. Click/Bang locks immediately, without reading hidden outcomes. Each Deck Moonshine serve shuffles first, then passes/selects/lifts; a short sip starts only at the mouth. Early/late results and menu cancellation clear pending animation/audio. Gameplay odds, timings and RNG remain unchanged.
 
 52. **Small table polish uses disclosure.** Hide an empty pile count and redundant WILD card labels. Deck keeps active and high-risk odds visible; other player details appear on hover, keyboard focus or tap on a name. Poker bet/state information remains visible. Nameplate details are cosmetic, nonblocking beyond the small name hit area, close on exit/cancel/menu, and never submit a game action.
+
+
+## 53. Optional bots and room scores
+The lobby owns an explicit Fill empty seats setting. The existing four-seat bot-filled game is the default; turning it off requires at least two connected humans and creates two to four participating seats. Fixed seat IDs remain compatible with the transport and presentation; unused slots are non-participating, have no cards or turns, and are hidden rather than shown as ghosts. Two guests sit across the table, three are spread across it. Empty chairs do not count as eliminations for lighting or music tension.
+
+Reconnect grace stays ten seconds. In a friends-only game an expired departure forfeits the seat; bot-fill rooms retain bot takeover. Simultaneous expirations are processed together before choosing a winner. In Poker, a departure that leaves one active contender resolves the uncontested hand before another action, while preserving any already-public punishment scene. Room scores live in HostSession, outside the rules engine and private game views, award once per completed game, and persist across BackToLobby/rematches. Only opaque room-local numeric score IDs cross the wire, never reconnect credentials. Scores reset with a new room and show separately from the current hand.
+
+## 54. Cosmetic cast habits and winner reactions
+Each original character has an authored turn-time gesture using identity, elapsed time and a local variation counter. No private hand, bluff truth, future punishment result or Core RNG influences it. A short start delay lets bot gestures appear before their existing think time; human turns may repeat after a quiet interval. Public play, accusation, punishment and victory reactions take priority. A single cast-specific winner line accompanies the result; it does not broadcast a synthetic player emote. Drawn reactions remain still after their entrance and rise only eight pixels during their final fade.
+
+
+## 55. Phone rooms always use a shared screen
+The user removed the optional local host seat from phone play: everyone can see the TV, so a private hand there defeats the setup. The LAN lobby has no host-play toggle or local name input; everyone, including the host, joins on a phone. Starting a LAN match enforces HostPlays=false. Bot fill still allows one phone plus bots; friends-only needs at least two phones. Core/HostSession keep host participation for online PC rooms, and solo play remains local. This supersedes older phone-host instructions that offered a local PC hand.
+
+
+## 56. Player-focused waiting room and ranked standings
+The Luna-style reference leads to a waiting room built around the original cast and four clear player slots, with compact host settings and a direct Start action. Joining lives in a top-right Invite control; the full QR/address/code appear only on demand and close when the match starts. The gameplay HUD no longer prints a long LAN address across the room. The shared invite panel retains URL validation, crisp QR generation, focus return and an explicit unavailable-network fallback.
+
+Plain score strings are replaced by identity-keyed ranked rows with portraits, rank and wins. Rows ease up/down when wins change, with a small transient gain highlight. Equal scores keep a stable room-ID order. Hidden boards retain their previous positions so a result can animate from the preceding standings; late joins and new rooms start cleanly without invented wins. Metadata-only changes do not reset cards, buttons or ongoing animation. Lobby standings open automatically between matches and can be collapsed.

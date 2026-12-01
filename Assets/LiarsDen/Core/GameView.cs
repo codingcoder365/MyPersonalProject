@@ -43,6 +43,7 @@ namespace LiarsDen.Core
     [Serializable]
     public sealed class PlayerView
     {
+        public bool Participating = true;
         public int Pid;
         public string Name;
         public string Emoji;
@@ -94,7 +95,7 @@ namespace LiarsDen.Core
         /// </summary>
         public static GameView View(Game g, int pid)
         {
-            var me = pid >= 0 && pid < g.Players.Length ? g.Players[pid] : null;
+            var me = pid >= 0 && pid < g.Players.Length && g.Players[pid].Participating ? g.Players[pid] : null;
             var ph = g.Poker;
             bool poker = g.Mode == GameMode.Poker && ph != null;
 
@@ -110,7 +111,7 @@ namespace LiarsDen.Core
                 Fx = g.Fx,
                 Over = g.Over,
                 Result = g.Result,
-                Me = pid,
+                Me = me != null ? pid : -1,
                 Scene = g.Scene?.Clone(),
                 Players = new PlayerView[g.Players.Length],
             };
@@ -119,7 +120,7 @@ namespace LiarsDen.Core
                 var p = g.Players[i];
                 var o = new PlayerView
                 {
-                    Pid = p.Pid, Name = p.Name, Emoji = p.Emoji, Human = p.Human, Alive = p.Alive,
+                    Pid = p.Pid, Participating = p.Participating, Name = p.Name, Emoji = p.Emoji, Human = p.Human, Alive = p.Alive,
                     Cards = p.Hand.Count, Shots = p.Gun.Shots,
                 };
                 if (poker)

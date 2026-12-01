@@ -5,12 +5,25 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../Assets/StreamingAssets/phone/phone.js'), 'utf8');
+const uiSource = fs.readFileSync(path.join(__dirname, '../Assets/StreamingAssets/phone/ui.js'), 'utf8');
 
 function phone() {
   const sockets = [], timers = new Map(), handlers = {}, views = [], metadata = [], options = [], emotes = [], memory = new Map();
   let sequence = 0, disposed = 0;
   const inputs = {'#jc': {value: 'ABCD'}, '#jn': {value: 'Phone'}, '.err': {textContent: ''}};
-  const app = {innerHTML: '', onclick: null, querySelector: key => inputs[key]};
+  const nodes=new Map();let markup='',appWrites=0;
+  function node(key){
+    if(inputs[key]) return inputs[key];
+    if(!nodes.has(key)){
+      const values=new Set();
+      nodes.set(key,{innerHTML:'',textContent:'',style:{},attributes:{},offsetWidth:1,
+        classList:{add:x=>values.add(x),remove:x=>values.delete(x),contains:x=>values.has(x),toggle:(x,on)=>on?values.add(x):values.delete(x)},
+        setAttribute(name,value){this.attributes[name]=value;},querySelector:s=>node(key+' '+s),
+        insertAdjacentHTML(_where,html){this.innerHTML+=html;},remove(){nodes.delete(key);this.removed=true;}});
+    }return nodes.get(key);
+  }
+  const app = {get innerHTML(){return markup+[...nodes.values()].map(n=>n.innerHTML).join('');},
+    set innerHTML(value){markup=value;appWrites++;nodes.clear();},onclick:null,querySelector:node};
   class Socket {
     constructor(url) { this.url=url; this.readyState=0; this.sent=[]; sockets.push(this); }
     send(text) { this.sent.push(JSON.parse(text)); }
@@ -29,6 +42,11 @@ function phone() {
     setTimeout:(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id;},
     clearTimeout:id=>timers.delete(id),
   };
+  const mockUI=context.window.LD_UI;
+  vm.runInNewContext(uiSource,context,{filename:'ui.js'});
+  mockUI.roomScoreHTML=context.window.LD_UI.roomScoreHTML;
+  mockUI.createRoomScore=context.window.LD_UI.createRoomScore;
+  context.window.LD_UI=mockUI;
   vm.runInNewContext(source, context, {filename:'phone.js'});
   const click = go => app.onclick({target:{closest:()=>({dataset:{go}})}});
   const wake = () => handlers.visibilitychange();
@@ -40,7 +58,7 @@ function phone() {
     assert.ok(entry,`expected ${delay}ms timer`);
     timers.delete(entry[0]);entry[1].fn();
   };
-  return {app,sockets,timers,views,metadata,options,emotes,click,wake,latest,receive,connect,runTimer,get disposed(){return disposed;}};
+  return {app,sockets,timers,views,metadata,options,emotes,click,wake,latest,receive,connect,runTimer,node,get appWrites(){return appWrites;},get disposed(){return disposed;}};
 }
 
 test('emotes use a fixed message channel and never carry private hand or action fields',()=>{
@@ -148,4 +166,68 @@ test('selection intent sends only a bounded integer count and spectators have no
   p.options.at(-1).onSelection(0);assert.deepEqual(p.latest().sent.at(-1),{op:'choice',count:0});
   p.receive({op:'state',role:'watch',v:{me:-1}});
   assert.equal(p.options.at(-1).onSelection,null);
+});
+
+test('host bot mode and connected humans explain lobby readiness; older hosts keep bot filling',()=>{
+  const p=phone();p.connect();
+  p.receive({op:'lobby',mode:'deck',seated:true,names:['Phone'],fillEmptySeats:false,humans:1,canStart:false});
+  assert.match(p.app.innerHTML,/Fill empty seats: <b>Friends only<\/b> · 1\/4 connected/);
+  assert.match(p.app.innerHTML,/At least 2 connected players are needed/);
+  p.receive({op:'lobby',mode:'deck',seated:true,names:['Phone','Friend'],fillEmptySeats:false,humans:2,canStart:true});
+  assert.match(p.app.innerHTML,/Waiting for the host to start/);assert.doesNotMatch(p.app.innerHTML,/At least 2/);
+  p.receive({op:'lobby',mode:'deck',seated:true,names:['Phone']});
+  assert.match(p.app.innerHTML,/Fill empty seats: <b>Bots<\/b>/);assert.doesNotMatch(p.app.innerHTML,/Room score/);
+  assert.deepEqual(p.latest().sent.map(m=>m.op),['hello'],'Lobby preferences are host-owned, never phone actions.');
+});
+
+test('room scores reach game, rematch lobby and reconnect without becoming private view or actions',()=>{
+  const p=phone();p.connect();
+  const scores=[{id:11,name:'<b>Friend</b>',emoji:'🦊',wins:2,human:true},{id:3,name:'Lucky Lou',emoji:'🐀',wins:1,human:false}];
+  p.receive({op:'state',role:'player',matches:3,scores,fillEmptySeats:false,v:{v:8,me:0,hand:['K','A']}});
+  assert.deepEqual(JSON.parse(JSON.stringify(p.metadata.at(-1).scores)),scores);
+  assert.equal(p.metadata.at(-1).matches,3);assert.equal(p.metadata.at(-1).fillEmptySeats,false);
+  assert.equal(p.views.at(-1).scores,undefined);assert.equal(p.views.at(-1).matches,undefined);
+  p.receive({op:'lobby',mode:'deck',seated:true,names:['Phone'],matches:3,scores,fillEmptySeats:false,humans:1,canStart:false});
+  assert.match(p.app.innerHTML,/Room leaderboard/);assert.equal(p.node('.waiting-score .score-matches').textContent,'3 games');
+  assert.match(p.app.innerHTML,/&lt;b&gt;Friend&lt;\/b&gt;/);assert.doesNotMatch(p.app.innerHTML,/<b>Friend<\/b>/);
+  assert.equal(p.node('.waiting-score .score-list [data-score-id="3"] .score-kind').textContent,'House bot');
+  const old=p.latest();p.wake();old.message({op:'lobby',matches:99,scores,names:[]});
+  assert.doesNotMatch(p.app.innerHTML,/99 games/);
+  p.latest().open();p.receive({op:'state',role:'watch',matches:3,scores,v:{v:1,me:-1,hand:[]}});
+  assert.equal(p.options.at(-1).onSelection,null);assert.equal(p.options.at(-1).onEmote,null);
+  assert.equal(p.metadata.at(-1).matches,3);
+  assert.ok(p.sockets.flatMap(s=>s.sent).every(m=>m.op==='hello'));
+  p.receive({op:'state',role:'watch',v:{v:2,me:-1,hand:[]}});
+  assert.equal(p.metadata.at(-1).scores,undefined);assert.equal(p.metadata.at(-1).matches,undefined);
+});
+
+test('reconnect explains host-selected forfeit or bot takeover without changing transport behavior',()=>{
+  const p=phone();p.connect();
+  p.receive({op:'state',role:'player',fillEmptySeats:false,v:{me:0,hand:['A']}});
+  p.latest().close();assert.match(p.app.innerHTML,/forfeits after 10 seconds offline/);assert.doesNotMatch(p.app.innerHTML,/bot takes over/);
+  p.runTimer(1000);p.latest().open();
+  p.receive({op:'lobby',mode:'deck',names:['Phone'],fillEmptySeats:false,humans:1});
+  assert.match(p.app.innerHTML,/10 seconds to return before forfeiting/);
+  p.receive({op:'state',role:'player',v:{me:0,hand:['Q']}});p.latest().close();
+  assert.match(p.app.innerHTML,/a bot takes over after 10 seconds offline/);
+  assert.ok(p.sockets.flatMap(s=>s.sent).every(m=>m.op==='hello'));
+});
+
+test('lobby keepalives reuse leaderboard nodes and score changes never reconnect or submit actions',()=>{
+  const p=phone();p.connect();
+  const scores=[{id:1,name:'Friend',emoji:'🦊',wins:1,human:true},{id:2,name:'Lou',emoji:'🐀',wins:0,human:false}];
+  const lobby={op:'lobby',mode:'deck',names:['Phone'],seated:true,matches:1,scores,fillEmptySeats:true};
+  p.receive(lobby);const writes=p.appWrites,row=p.node('.waiting-score .score-list [data-score-id="2"]');
+  const summary=p.node('.waiting-summary').innerHTML;
+  p.receive(lobby);assert.equal(p.appWrites,writes);assert.equal(p.node('.waiting-summary').innerHTML,summary);
+  p.receive({...lobby,matches:2,scores:scores.map(s=>s.id===2?{...s,wins:1}:s)});
+  assert.equal(p.appWrites,writes);assert.equal(p.node('.waiting-score .score-list [data-score-id="2"]'),row);
+  assert.equal(row.querySelector('.score-wins').textContent,'1');assert.ok(row.classList.contains('score-win'));
+  assert.equal(p.sockets.length,1);assert.deepEqual(p.latest().sent.map(s=>s.op),['hello']);
+  p.receive({op:'state',role:'player',v:{me:0,hand:['A']}});
+  assert.ok(![...p.timers.values()].some(t=>t.delay===1800),'Entering play disposes lobby flashes.');
+  p.receive({...lobby,matches:2,scores:scores.map(s=>s.id===2?{...s,wins:1}:s)});
+  assert.ok(!p.node('.waiting-score .score-list [data-score-id="2"]').classList.contains('score-win'),'Remounting a known room is not another win.');
+  p.latest().close();assert.ok(![...p.timers.values()].some(t=>t.delay===1800));
+  assert.match(p.app.innerHTML,/Reconnecting/);
 });

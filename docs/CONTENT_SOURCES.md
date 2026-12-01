@@ -53,3 +53,13 @@ Six flat, transparent cast stickers (laugh/suspect/panic/gg/taunt/cheers) use or
 Reference: the official [Exploding Kittens 2 page](https://www.marmaladegamestudio.com/games/exploding-kittens-2) describes expressive avatar/emoji reactions. The user chose simple drawn sticker reactions over text boxes. We did not use its characters, card artwork, screenshots, music or emoji assets.
 
 The short shot-glass sip is original procedural audio in `ShotTrays.BuildAudio`; seeded cosmetic synthesis does not consume gameplay RNG.
+
+
+### Cosmetic character habits (2026-12-01)
+`CharacterMannerisms.cs` contains original, authored pose curves for the existing Blender-rendered cast: small nods, cap dips, side glances, chest puffs and blinks. These use the project's existing licensed/original character renders and add no third-party artwork, voice, sound or generated-image dependency. Winner lines are original game copy. Curves are deterministic presentation functions and do not inspect private cards or future outcomes.
+
+
+### Party lobby reference (2026-12-01)
+The user specifically referenced Exploding Kittens 2 on Amazon Luna. Marmalade's official Luna announcement describes shared-TV play, QR phone joining, local leaderboards and reactions: https://www.marmaladegamestudio.com/news/marmalade-game-studio-launches-on-amazon-luna-with-clue-ticket-to-ride-taboo-exploding-kittens-2 . This is interaction/design reference only. The Racket's lobby, ranked rows, original cast portraits, UI code and animations are authored for this project; no competitor artwork or interface assets are imported.
+
+The ten phone leaderboard portraits in StreamingAssets/phone/art/portraits are copies of the project's original neutral front-facing Blender cast renders (six players, three House bots and the Devil). Unity uses the same existing cast art for lobby portraits and bounded leaderboard crops. No new third-party art or image-model output was added for this UI pass.

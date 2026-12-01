@@ -18,23 +18,26 @@ const store={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return nu
 const clientId = store.get('ld_id') || (Math.random().toString(36).slice(2)+Date.now().toString(36));
 store.set('ld_id', clientId);
 
-let ws=null, ui=null, me=null, lobby=null, retries=0, leaving=false, retryT=null, watchdogT=null;
+let ws=null, ui=null, me=null, lobby=null, retries=0, leaving=false, retryT=null, watchdogT=null, fillEmptySeats=true;
+let waitingScore=null, waitingCopy='';
 
 function send(o){ if(ws && ws.readyState===1) ws.send(JSON.stringify(o)); }
 function dropSocket(){ clearTimeout(retryT); clearTimeout(watchdogT); if(ws){ const s=ws; ws=null; try{ s.close(); }catch(e){} } }
 function clearUi(){ if(ui && ui.dispose) ui.dispose(); ui=null; }
+function clearWaiting(){if(waitingScore) waitingScore.dispose();waitingScore=null;waitingCopy='';}
 function watchSocket(sock){
   clearTimeout(watchdogT);
   // The host sends a lobby/state at least every two seconds. OPEN alone does not detect a Wi-Fi black hole.
   watchdogT=setTimeout(()=>{ if(ws!==sock || leaving) return; dropSocket(); lost(); },8000);
 }
 function notice(text, buttons){
+  clearWaiting();
   app.innerHTML=`<div class="lobby"><div class="devil" aria-hidden="true">😈</div><p class="fine" style="font-size:17px">${text}</p>${buttons||''}</div>`;
 }
 
 // ---------- join form ----------
 function form(err){
-  dropSocket(); clearUi(); me=null; lobby=null;
+  dropSocket(); clearUi(); clearWaiting(); me=null; lobby=null; fillEmptySeats=true;
   const q=new URLSearchParams(location.search);
   const code=(q.get('code')||store.get('ld_code')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
   const name=store.get('ld_name')||'';
@@ -81,9 +84,11 @@ function handle(m){
     case 'welcome': retries=0; if(!ui) waiting(); return;
     case 'reject': leaving=true; return form(m.reason||'The host turned you away.');
     case 'replaced': leaving=true; return form(m.reason||'This phone joined in another tab. Continue playing there, or tap Join to return here.');
-    case 'lobby': lobby=m; clearUi(); return waiting();
+    case 'lobby': lobby=m; fillEmptySeats=m.fillEmptySeats!==false; clearUi(); return waiting();
     case 'state': {
       if(!m.v) return;
+      clearWaiting();
+      fillEmptySeats=m.fillEmptySeats!==false;
       const role = m.role==='player' ? 'player' : 'host'; // ui.js's 'host' role is the no-controls table view
       if(!ui || ui.role!==role){
         clearUi();
@@ -94,7 +99,7 @@ function handle(m){
             if(Number.isInteger(count) && count>=0 && count<=3) send({op:'choice', count});
           } : null});
       }
-      ui.render(m.v,{punishment:m.punishment});
+      ui.render(m.v,{punishment:m.punishment,scores:m.scores,matches:m.matches,fillEmptySeats:m.fillEmptySeats});
       return;
     }
     case 'emote': if(ui && ui.emote) ui.emote(m); return;
@@ -107,11 +112,22 @@ function waiting(){
   const where = L && MODES[L.mode] ? `, playing ${MODES[L.mode]}` : '';
   const seat = !L ? '' : L.seated ? ' You’ve got a seat.' : ' The table’s full, so you’ll watch this one.';
   const penalty = L && L.punishment==='moonshine' ? 'Moonshine · shot-glass roulette' : 'Classic revolver';
-  app.innerHTML=`<div class="lobby"><div class="devil" aria-hidden="true">😈</div><h2 class="disp big">You’re in.</h2>
-    <p class="fine">Room <b>${esc(me.code)}</b>${where}.${seat} Waiting for the host to start…</p>
+  const fills = !L || L.fillEmptySeats!==false;
+  const humans = L && Number.isInteger(L.humans) && L.humans>=0 && L.humans<=4 ? L.humans : names.length;
+  const ready = L && typeof L.canStart==='boolean' ? L.canStart : humans>=(fills?1:2);
+  const start = !fills && !ready ? ' At least 2 connected players are needed.' : ' Waiting for the host to start…';
+  if(!waitingScore){
+    app.innerHTML='<div class="lobby phone-waiting"><div class="waiting-brand"><span aria-hidden="true">😈</span><b>THE RACKET</b></div><h2 class="disp big">You’re in.</h2><div class="waiting-summary"></div><div class="waiting-score"></div><button class="btn ghost" data-go="leave">Leave</button></div>';
+    waitingScore=UI.createRoomScore(app.querySelector('.waiting-score'));
+  }
+  const summary=`
+    <p class="fine">Room <b>${esc(me.code)}</b>${where}.${seat}${start}</p>
     <p class="fine punishment-setting">${penalty}</p>
-    ${names.length ? `<div class="plist">${names.map(n=>`<div class="pl">${esc(n)}</div>`).join('')}</div>` : ''}
-    <button class="btn ghost" data-go="leave">Leave</button></div>`;
+    <p class="fine party-setting">Fill empty seats: <b>${fills?'Bots':'Friends only'}</b>${!fills?` · ${humans}/4 connected`:''}</p>
+    ${!fills?'<p class="fine">During a game, disconnected players have 10 seconds to return before forfeiting.</p>':''}
+    ${names.length ? `<div class="plist">${names.map(n=>`<div class="pl">${esc(n)}</div>`).join('')}</div>` : ''}`;
+  if(summary!==waitingCopy){app.querySelector('.waiting-summary').innerHTML=summary;waitingCopy=summary;}
+  waitingScore.render(L);
   app.onclick=e=>{ UI.unlock(); if(e.target.closest('[data-go="leave"]')) leave(); };
 }
 
@@ -121,7 +137,7 @@ function lost(){
   clearUi();
   if(retries<6){
     const wait=Math.min(8000, 1000*Math.pow(2, retries++));
-    notice('Lost the table. Reconnecting…', '<button class="btn ghost" data-go="leave">Leave</button>');
+    notice('Lost the table. Reconnecting…<br><small>During a game, '+(fillEmptySeats?'a bot takes over after 10 seconds offline.':'a disconnected player forfeits after 10 seconds offline.')+'</small>', '<button class="btn ghost" data-go="leave">Leave</button>');
     app.onclick=e=>{ if(e.target.closest('[data-go="leave"]')) leave(); };
     retryT=setTimeout(connect, wait);
     return;

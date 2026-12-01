@@ -19,14 +19,16 @@ namespace LiarsDen.Core
         // ---------- public contract ----------
 
         /// <summary>
-        /// Create a game. <paramref name="humans"/> take seats 0..n-1 (max 4); bots fill the rest.
+        /// Create a game. <paramref name="humans"/> take seats 0..n-1 (max 4); bots fill the rest by default.
+        /// With <paramref name="fillBots"/> false, at least two humans are required and other slots stay inactive.
         /// Pass a seeded <paramref name="rng"/> for deterministic games (tests, replays).
         /// </summary>
-        public static Game Create(GameMode mode, IList<HumanSeat> humans, long now, Random rng = null)
+        public static Game Create(GameMode mode, IList<HumanSeat> humans, long now, Random rng = null, bool fillBots = true)
         {
             rng = rng ?? new Random();
             var players = new List<Player>(4);
             int count = humans == null ? 0 : Math.Min(4, humans.Count);
+            if (!fillBots && count < 2) throw new ArgumentException("A humans-only table needs at least two players.", nameof(humans));
             for (int i = 0; i < count; i++)
             {
                 var h = humans[i];
@@ -39,7 +41,12 @@ namespace LiarsDen.Core
             int b = 0;
             while (players.Count < 4)
             {
-                var bot = Content.Bots[b++];
+                if (!fillBots)
+                {
+                    players.Add(new Player { Pid = players.Count, Participating = false, Alive = false, Name = "", Emoji = "", Lines = Content.HumanLines });
+                    continue;
+                }
+                var bot = Content.Bots[b++ % Content.Bots.Length];
                 players.Add(new Player
                 {
                     Pid = players.Count, Name = bot.Name, Emoji = bot.Emoji, Human = false, Key = null,
@@ -48,6 +55,7 @@ namespace LiarsDen.Core
             }
             foreach (var p in players)
             {
+                if (!p.Participating) continue;
                 p.Alive = true;
                 p.Gun = new Gun { Bullet = rng.Next(6), Shots = 0 };
                 p.Hand = new List<Card>();
@@ -63,7 +71,7 @@ namespace LiarsDen.Core
                 Now = now,
             };
             g.House = Pick(rng, Content.HouseLines);
-            g.Wait = new ScheduledWait { At = now + Timing.Round, Kind = WaitKind.Round, Starter = rng.Next(4) };
+            g.Wait = new ScheduledWait { At = now + Timing.Round, Kind = WaitKind.Round, Starter = rng.Next(fillBots ? 4 : count) };
             return g;
         }
 

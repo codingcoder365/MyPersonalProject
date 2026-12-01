@@ -7,6 +7,21 @@ namespace LiarsDen.Presentation.Tests
     public sealed class PublicStakesTests
     {
         [Test]
+        public void EmptyChairsDoNotImplyEliminationsOrStartTheTenseTrack()
+        {
+            var view = new GameView { Mode = GameMode.Deck, Players = new[] {
+                new PlayerView { Participating = true, Alive = true }, new PlayerView { Participating = true, Alive = true },
+                new PlayerView { Participating = false, Alive = false }, new PlayerView { Participating = false, Alive = false } } };
+            Assert.That(PublicStakes.Danger(view), Is.EqualTo(.10f).Within(.001f));
+            var music = new MusicReactionState();
+            music.Observe(view, PublicStakes.Danger(view), 0); music.Advance(5);
+            Assert.That(music.Theme, Is.EqualTo(MusicTheme.AfterHours));
+            view.Players[0].Shots = 3;
+            music.Observe(view, PublicStakes.Danger(view), 6); music.Advance(7);
+            Assert.That(music.Theme, Is.EqualTo(MusicTheme.HeldBreath), "Real public danger still escalates a two-person table.");
+        }
+
+        [Test]
         public void DangerUsesPublicRiskAndNeverThePrivateHandOrFutureOutcome()
         {
             var view = new GameView { Mode = GameMode.Deck, Players = new[] {

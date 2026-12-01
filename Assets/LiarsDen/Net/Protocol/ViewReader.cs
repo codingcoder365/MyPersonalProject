@@ -64,8 +64,9 @@ namespace LiarsDen.Net
             for (int i = 0; i < 4; i++)
             {
                 var p = Object(players[i], "player");
-                Keys(p, "pid", "name", "emoji", "human", "alive", "cards", "shots", "bet", "folded", "coward", "allin");
+                Keys(p, "pid", "name", "emoji", "human", "alive", "cards", "shots", "bet", "folded", "coward", "allin", "participating");
                 var player = new PlayerView { Pid = Seat(p, "pid"), Name = Text(Required(p, "name"), "name", 80),
+                    Participating = !p.ContainsKey("participating") || Boolean(p["participating"], "participating"),
                     Emoji = Text(Required(p, "emoji"), "emoji", 32), Human = Boolean(Required(p, "human"), "human"),
                     Alive = Boolean(Required(p, "alive"), "alive"), Cards = Integer(Required(p, "cards"), "cards", 0, v.Mode == GameMode.Deck ? 5 : 2),
                     Shots = Integer(Required(p, "shots"), "shots", 0, 5) };
@@ -78,6 +79,8 @@ namespace LiarsDen.Net
                     player.AllIn = Boolean(Required(p, "allin"), "allin");
                 }
                 else if (p.ContainsKey("bet") || p.ContainsKey("folded") || p.ContainsKey("coward") || p.ContainsKey("allin")) throw Bad("unexpected poker player fields");
+                if (!player.Participating && (player.Alive || player.Human || player.Cards != 0 || player.Shots != 0 ||
+                    player.Bet != 0 || player.Folded || player.Coward || player.AllIn)) throw Bad("inactive player slot");
                 v.Players[i] = player;
             }
             var bubbles = Object(Required(d, "bubbles"), "bubbles");
@@ -103,6 +106,8 @@ namespace LiarsDen.Net
                     Name = Text(Required(result, "name"), "result name", 80), Emoji = Text(Required(result, "emoji"), "result emoji", 32) };
             }
             if (v.Over != (v.Result != null)) throw Bad("game result phase");
+            if (v.Result != null && v.Result.Winner >= 0 && !v.Players[v.Result.Winner].Participating) throw Bad("inactive winner");
+            if (v.Phase == Phase.Turn && !v.Players[v.Turn].Participating) throw Bad("inactive turn");
             v.Scene = Required(d, "scene") == null ? null : ReadScene(d["scene"], v.Mode);
             if (v.Me < 0)
             {
@@ -110,6 +115,7 @@ namespace LiarsDen.Net
             }
             else
             {
+                if (!v.Players[v.Me].Participating) throw Bad("inactive private seat");
                 v.Hand = Cards(Required(d, "hand"), v.Mode, v.Mode == GameMode.Deck ? 5 : 2);
                 v.CowardUsed = Boolean(Required(d, "cowardUsed"), "cowardUsed");
                 v.Switched = Boolean(Required(d, "switched"), "switched");

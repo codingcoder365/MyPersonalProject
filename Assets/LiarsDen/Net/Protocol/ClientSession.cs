@@ -17,6 +17,7 @@ namespace LiarsDen.Net
         readonly int[] selectedCardCounts = new int[4];
         readonly IReadOnlyList<int> selectedCardCountsView;
         static readonly IReadOnlyList<string> EmptyNames = System.Array.AsReadOnly(new string[0]);
+        static readonly IReadOnlyList<ScoreEntry> EmptyScores = System.Array.AsReadOnly(new ScoreEntry[0]);
 
         public GameView LatestView { get; private set; }
         public string Role { get; private set; } = "watch";
@@ -29,6 +30,11 @@ namespace LiarsDen.Net
         public GameMode LobbyMode { get; private set; }
         public bool Seated { get; private set; }
         public int Waiting { get; private set; }
+        public bool FillEmptySeats { get; private set; } = true;
+        public int LobbyHumans { get; private set; }
+        public bool LobbyCanStart { get; private set; }
+        public IReadOnlyList<ScoreEntry> Scores { get; private set; } = EmptyScores;
+        public int Matches { get; private set; }
         /// <summary>Four public cosmetic counts supplied outside GameView, never card indices or ranks.</summary>
         public IReadOnlyList<int> SelectedCardCounts => selectedCardCountsView;
         /// <summary>Local revision, including lobby/rematch resets; Core's version is LatestView.Version.</summary>
@@ -53,6 +59,7 @@ namespace LiarsDen.Net
             if (cleaned.Length != 4 || string.IsNullOrEmpty(id) || id.Length > 64) return Fail("Invalid room identity.");
             closed = false; Connected = false; You = -1; Code = cleaned;
             ResetSocial();
+            ResetRoomMetadata();
             ClearView(); LastError = null; Punishment = "revolver"; Version++;
             return Send(new JsonWriter().BeginObject().Prop("op", "hello").Prop("code", cleaned)
                 .Prop("name", Protocol.CleanName(name)).Prop("emoji", Protocol.CleanEmoji(emoji)).Prop("id", id).EndObject().ToString());
@@ -99,7 +106,11 @@ namespace LiarsDen.Net
                     var names = new List<string>();
                     foreach (var item in ViewReader.Array(ViewReader.Required(d, "names"), "names", 4))
                         names.Add(ViewReader.Text(item, "lobby name", 80));
+                    var metadata = ReadRoomMetadata(d);
+                    int humans = d.ContainsKey("humans") ? ViewReader.Integer(d["humans"], "humans", 0, 4) : names.Count;
+                    bool canStart = d.ContainsKey("canStart") ? ViewReader.Boolean(d["canStart"], "canStart") : humans >= (metadata.Fill ? 1 : 2);
                     ClearView(); LobbyNames = names.AsReadOnly(); LobbyMode = mode == "deck" ? GameMode.Deck : GameMode.Poker;
+                    ApplyRoomMetadata(metadata); LobbyHumans = humans; LobbyCanStart = canStart;
                     Punishment = punishment; Seated = seated; Waiting = waiting; LastError = null; Version++;
                     LobbyReceived?.Invoke(); return true;
                 }
@@ -111,10 +122,12 @@ namespace LiarsDen.Net
                     if (!ViewReader.TryRead(ViewReader.Required(d, "v"), out var view, out var error)) throw new FormatException(error);
                     if ((role == "watch") != (view.Me < 0)) throw ViewReader.Bad("role/view privacy");
                     int[] choices = ReadChoices(d, view);
+                    var metadata = ReadRoomMetadata(d);
                     if (LatestView != null && view.Version < LatestView.Version) return false;
                     if (LatestView == null || view.Version != LatestView.Version || view.Me != LatestView.Me) pending = false;
                     if (!view.MyTurn || LatestView == null || !SameChoiceContext(LatestView, view)) lastChoice = 0;
                     LatestView = view; Role = role; Punishment = punishment; LastError = null; Version++;
+                    ApplyRoomMetadata(metadata);
                     Array.Copy(choices, selectedCardCounts, 4);
                     StateReceived?.Invoke(view); return true;
                 }
@@ -167,6 +180,7 @@ namespace LiarsDen.Net
         {
             if (closed) return;
             closed = true; Connected = false; You = -1; ClearView(); Version++;
+            ResetRoomMetadata();
             ResetSocial();
             if (reason != null) { LastError = reason; ErrorReceived?.Invoke(reason); }
             try { if (closeTransport) close?.Invoke(); }
@@ -178,6 +192,44 @@ namespace LiarsDen.Net
             LatestView = null; Role = "watch"; pending = false; lastChoice = 0; LobbyNames = EmptyNames; Seated = false; Waiting = 0;
             Array.Clear(selectedCardCounts, 0, selectedCardCounts.Length);
         }
+
+        sealed class RoomMetadata
+        {
+            public bool Fill;
+            public int Matches;
+            public IReadOnlyList<ScoreEntry> Scores;
+        }
+
+        static RoomMetadata ReadRoomMetadata(Dictionary<string, object> d)
+        {
+            var result = new RoomMetadata { Fill = !d.ContainsKey("fillEmptySeats") || ViewReader.Boolean(d["fillEmptySeats"], "fillEmptySeats"),
+                Matches = d.ContainsKey("matches") ? ViewReader.Integer(d["matches"], "matches", 0, int.MaxValue) : 0, Scores = EmptyScores };
+            if (!d.ContainsKey("scores")) return result;
+            var rows = new List<ScoreEntry>();
+            var ids = new HashSet<int>();
+            long totalWins = 0;
+            foreach (var raw in ViewReader.Array(d["scores"], "scores", SessionScores.MaxPublicRows))
+            {
+                var row = ViewReader.Object(raw, "score");
+                foreach (var key in row.Keys)
+                    if (key != "id" && key != "name" && key != "emoji" && key != "wins" && key != "human") throw ViewReader.Bad("score field");
+                int id = ViewReader.Integer(ViewReader.Required(row, "id"), "score id", 1, int.MaxValue);
+                if (!ids.Add(id)) throw ViewReader.Bad("duplicate score id");
+                int wins = ViewReader.Integer(ViewReader.Required(row, "wins"), "wins", 0, result.Matches);
+                totalWins += wins;
+                rows.Add(new ScoreEntry(id, ViewReader.Text(ViewReader.Required(row, "name"), "score name", 80),
+                    ViewReader.Text(ViewReader.Required(row, "emoji"), "score emoji", 32), wins,
+                    ViewReader.Boolean(ViewReader.Required(row, "human"), "score human")));
+            }
+            if (totalWins > result.Matches) throw ViewReader.Bad("score total");
+            result.Scores = rows.AsReadOnly();
+            return result;
+        }
+
+        void ApplyRoomMetadata(RoomMetadata value)
+        { FillEmptySeats = value.Fill; Matches = value.Matches; Scores = value.Scores; }
+        void ResetRoomMetadata()
+        { FillEmptySeats = true; Matches = LobbyHumans = 0; LobbyCanStart = false; Scores = EmptyScores; }
 
         bool Send(string text)
         {

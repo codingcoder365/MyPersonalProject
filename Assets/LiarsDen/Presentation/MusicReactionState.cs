@@ -79,14 +79,16 @@ namespace LiarsDen.Presentation
 
         static bool VisibleHighStakes(GameView view)
         {
-            int alive = 0; bool wornChamber = false;
+            int alive = 0, participating = 0; bool wornChamber = false;
             if (view.Players != null) foreach (var player in view.Players)
             {
-                if (player == null || !player.Alive) continue;
+                if (player == null || !player.Participating) continue;
+                participating++;
+                if (!player.Alive) continue;
                 ++alive;
                 if (view.Mode == GameMode.Deck && player.Shots >= 3) wornChamber = true;
             }
-            return wornChamber || (alive > 0 && alive <= 2) || (view.Poker != null && view.Poker.AllIn >= 0);
+            return wornChamber || (alive > 0 && alive <= 2 && alive < participating) || (view.Poker != null && view.Poker.AllIn >= 0);
         }
 
         static MusicContext PublicEvent(GameView view)

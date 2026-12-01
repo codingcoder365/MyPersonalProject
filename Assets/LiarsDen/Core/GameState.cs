@@ -76,6 +76,8 @@ namespace LiarsDen.Core
 
     public sealed class Player
     {
+        /// <summary>False for an unused fixed slot in a humans-only table; not an eliminated player.</summary>
+        public bool Participating = true;
         public int Pid;
         public string Name;
         public string Emoji;

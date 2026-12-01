@@ -17,6 +17,9 @@ namespace LiarsDen.Presentation
         float seed, ghostT, shakeT, blinkAt, blinkUntil, reactionTime, reactionDuration, speechTime, activeLean, foldLean, attention;
         float reactionDelay, reactionStrength = 1, tension, tensionTarget, heldBreath, spinAge;
         bool holdTarget;
+        bool publicTurn;
+        float mannerismWait, mannerismAge = -1;
+        int mannerismCount;
         Vector3? watchPoint;
         int direction;
         int drawnDirection;
@@ -30,12 +33,15 @@ namespace LiarsDen.Presentation
         public float ReactionProgress => reactionDuration > 0 ? Mathf.Clamp01(1 - reactionTime / reactionDuration) : 1;
         public float Tension => tension;
         public bool HoldingBreath => heldBreath > .5f;
+        public bool MannerismPlaying => publicTurn && mannerismAge >= 0;
         public string CharacterId => guest?.Id;
         public string Expression { get; private set; } = "angle";
         public Vector3 Head => transform.position + Vector3.up * (1.18f + ghostT * .55f);
         public Vector3 Chest => transform.position + Vector3.up * .6f;
         public Vector3 HandPosition => visual ? visual.TransformPoint(new Vector3(0, .64f, -.085f)) : Chest;
         public Vector3 TableSpot { get; private set; }
+        public void PlaceSeat(Vector3 worldPosition, Vector3 tableSpot)
+        { transform.position = worldPosition; TableSpot = tableSpot; }
 
         public static CharacterView Create(Transform anchor, Vector3 tableSpot)
         {
@@ -63,6 +69,7 @@ namespace LiarsDen.Presentation
             ghostT=shakeT=activeLean=foldLean=reactionTime=speechTime=0;
             tension=tensionTarget=heldBreath=spinAge=reactionDelay=attention=blinkUntil=0;
             holdTarget=false; reactionStrength=1;
+            ResetMannerisms();
             reaction=CharacterReaction.Idle; watchPoint=null; Expression="angle";
             drawnDirection=0;drawnExpression="angle";
             foreach(var accent in accents) accent.enabled=false;
@@ -82,6 +89,35 @@ namespace LiarsDen.Presentation
         public void Speak() => speechTime=1.8f;
         public void Watch(Vector3? point) => watchPoint=point;
         public void Flinch() => React(CharacterReaction.Caught,.9f);
+
+        public void SetPublicTurn(bool eligible)
+        {
+            if (publicTurn == eligible) return;
+            publicTurn = eligible;
+            mannerismAge = -1;
+            mannerismWait = eligible ? CharacterMannerisms.StartDelay(mannerismCount) : 0;
+        }
+
+        public void ResetMannerisms()
+        { publicTurn = false; mannerismAge = -1; mannerismWait = 0; mannerismCount = 0; }
+
+        CharacterMannerisms.Pose Mannerism(float dt, CharacterReaction mood)
+        {
+            if (!publicTurn || Ghost || Folded || Shaking || holdTarget || mood != CharacterReaction.Idle)
+            { mannerismAge = -1; if (publicTurn) mannerismWait = Mathf.Max(mannerismWait, .28f); return default; }
+            if (mannerismAge >= 0)
+            {
+                mannerismAge += dt;
+                if (mannerismAge >= CharacterMannerisms.Duration)
+                { mannerismAge = -1; mannerismWait = 5.2f + (mannerismCount % 3) * .55f; }
+            }
+            else
+            {
+                mannerismWait -= dt;
+                if (mannerismWait <= 0) { mannerismAge = 0; mannerismCount++; }
+            }
+            return mannerismAge >= 0 ? CharacterMannerisms.Sample(guest.Id, mannerismAge / CharacterMannerisms.Duration, mannerismCount) : default;
+        }
 
         void Update()
         {
@@ -104,6 +140,7 @@ namespace LiarsDen.Presentation
             foldLean=Mathf.Lerp(foldLean,Folded&&!Ghost?1:0,1-Mathf.Exp(-dt*4));
             float age=reactionDelay>0?0:reactionDuration-reactionTime;
             var mood=Reaction;
+            var mannerism = Mannerism(dt, mood);
             bool proud=mood==CharacterReaction.Play||mood==CharacterReaction.Gloat||mood==CharacterReaction.Win;
             bool startled=mood==CharacterReaction.Caught||mood==CharacterReaction.Shock;
             bool anxious=Shaking||mood==CharacterReaction.Nervous;
@@ -127,6 +164,9 @@ namespace LiarsDen.Presentation
             visual.localPosition=new Vector3(sway+shake+attention*.018f,bob+nod+activeLean*.028f-foldLean*.05f+pride+shoulders+relief-anticipation*.009f+floatUp,0);
             visual.localScale=new Vector3(1+anticipation*.008f-payoff*.005f,1+Mathf.Sin(t*1.8f+1)*.004f*quiet-anticipation*.012f+payoff*.009f+claim*.25f,1);
             visual.localRotation=Quaternion.Euler(0,0,Mathf.Sin(t*1.2f)*.25f*quiet+attention*-1.2f+foldLean*2.5f+recoil*65+claim*35-(proud?pose*.9f:0));
+            visual.localPosition += mannerism.Offset;
+            visual.localScale += new Vector3(mannerism.Width, mannerism.Height, 0);
+            visual.localRotation *= Quaternion.Euler(0, 0, mannerism.Roll);
             var tint=Color.Lerp(Folded?new Color(.7f,.7f,.73f):Color.white,new Color(.76f,.9f,1),ghostT);
             tint.a=Mathf.Lerp(1,.42f,ghostT); sprite.color=tint;
             if(Time.time>=blinkAt)
@@ -137,6 +177,7 @@ namespace LiarsDen.Presentation
             Expression=anxious?"worried":startled?"shocked":proud||mood==CharacterReaction.Accuse?"smug":
                 mood==CharacterReaction.Relief?(age<.6f?"blink":"smug"):
                 Ghost||Folded||Time.time<blinkUntil?"blink":"angle";
+            if (!string.IsNullOrEmpty(mannerism.Expression)) Expression = mannerism.Expression;
             if(cam)
             {
                 var dir=transform.position-cam.transform.position;dir.y=0;

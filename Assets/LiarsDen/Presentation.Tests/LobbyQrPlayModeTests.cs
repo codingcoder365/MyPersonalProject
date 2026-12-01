@@ -49,52 +49,53 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(controller.PhonePort, Is.GreaterThan(0));
             var ui = GameObject.Find("UI").transform;
             var panel = ui.Find("Lobby/LobbyPanel");
-            var lobby = ui.GetComponent<LobbyScreen>();
-            var qr = panel.Find("PhoneQr").GetComponent<QrCodeImage>();
+            var invite = ui.Find("Room Invite").GetComponent<RoomInvitePanel>();
+            Assert.That(invite.IsOpen, Is.False, "Joining does not dominate the waiting room.");
+            Assert.That(panel.Find("PhoneQr"), Is.Null);
+            panel.Find("Invite").GetComponent<Button>().onClick.Invoke();
+            Assert.That(invite.IsOpen, Is.True);
+            var qr = invite.transform.Find("Panel/PhoneQr").GetComponent<QrCodeImage>();
             var image = qr.GetComponent<RawImage>();
-            Assert.That(panel.Find("PhoneAddress").GetComponent<Text>().text, Is.EqualTo(controller.PhoneUrl));
-            Assert.That(((RectTransform)qr.transform).sizeDelta, Is.EqualTo(new Vector2(230, 230)));
-
-            // A test runner may have no LAN adapter. Real hosting must then retain its explicit fallback.
-            if (new Uri(controller.PhoneUrl).IsLoopback)
-            {
-                Assert.That(image.enabled, Is.False);
-                Assert.That(qr.Text, Is.Null);
-            }
+            Assert.That(((RectTransform)qr.transform).sizeDelta, Is.EqualTo(new Vector2(280, 280)));
+            if (new Uri(controller.PhoneUrl).IsLoopback) Assert.That(qr.Text, Is.Null);
             else AssertGenerated(qr, controller.PhoneUrl + "/?code=" + controller.Session.Code);
 
-            // Deterministic documentation address exercises layout/texture wiring even on an offline runner.
-            // No network request is made to this address; the actual local listener remains running.
             string address = "http://192.0.2.44:" + controller.PhonePort;
-            lobby.Render(controller.Session, address + "/");
+            invite.SetRoom(controller.Session.Code, address + "/");
             AssertGenerated(qr, address + "/?code=" + controller.Session.Code);
             var firstTexture = image.texture;
-            lobby.Render(controller.Session, address);
-            Assert.That(image.texture, Is.SameAs(firstTexture), "A lobby keepalive must reuse its existing QR texture.");
-            Assert.That(panel.Find("QrCaption").gameObject.activeSelf, Is.True);
-            Assert.That(((RectTransform)panel.Find("PhoneAddress")).anchoredPosition.x, Is.EqualTo(-225));
-
+            invite.SetRoom(controller.Session.Code, address);
+            Assert.That(image.texture, Is.SameAs(firstTexture), "Unchanged metadata reuses the generated QR texture.");
             foreach (string invalid in new[] { "", "not a URL", "file:///tmp/phone", "http://LOCALHOST:3000", "http://127.0.0.2:3000",
                 "http://[::1]:3000", "http://0.0.0.0:3000", "http://name:password@192.0.2.44:3000", "http://192.0.2.44:99999" })
             {
-                lobby.Render(controller.Session, invalid);
+                invite.SetRoom(controller.Session.Code, invalid);
                 Assert.That(image.enabled, Is.False, invalid);
                 Assert.That(qr.Text, Is.Null, invalid);
                 Assert.That(qr.Version, Is.Zero, invalid);
-                Assert.That(panel.Find("QrCaption").gameObject.activeSelf, Is.False);
-                Assert.That(panel.Find("NetworkHint").GetComponent<Text>().text, Does.Contain("No LAN address"));
-                Assert.That(((RectTransform)panel.Find("PhoneAddress")).anchoredPosition.x, Is.EqualTo(-355));
+                Assert.That(invite.transform.Find("Panel/Hint").GetComponent<Text>().text, Does.Contain("network address"));
             }
-
-            lobby.Render(controller.Session, address);
-            AssertGenerated(qr, address + "/?code=" + controller.Session.Code);
-            panel.Find("Back").GetComponent<Button>().onClick.Invoke();
+            // Starting leaves the lobby and closes joining; the host can reopen it from a compact HUD control.
+            controller.Session.OnMessage(999, "{\"op\":\"hello\",\"code\":\"" + controller.Session.Code + "\",\"name\":\"Phone\",\"id\":\"qr-test-phone\"}", 0);
+            Assert.That(controller.StartHostedGame(), Is.True);
+            yield return null;
+            Assert.That(invite.IsOpen, Is.False);
+            Assert.That(qr.Text, Is.Null);
+            Assert.That(panel.gameObject.activeInHierarchy, Is.False);
+            Assert.That(ui.Find("Controls").gameObject.activeInHierarchy, Is.False);
+            Assert.That(ui.Find("HUD/Room").gameObject.activeInHierarchy, Is.False, "No long address is printed across the game.");
+            var game = controller.Game; int version = game.Version;
+            ui.Find("HUD/Invite").GetComponent<Button>().onClick.Invoke();
+            Assert.That(invite.IsOpen, Is.True);
+            Assert.That(game.Version, Is.EqualTo(version), "Opening joining never changes the match.");
+            invite.transform.Find("Panel/Close").GetComponent<Button>().onClick.Invoke();
+            Assert.That(invite.IsOpen, Is.False);
+            ui.Find("HUD/Leave").GetComponent<Button>().onClick.Invoke();
             yield return null;
             Assert.That(controller.Session, Is.Null);
             Assert.That(controller.PhonePort, Is.Zero);
             Assert.That(qr.Text, Is.Null, "A stopped room must not retain an encoded join link.");
             Assert.That(image.enabled, Is.False);
-            Assert.That(ui.Find("Lobby").gameObject.activeInHierarchy, Is.False);
         }
 
         static void AssertGenerated(QrCodeImage qr, string expected)

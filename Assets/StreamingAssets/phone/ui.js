@@ -40,6 +40,93 @@ function sfx(n){
   }
 }
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SCORE_CAST={'🐀':'LuckyLou','🐍':'MadameVex','🐷':'BigTony','🦝':'Rook','🦊':'Fox','🐸':'Frog','🦉':'Owl','🐙':'Octopus','🐔':'Rooster','😈':'Devil'};
+const SCORE_STEP=66;
+// Only public, bounded room metadata enters this renderer. Identity is the opaque host ID, never a name or seat.
+function roomScores(metadata){
+  if(!metadata || !Number.isSafeInteger(metadata.matches) || metadata.matches<0 || !Array.isArray(metadata.scores)) return null;
+  const seen=new Set(), rows=metadata.scores.slice(0,64).filter(row=>{
+    if(!row || !Number.isSafeInteger(row.id) || row.id<1 || seen.has(row.id) ||
+      typeof row.name!=='string' || typeof row.emoji!=='string' || !Number.isSafeInteger(row.wins) || row.wins<0 || row.wins>metadata.matches) return false;
+    seen.add(row.id);return true;
+  }).sort((a,b)=>b.wins-a.wins||a.id-b.id).slice(0,16).map(row=>({...row,name:row.name.slice(0,32),emoji:row.emoji.slice(0,16)}));
+  return {matches:metadata.matches,rows};
+}
+function scoreAvatar(emoji){
+  const cast=Object.prototype.hasOwnProperty.call(SCORE_CAST,emoji)?SCORE_CAST[emoji]:null;
+  return `<span class="score-avatar" aria-hidden="true"><span>${esc(emoji)}</span>${cast?`<img src="art/portraits/${cast}.png" alt="" decoding="sync" draggable="false">`:''}</span>`;
+}
+function scoreRowHTML(row,index){
+  return `<li class="score-row${index===0?' score-leader':''}" data-score-id="${row.id}" style="transform:translateY(${index*SCORE_STEP}px)" aria-posinset="${index+1}"><span class="score-rank">${index+1}</span><span class="score-face">${scoreAvatar(row.emoji)}</span><span class="score-person"><span class="score-name">${esc(row.name)}</span><small class="score-kind">${row.human===false?(row.emoji==='😈'?'The House':'House bot'):'Player'}</small></span><span class="score-change" aria-hidden="true"></span><span class="score-tally"><b class="score-wins">${row.wins}</b><small class="score-unit">${row.wins===1?'win':'wins'}</small></span></li>`;
+}
+function scoreShell(matches,rows){
+  return `<section class="room-score" aria-label="Room leaderboard"><header class="score-heading"><span class="score-kicker">THE NIGHT SO FAR</span><strong>Room leaderboard</strong><span class="score-matches">${matches} ${matches===1?'game':'games'}</span></header><div class="score-scroll"><ol class="score-list" style="height:${rows.length*SCORE_STEP}px">${rows.map(scoreRowHTML).join('')}</ol></div><span class="score-announcement emote-announcement" role="status" aria-live="polite"></span></section>`;
+}
+function roomScoreHTML(metadata){
+  const value=roomScores(metadata);
+  return value && value.matches>0 && value.rows.length?scoreShell(value.matches,value.rows):'';
+}
+function createRoomScore(host,options){
+  const entries=new Map(), timers=new Map();
+  let last=roomScores(options&&options.baseline), mounted=false, disposed=false;
+  function clearTransient(id){
+    clearTimeout(timers.get(id));timers.delete(id);
+    const entry=entries.get(id);if(!entry) return;
+    entry.el.classList.remove('score-win');entry.el.classList.remove('score-up');entry.el.classList.remove('score-down');
+    entry.el.querySelector('.score-change').textContent='';
+  }
+  function reset(){
+    for(const id of timers.keys()) clearTimeout(timers.get(id));timers.clear();
+    entries.clear();host.innerHTML='';host.hidden=true;mounted=false;
+  }
+  function render(metadata){
+    if(disposed) return;
+    const value=roomScores(metadata);
+    if(!value || value.matches===0 || !value.rows.length){reset();last=value;return;}
+    const resetMatch=last && value.matches<last.matches;
+    if(resetMatch) reset();
+    if(!mounted){host.innerHTML=scoreShell(value.matches,[]);host.hidden=false;mounted=true;}
+    const list=host.querySelector('.score-list'), old=new Map((!resetMatch&&last?last.rows:[]).map((row,index)=>[row.id,{...row,index}]));
+    const ids=new Set(value.rows.map(row=>row.id));
+    for(const [id,entry] of entries) if(!ids.has(id)){clearTransient(id);entry.el.remove();entries.delete(id);}
+    host.querySelector('.score-matches').textContent=value.matches+' '+(value.matches===1?'game':'games');
+    list.style.height=(value.rows.length*SCORE_STEP)+'px';
+    const announcement=[];
+    for(let index=0;index<value.rows.length;index++){
+      const row=value.rows[index], previous=old.get(row.id);
+      let entry=entries.get(row.id);
+      if(!entry){
+        list.insertAdjacentHTML('beforeend',scoreRowHTML(row,previous?previous.index:index));
+        entry={el:list.querySelector(`[data-score-id="${row.id}"]`),emoji:row.emoji};entries.set(row.id,entry);
+        // Commit the previous position once when the result board first appears; ordinary updates reuse the node.
+        if(previous && previous.index!==index) void entry.el.offsetWidth;
+      }
+      const el=entry.el;
+      el.style.transform='translateY('+(index*SCORE_STEP)+'px)';
+      el.setAttribute('aria-posinset',String(index+1));el.setAttribute('aria-setsize',String(value.rows.length));
+      el.setAttribute('aria-label',`${index+1}. ${row.name}, ${row.wins} ${row.wins===1?'win':'wins'}`);
+      el.querySelector('.score-rank').textContent=String(index+1);
+      el.querySelector('.score-name').textContent=row.name;
+      el.querySelector('.score-kind').textContent=row.human===false?(row.emoji==='😈'?'The House':'House bot'):'Player';
+      el.querySelector('.score-wins').textContent=String(row.wins);
+      el.querySelector('.score-unit').textContent=row.wins===1?'win':'wins';
+      if(entry.emoji!==row.emoji){el.querySelector('.score-face').innerHTML=scoreAvatar(row.emoji);entry.emoji=row.emoji;}
+      el.classList.toggle('score-leader',index===0);
+      const gained=previous && row.wins>previous.wins, moved=previous && index!==previous.index;
+      if(gained || moved){
+        clearTransient(row.id);
+        el.classList.toggle('score-win',!!gained);el.classList.toggle('score-up',!!moved && index<previous.index);el.classList.toggle('score-down',!!moved && index>previous.index);
+        el.querySelector('.score-change').textContent=moved?(index<previous.index?'↑':'↓')+Math.abs(previous.index-index):gained?'+'+(row.wins-previous.wins):'';
+        if(gained) announcement.push(row.name+' wins'+(index===0?' and leads the room':'')+'.');
+        timers.set(row.id,setTimeout(()=>{if(!disposed) clearTransient(row.id);},1800));
+      }
+    }
+    if(announcement.length) host.querySelector('.score-announcement').textContent=announcement.join(' ');
+    last=value;
+  }
+  function dispose(){if(disposed) return;disposed=true;reset();last=null;}
+  return {render,dispose};
+}
 const GUN=`<svg class="gun" viewBox="0 0 380 130" aria-hidden="true">
   <g class="flag"><line x1="232" y1="46" x2="276" y2="46" stroke="#cfd6dd" stroke-width="4"/>
   <path d="M272 16 h96 l-10 30 l10 30 h-96 z" fill="#fff3dc" stroke="#e0342b" stroke-width="4"/>
@@ -122,6 +209,7 @@ function create(host, opts){
   let nextEmote=0, emoteCooldownT=null, disposed=false;
   const seenEmotes={}, emoteTimers={};
   let punishment='revolver'; // Older hosts omitted presentation metadata and used the revolver.
+  let roomMetadata=null, previousRoomMetadata=null, scoreBoard=null;
   const moonshine=()=>punishment==='moonshine';
   function punishmentText(value){
     const text=String(value==null?'':value);
@@ -133,7 +221,7 @@ function create(host, opts){
       .replace(/jams 5% of the time/g,'5% chance to spit it out').replace(/loaded/g,'spiked').replace(/Load it\./g,'Spike it.');
   }
   function selectionChanged(){
-    const count=role==='player' && V && V.myTurn && !pending ? (V.mode==='deck' ? sel.size : picking?1:0) : 0;
+    const count=role==='player' && V && V.myTurn && !pending && V.players.some(p=>p.pid===V.me && p.participating!==false) ? (V.mode==='deck' ? sel.size : picking?1:0) : 0;
     if(count===lastChoice) return;
     lastChoice=count;
     if(opts.onSelection) opts.onSelection(count); // count only; never pass cards or indices
@@ -146,6 +234,15 @@ function create(host, opts){
     const v=V;
     v.players.forEach(p=>{
       const el=q(`.seat[data-pid="${p.pid}"]`); if(!el) return;
+      const empty=p.participating===false;
+      el.classList.toggle('empty',empty);
+      if(empty){
+        el.classList.remove('active');el.classList.remove('dead');el.classList.remove('me');
+        el.querySelector('.ava').textContent='';el.querySelector('.nm').textContent='Empty seat';
+        el.querySelector('.meta').textContent='';el.querySelector('.cyl').innerHTML='';el.querySelector('.odds').textContent='';
+        clearTimeout(bubT[p.pid]);el.querySelector('.bubble').textContent='';el.querySelector('.bubble').classList.remove('show');
+        clearEmote(p.pid);return;
+      }
       el.classList.toggle('active', v.turn===p.pid && p.alive && !v.over && v.phase==='turn');
       el.classList.toggle('dead', !p.alive);
       el.classList.toggle('me', p.pid===v.me);
@@ -186,6 +283,7 @@ function create(host, opts){
   function renderControls(){
     const v=V, c=q('.controls'); if(!c) return;
     const me=v.players[v.me]; if(!me){ c.innerHTML=''; return; }
+    if(me.participating===false){sel.clear();picking=false;selectionChanged();c.innerHTML='<div class="turnflag">Watching this game.</div>';return;}
     const my=v.myTurn && !pending, dis=my?'':'disabled';
     if(!v.myTurn){ sel.clear(); picking=false; }
     selectionChanged();
@@ -223,13 +321,18 @@ function create(host, opts){
     const r=v.result, iWon = v.me>=0 && r.winner===v.me;
     const title = iWon ? 'You win' : r.winner<0 ? 'The House wins' : `${esc(r.name)} wins`;
     const sub = iWon ? 'The Devil tips his hat. <b>For now.</b>' : (v.me>=0 && !v.players[v.me].alive) ? 'The House collects your soul. <b>It was a pretty small soul.</b>' : 'Another night at the Devil’s table.';
-    return `<div class="ovtitle disp ${iWon?'brass':'red'}">${title}</div><div class="bigemoji">${iWon?'🏆':esc(r.emoji)}</div><p>${sub}</p>
+    const cheers={'🐀':'Easy money!','🐍':'As foretold!','🐷':'Nobody beats Tony!','🦝':'Finders keepers!',
+      '🦊':'How terribly predictable!','🐸':'Paid in full!','🦉':'Precisely as calculated!',
+      '🐙':'Eight hands. One winner!','🐔':'Hold your applause!'};
+    const exclaim='“'+(Object.prototype.hasOwnProperty.call(cheers,r.emoji)?cheers[r.emoji]:'The House always collects!')+'”';
+    return `<div class="ovtitle disp ${iWon?'brass':'red'}">${title}</div><div class="bigemoji">${iWon?'🏆':esc(r.emoji)}</div><p class="winner-exclaim">${exclaim}</p><p>${sub}</p><div class="room-score-slot"></div>
       <div class="btns" style="margin-top:14px">${opts.onAgain?'<button class="btn brass" data-act="again">Play again</button>':'<p>Waiting for the host to start another game…</p>'}
       <button class="btn ghost" data-act="leave">Leave</button></div>`;
   }
   function renderOverlay(){
-    const v=V, s=v.scene, key = v.over ? 'over:'+punishment : s ? s.id+':'+(s.stage||'')+':'+punishment : '';
-    if(key===ovKey) return; ovKey=key;
+    const v=V, s=v.scene, key = v.over ? 'over:'+punishment+':'+JSON.stringify(v.result) : s ? s.id+':'+(s.stage||'')+':'+punishment : '';
+    if(key===ovKey){if(scoreBoard) scoreBoard.render(roomMetadata);return;} ovKey=key;
+    if(scoreBoard){scoreBoard.dispose();scoreBoard=null;}
     const ov=q('.ov'), box=q('.ovbox');
     if(!key){ ov.classList.remove('show'); ovScene=-1; return; }
     let h='';
@@ -257,6 +360,7 @@ function create(host, opts){
       if(res && s.dead && you && root.navigator && navigator.vibrate) try{ navigator.vibrate([200,80,400]); }catch(e){}
     }
     box.innerHTML=h; ov.classList.add('show');
+    if(v.over){scoreBoard=createRoomScore(q('.room-score-slot'),{baseline:previousRoomMetadata});scoreBoard.render(roomMetadata);}
     box.classList.toggle('flash', !!(!moonshine() && s && s.kind==='pull' && s.stage==='result' && s.dead));
     const sid = s ? s.id : 'over';
     if(sid!==ovScene){ box.style.animation='none'; void box.offsetWidth; box.style.animation=''; ovScene=sid; }
@@ -265,6 +369,7 @@ function create(host, opts){
   function doBubbles(){
     const b=V.bubbles||{};
     Object.keys(b).forEach(pid=>{
+      if(!V.players.some(p=>p.pid===Number(pid) && p.participating!==false)) return;
       const x=b[pid]; if(seenB[pid]===undefined && lastV<0){ seenB[pid]=x.n; return; }
       if(seenB[pid]===x.n) return; seenB[pid]=x.n;
       const el=q(`.seat[data-pid="${pid}"] .bubble`); if(!el) return;
@@ -273,7 +378,7 @@ function create(host, opts){
   }
   function canEmote(){
     return !disposed && role==='player' && V && Number.isInteger(V.me) && V.me>=0 && V.me<4 &&
-      V.players.some(p=>p.pid===V.me) && typeof opts.onEmote==='function';
+      V.players.some(p=>p.pid===V.me && p.participating!==false) && typeof opts.onEmote==='function';
   }
   function closeEmotes(){
     q('.emote-tray').hidden=true;
@@ -290,7 +395,7 @@ function create(host, opts){
   function emote(message){
     if(disposed || !V || !message || !Number.isInteger(message.pid) || message.pid<0 || message.pid>3 ||
       typeof message.id!=='string' || !Object.prototype.hasOwnProperty.call(EMOTES,message.id) || !Number.isSafeInteger(message.n) || message.n<1 ||
-      !V.players.some(p=>p.pid===message.pid) || message.n<=(seenEmotes[message.pid]||0)) return false;
+      !V.players.some(p=>p.pid===message.pid && p.participating!==false) || message.n<=(seenEmotes[message.pid]||0)) return false;
     seenEmotes[message.pid]=message.n;
     if(emotesMuted) return false;
     const el=q(`.seat[data-pid="${message.pid}"] .emote-bubble`);
@@ -316,7 +421,8 @@ function create(host, opts){
   }
   function render(v,metadata){
     if(!v) return;
-    if(metadata) punishment=metadata.punishment==='moonshine'?'moonshine':'revolver';
+    previousRoomMetadata=roomMetadata;
+    if(metadata){punishment=metadata.punishment==='moonshine'?'moonshine':'revolver';roomMetadata=metadata;}
     const first=lastV<0;
     if(v.v!==lastV){ pending=false; clearTimeout(pendT); }
     V=v;
@@ -370,6 +476,7 @@ function create(host, opts){
     }
   };
   function dispose(){
+    if(scoreBoard){scoreBoard.dispose();scoreBoard=null;}
     disposed=true; closeEmotes(); clearTimeout(emoteCooldownT);
     for(let pid=0;pid<4;pid++) clearEmote(pid);
     sel.clear(); picking=false; pending=true; selectionChanged();
@@ -383,5 +490,5 @@ function create(host, opts){
   }
   return {role, render, toast, error, dispose, emote};
 }
-root.LD_UI={create, sfx, unlock:ac};
+root.LD_UI={create, sfx, unlock:ac, roomScoreHTML, createRoomScore};
 })(window);

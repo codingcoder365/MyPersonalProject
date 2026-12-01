@@ -105,7 +105,7 @@ namespace LiarsDen.Presentation
             {
                 var p = i < v.Players.Length ? v.Players[i] : null;
                 bool mucked = v.Mode == GameMode.Poker && p != null && p.Folded;
-                seatCount[i] = p != null && p.Alive && !mucked ? p.Cards : 0;
+                seatCount[i] = p != null && p.Participating && p.Alive && !mucked ? p.Cards : 0;
                 if (freshDeal || v.Phase != Phase.Turn || v.Turn != i || v.Over || seatCount[i] == 0) selectedCounts[i] = 0;
                 else selectedCounts[i] = Mathf.Min(selectedCounts[i], seatCount[i]);
             }

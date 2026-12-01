@@ -28,7 +28,9 @@ function setup(mode='deck',storedPack,settings={}){
   let now=1000,timerId=0;
   if(storedPack) storage.set('liarsden-card-pack',storedPack);
   if(settings.muted) storage.set('liarsden-emotes-muted','1');
-  function node(key){if(!nodes.has(key)) nodes.set(key,{innerHTML:'',textContent:'',style:{},attributes:{},offsetWidth:1,classList:classes(),setAttribute(name,value){this.attributes[name]=value;},querySelector:s=>node(key+' '+s)});return nodes.get(key);}
+  function node(key){if(!nodes.has(key)) nodes.set(key,{innerHTML:'',textContent:'',style:{},attributes:{},offsetWidth:1,classList:classes(),
+    setAttribute(name,value){this.attributes[name]=value;},querySelector:s=>node(key+' '+s),
+    insertAdjacentHTML(_where,html){this.innerHTML+=html;},remove(){nodes.delete(key);this.removed=true;}});return nodes.get(key);}
   const host=node('host');host.querySelector=node;
   host.addEventListener=(type,handler)=>listeners.set(type,handler);
   host.removeEventListener=(type,handler)=>{if(listeners.get(type)===handler) listeners.delete(type);};
@@ -45,7 +47,8 @@ function setup(mode='deck',storedPack,settings={}){
   const click=(act,i,id)=>{const button=node('[data-act="'+act+'"]');button.disabled=false;button.dataset={act,i:String(i),emote:id};host.onclick({target:{closest:()=>button}});};
   const render=(change,metadata)=>{view={...view,...change};ui.render(view,metadata);};
   const advance=ms=>{now+=ms;for(const [id,timer] of [...timers]) if(timer.due<=now){timers.delete(id);timer.fn();}};
-  return {ui,counts,actions,emotes,muteChanges,click,render,node,host,storage,listeners,timers,advance};
+  return {ui,counts,actions,emotes,muteChanges,click,render,node,host,storage,listeners,timers,advance,
+    roomScoreHTML:context.window.LD_UI.roomScoreHTML,createRoomScore:context.window.LD_UI.createRoomScore};
 }
 
 test('six emotes use their own cooldown without clearing or submitting a selected hand',()=>{
@@ -133,6 +136,140 @@ test('a replacement sticker gets its full lifetime and expiry clears both art an
   p.advance(1499);assert.ok(bubble.classList.contains('show'));
   p.advance(1);assert.equal(bubble.classList.contains('show'),false);assert.equal(bubble.innerHTML,'');
   assert.equal(p.timers.size,0);assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[]);
+});
+
+test('room scores update at the same game version without clearing hand selection or poker picking',()=>{
+  const scores=[{id:31,name:'Friend',emoji:'🦊',wins:1,human:true}];
+  const p=setup();p.click('sel',0);p.click('sel',2);
+  p.render({}, {scores,matches:1,fillEmptySeats:false});p.render({}, {scores:[{...scores[0],wins:2}],matches:2});
+  assert.deepEqual(p.counts,[1,2]);assert.deepEqual(p.actions,[]);assert.deepEqual(p.emotes,[]);
+  assert.equal((p.node('.controls').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
+  assert.doesNotMatch(p.node('.ovbox').innerHTML,/Room score|winner-exclaim/);
+  p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[0,2]}]);
+  const poker=setup('poker');poker.click('pick');poker.render({}, {scores,matches:1});
+  assert.deepEqual(poker.counts,[1]);assert.equal((poker.node('.controls').innerHTML.match(/data-act="swap"/g)||[]).length,2);
+  poker.click('swap',0);assert.deepEqual(poker.actions,[{type:'switch',idx:0}]);
+});
+
+test('completed-game scores refresh independently, escape names, and never auto-send a winner emote',()=>{
+  const p=setup(),scores=[{id:9,name:'<img src=x onerror=bad>',emoji:'🦊',wins:1,human:true},
+    {id:4,name:'Lucky Lou',emoji:'🐀',wins:0,human:false}];
+  p.render({over:true,myTurn:false,result:{winner:1,name:'<b>Winner</b>',emoji:'🦊'}},{scores,matches:1});
+  let html=p.node('.ovbox').innerHTML;
+  assert.match(p.node('.room-score-slot').innerHTML,/Room leaderboard/);assert.match(html,/How terribly predictable!/);
+  assert.match(html,/&lt;b&gt;Winner&lt;\/b&gt;/);
+  const row=p.node('.room-score-slot .score-list [data-score-id="9"]');
+  assert.equal(row.querySelector('.score-name').textContent,'<img src=x onerror=bad>');
+  assert.match(p.node('.room-score-slot .score-list').innerHTML,/&lt;img src=x onerror=bad&gt;/);
+  assert.doesNotMatch(html,/<img src=x|<b>Winner/);
+  assert.equal(p.node('.room-score-slot .score-list [data-score-id="4"] .score-kind').textContent,'House bot');
+  p.render({}, {scores:[{...scores[0],wins:2},scores[1]],matches:2});
+  assert.equal(p.node('.ovbox').innerHTML,html,'Updating scores preserves the actual result DOM.');
+  assert.equal(p.node('.room-score-slot .score-matches').textContent,'2 games');assert.equal(row.querySelector('.score-wins').textContent,'2');
+  p.render({}, {});assert.equal(p.node('.room-score-slot').innerHTML,'','Old-host metadata cannot reuse a previous scoreboard.');
+  p.render({over:false,myTurn:true,scene:null,result:null,v:1,hand:['A','A']},{scores,matches:2});
+  assert.equal(p.node('.ov').classList.contains('show'),false);
+  assert.deepEqual(p.actions,[]);assert.deepEqual(p.emotes,[]);
+  for(const bad of [{scores,matches:-1},{scores,matches:Infinity},{scores:'bad',matches:1},
+    {scores:[{id:1,name:'x',emoji:'x',wins:-1}],matches:1}]) assert.equal(p.roomScoreHTML(bad),'');
+  assert.equal((p.roomScoreHTML({scores:[scores[0],scores[0]],matches:1}).match(/data-score-id=/g)||[]).length,1);
+});
+
+test('leaderboard keeps opaque row identities and animates wins and rank changes once in stable order',()=>{
+  const p=setup(),host=p.node('board'),board=p.createRoomScore(host);
+  const scores=[{id:30,name:'Same name',emoji:'🐸',wins:1,human:true},
+    {id:10,name:'Lou',emoji:'🐀',wins:2,human:false},{id:20,name:'Same name',emoji:'🦊',wins:1,human:true}];
+  board.render({matches:4,scores});
+  const first=p.node('board .score-list [data-score-id="10"]'),
+    climbing=p.node('board .score-list [data-score-id="30"]'),falling=p.node('board .score-list [data-score-id="20"]');
+  assert.equal(first.style.transform,'translateY(0px)');assert.equal(falling.style.transform,'translateY(66px)');
+  assert.equal(climbing.style.transform,'translateY(132px)');assert.equal(p.timers.size,0,'A first snapshot is not a new win.');
+  const rowsMarkup=p.node('board .score-list').innerHTML;
+  board.render({matches:5,scores:scores.map(row=>row.id===30?{...row,wins:2,name:'New name'}:row)});
+  assert.equal(p.node('board .score-list [data-score-id="30"]'),climbing,'Renaming cannot create a different player row.');
+  assert.equal(p.node('board .score-list').innerHTML,rowsMarkup,'Updates do not replace or append existing row nodes.');
+  assert.equal(climbing.style.transform,'translateY(66px)');assert.equal(falling.style.transform,'translateY(132px)');
+  assert.equal(climbing.querySelector('.score-name').textContent,'New name');
+  assert.equal(climbing.querySelector('.score-wins').textContent,'2');
+  assert.ok(climbing.classList.contains('score-win'));assert.ok(climbing.classList.contains('score-up'));assert.ok(falling.classList.contains('score-down'));
+  assert.equal(climbing.querySelector('.score-change').textContent,'↑1');assert.equal(falling.querySelector('.score-change').textContent,'↓1');
+  assert.equal(climbing.attributes['aria-posinset'],'2');assert.equal(climbing.attributes['aria-setsize'],'3');
+  assert.match(climbing.attributes['aria-label'],/^2\. New name, 2 wins$/);
+  assert.equal(p.timers.size,2);
+  p.advance(900);board.render({matches:5,scores:scores.map(row=>row.id===30?{...row,wins:2,name:'New name'}:row)});
+  p.advance(900);assert.equal(p.timers.size,0,'Keepalives cannot extend win flashes forever.');
+  assert.ok(!climbing.classList.contains('score-win'));assert.equal(climbing.querySelector('.score-change').textContent,'');
+  assert.deepEqual(p.actions,[]);assert.deepEqual(p.emotes,[]);
+});
+
+test('new result celebrates an observed win but late joins, resets and removed rows do not manufacture wins',()=>{
+  const scores=[{id:1,name:'Rook',emoji:'🦝',wins:0,human:true},{id:2,name:'Vex',emoji:'🐍',wins:0,human:false}];
+  const p=setup();p.render({}, {scores,matches:0});
+  const result={winner:0,name:'Rook',emoji:'🦝'},won=scores.map(row=>({...row,wins:row.id===1?1:0}));
+  p.render({over:true,myTurn:false,result},{scores:won,matches:1});
+  const winner=p.node('.room-score-slot .score-list [data-score-id="1"]');
+  assert.ok(winner.classList.contains('score-win'));assert.equal(p.timers.size,1);
+  p.click('mute');p.render({}, {scores:won,matches:1});assert.equal(p.timers.size,1,'Mute adds no scoreboard sound or repeated win.');
+  const pending=[...p.timers.values()][0].fn;p.ui.dispose();assert.equal(p.timers.size,0);pending();
+  assert.equal(p.node('.room-score-slot').innerHTML,'');
+  const late=setup();late.render({over:true,myTurn:false,result},{scores:won,matches:1});
+  assert.equal(late.timers.size,0);assert.ok(!late.node('.room-score-slot .score-list [data-score-id="1"]').classList.contains('score-win'));
+  const board=late.createRoomScore(late.node('second-board'));
+  board.render({scores:won,matches:1});const gone=late.node('second-board .score-list [data-score-id="2"]');
+  board.render({scores:[won[0]],matches:1});assert.equal(gone.removed,true);
+  board.render({scores,matches:0});assert.equal(late.node('second-board').hidden,true);assert.equal(late.timers.size,0);
+  board.render({scores:won,matches:1});assert.equal(late.timers.size,1,'A new match after an observed zero baseline is a real win.');
+  board.dispose();assert.equal(late.timers.size,0);board.render({scores:won,matches:1});assert.equal(late.node('second-board').innerHTML,'');
+});
+
+test('leaderboard uses original local cast portraits, bounded visible rows and reduced-motion transitions',()=>{
+  const p=setup(),emojis=['🐀','🐍','🐷','🦝','🦊','🐸','🦉','🐙','🐔','😈'];
+  const scores=emojis.map((emoji,id)=>({id:id+1,name:'Cast '+id,emoji,wins:0,human:true}));scores[0].wins=1;
+  const html=p.roomScoreHTML({scores,matches:1});
+  const house=p.roomScoreHTML({scores:[{id:99,name:'The House',emoji:'😈',wins:1,human:false}],matches:1});
+  assert.match(house,/<small class="score-kind">The House<\/small>/);
+  assert.doesNotMatch(house,/House bot|House regular/);
+  const portraits=imagePaths(html);assert.equal(portraits.length,10);assert.equal(new Set(portraits).size,10);
+  for(const portrait of portraits){assert.match(portrait,/^art\/portraits\/[A-Za-z]+\.png$/);assert.ok(fs.existsSync(path.join(phoneRoot,portrait)));}
+  const big=Array.from({length:70},(_,id)=>({id:id+1,name:'x',emoji:'x',wins:id===63?1:0,human:true}));
+  const bounded=p.roomScoreHTML({scores:big,matches:1});assert.equal((bounded.match(/data-score-id=/g)||[]).length,16);
+  assert.ok(bounded.indexOf('data-score-id="64"')<bounded.indexOf('data-score-id="1"'),'Sort before trimming visible rows.');
+  const css=fs.readFileSync(path.join(phoneRoot,'style.css'),'utf8');
+  assert.match(css,/transition:transform \.55s cubic-bezier/);
+  const reduced=css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)'));
+  assert.match(reduced,/\.score-row/);assert.match(reduced,/\.score-tally/);assert.match(reduced,/animation:none!important;transition:none!important/);
+});
+
+test('non-participating slots stay empty rather than ghosted and cannot emit or retain reactions',()=>{
+  const p=setup();p.click('sel',1);p.ui.emote({pid:0,id:'laugh',n:1});
+  const players=[0,1,2,3].map(pid=>({pid,name:'Player'+pid,emoji:'🦝',alive:pid===1,cards:4,shots:0,participating:pid<2}));
+  players[0].participating=false;
+  p.render({players,bubbles:{0:{n:77,t:'must not appear'}}});
+  const seat=p.node('.seat[data-pid="0"]');
+  assert.ok(seat.classList.contains('empty'));assert.ok(!seat.classList.contains('dead'));
+  assert.equal(p.node('.seat[data-pid="0"] .nm').textContent,'Empty seat');
+  assert.equal(p.node('.seat[data-pid="0"] .ava').textContent,'');
+  assert.equal(p.node('.seat[data-pid="0"] .cyl').innerHTML,'');
+  assert.equal(p.node('.seat[data-pid="0"] .odds').textContent,'');
+  assert.equal(p.node('.seat[data-pid="0"] .emote-bubble').innerHTML,'');
+  assert.equal(p.node('.seat[data-pid="0"] .bubble').textContent,'');
+  assert.deepEqual(p.counts,[1,0]);assert.match(p.node('.controls').innerHTML,/Watching this game/);
+  p.click('emote',null,'laugh');assert.deepEqual(p.emotes,[]);
+  assert.equal(p.ui.emote({pid:0,id:'gg',n:2}),false);
+  players[0]={pid:0,name:'Ghost',emoji:'🦝',alive:false};p.render({players,myTurn:false});
+  assert.ok(!seat.classList.contains('empty'));assert.ok(seat.classList.contains('dead'));
+  assert.equal(p.node('.seat[data-pid="0"] .ava').textContent,'👻');
+  p.click('emote',null,'gg');assert.deepEqual(p.emotes,['gg']);assert.deepEqual(p.actions,[]);
+});
+
+test('sticker exit drifts only eight pixels, respects reduced motion, and still expires while muted',()=>{
+  const css=fs.readFileSync(path.join(phoneRoot,'style.css'),'utf8');
+  assert.match(css,/\.emote-bubble\.show\{[^}]*animation:emote-fade-up 2\.3s linear both/);
+  assert.match(css,/@keyframes emote-fade-up\{[^\n]*87%\{opacity:1;transform:translate\(-50%,-11px\)[^\n]*100%\{opacity:0;transform:translate\(-50%,-19px\)/);
+  assert.match(css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)')),/\.emote-bubble[^}]*animation:none!important/);
+  const p=setup();p.ui.emote({pid:0,id:'cheers',n:1});p.advance(2100);p.click('emote-mute');p.advance(500);
+  assert.equal(p.node('.seat[data-pid="0"] .emote-bubble').innerHTML,'');assert.equal(p.timers.size,0);
+  assert.deepEqual(p.actions,[]);
 });
 
 test('local mute removes visible emotes, remembers preference and never replays muted arrivals',()=>{

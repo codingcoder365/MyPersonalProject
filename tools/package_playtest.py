@@ -36,7 +36,16 @@ Fullscreen / Windowed button to switch; your deliberate choice is remembered.
 The window can be resized, and the table/UI preserve their proportions.
 
 Play solo: one player and three clearly identified bots.
-Host a table: phones scan the lobby QR on the same Wi-Fi; the room code is filled in.
+Host a table: the waiting room shows your cast. Use Invite at the top right to
+open the QR/code panel; phones join on the same Wi-Fi with the room code filled in.
+Fill empty seats with bots, or turn it off for 2-4 friends with no AI opponents.
+The PC is the shared table. Everyone, including the host, joins on a phone.
+Private hands stay on phones. Two players sit opposite.
+The animated standings rank players by wins and show who moves up or down.
+Scores survive rematches until you leave the room; winners have a cast-specific line.
+Starting enters the table immediately. Invite reopens the QR without covering normal play.
+Phones have 10 seconds to reconnect. After that, bot-fill rooms replace the missing
+player with a bot; friends-only rooms count the departure as a forfeit.
 Play online: sign in to the Steam desktop client, then host or join a table.
 This development build uses Steam App 480 with a Racket-only lobby filter.
 Online players need separate Steam accounts and the same build.
@@ -45,6 +54,9 @@ Chat: open Chat, type and press Enter or Send. Close it to keep the table clear.
 Voice: off when joining. Click Voice on, then hold V to speak; release to stop.
 Typing, focus loss, sound mute, leaving and shutdown stop microphone capture.
 Emotes: six original drawn cast stickers, with distinct gestures, a cooldown and local mute.
+Reactions settle, then drift gently upward as they fade.
+Characters have small turn-time habits: cap dips, glances and nods. These are cosmetic,
+use no private cards or future outcomes, and never change the rules or odds.
 Hover or tap player names to inspect their public risk. Important stakes remain visible.
 House rules: Moonshine is the default; Revolver uses the same game rules and odds.
 The Devil spikes one shared serving tray, then shuffles and passes it to the drinker.

@@ -20,6 +20,8 @@ namespace LiarsDen.Presentation
                 return pose;
             age = Math.Max(0, age);
             pose.Opacity = Smooth(age / .10f) * (1 - Smooth((age - (Duration - .30f)) / .30f));
+            // Keep the readable hold still; only the final fade lifts the sticker a few pixels.
+            pose.OffsetY = 8 * Smooth((age - (Duration - .30f)) / .30f);
             if (age >= 1.1f) return pose;
             float p = Clamp(age / .24f) - 1;
             float pop = .78f + .22f * (1 + 2.70158f * p * p * p + 1.70158f * p * p);

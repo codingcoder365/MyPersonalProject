@@ -1,3 +1,4 @@
+using System;
 using LiarsDen.Core;
 using UnityEngine;
 
@@ -9,21 +10,23 @@ namespace LiarsDen.Presentation
         readonly CharacterView[] cast;
         readonly int[] cards = new int[4], bets = new int[4], bubbles = new int[4];
         readonly bool[] folded = new bool[4];
+        readonly bool[] participating = { true, true, true, true };
         bool initialized, over;
         int fx = -1, sceneId = -1;
         PullStage sceneStage;
+        public Action<int, string> OnWinner;
 
         public CastReactions(CharacterView[] cast) { this.cast = cast; }
         public void Reset()
         {
             initialized = over = false;
             fx = sceneId = -1;
-            foreach (var actor in cast) if (actor) actor.SetTension(0, false);
+            foreach (var actor in cast) if (actor) { actor.SetTension(0, false); actor.ResetMannerisms(); }
         }
 
         void React(int seat, CharacterReaction reaction, float duration = 1.5f, float delay = 0, float strength = 1)
         {
-            if (seat >= 0 && seat < cast.Length && cast[seat]) cast[seat].React(reaction, duration, delay, strength);
+            if (seat >= 0 && seat < cast.Length && participating[seat] && cast[seat]) cast[seat].React(reaction, duration, delay, strength);
         }
 
         // Secondary actors respond a beat after the focal actor, with quieter poses.
@@ -31,7 +34,7 @@ namespace LiarsDen.Presentation
         {
             int order = 0;
             for (int i = 0; i < cast.Length; i++)
-                if (i != primary && i != secondary && cast[i] && !cast[i].Ghost)
+                if (i != primary && i != secondary && participating[i] && cast[i] && !cast[i].Ghost)
                     React(i, reaction, duration, delay + order++ * .055f, strength);
         }
 
@@ -55,12 +58,23 @@ namespace LiarsDen.Presentation
                 var player = view.Players[i];
                 var actor = cast[i];
                 if (!actor || player == null) continue;
+                participating[i] = player.Participating;
+                if (!player.Participating)
+                {
+                    actor.Active = actor.Ghost = actor.Folded = actor.Shaking = false;
+                    actor.SetPublicTurn(false); actor.SetTension(0, false); actor.Watch(null);
+                    cards[i] = bets[i] = bubbles[i] = 0; folded[i] = false;
+                    continue;
+                }
                 actor.Ghost = !player.Alive;
                 actor.Active = view.Phase == Phase.Turn && view.Turn == i && player.Alive && !view.Over;
                 actor.Folded = view.Mode == GameMode.Poker && player.Folded;
                 actor.Shaking = scene != null && scene.Kind == SceneKind.Pull && scene.Pid == i && scene.Stage == PullStage.Spin;
+                actor.SetPublicTurn(actor.Active && scene == null && !actor.Folded);
                 actor.SetTension(player.Alive && !view.Over ? danger : 0, player.Alive && hold);
-                actor.Watch(watching >= 0 && watching < cast.Length && watching != i && cast[watching] ? (Vector3?)cast[watching].Head : null);
+                actor.Watch(watching >= 0 && watching < cast.Length && watching < view.Players.Length
+                    && view.Players[watching] != null && view.Players[watching].Participating
+                    && watching != i && cast[watching] ? (Vector3?)cast[watching].Head : null);
                 if (initialized && scene == null && !freshRound)
                 {
                     if (view.Mode == GameMode.Deck && player.Cards < cards[i] && player.Alive) React(i, CharacterReaction.Play, 1.25f);
@@ -122,7 +136,16 @@ namespace LiarsDen.Presentation
                     }
                 }
             }
-            if (view.Over && !over && view.Result != null) React(view.Result.Winner, CharacterReaction.Win, 20f, 0, .8f);
+            if (view.Over && !over && view.Result != null)
+            {
+                int winner = view.Result.Winner;
+                React(winner, CharacterReaction.Win, 20f, 0, .8f);
+                if (winner >= 0 && winner < cast.Length && participating[winner] && cast[winner])
+                {
+                    cast[winner].Speak();
+                    OnWinner?.Invoke(winner, CharacterMannerisms.VictoryLine(view.Result.Emoji));
+                }
+            }
             over = view.Over;
             initialized = true;
         }

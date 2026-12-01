@@ -21,7 +21,7 @@ namespace LiarsDen.Presentation.Tests
                     Assert.That(pose.OffsetY, Is.InRange(-12f, 12f));
                     Assert.That(pose.RollDegrees, Is.InRange(-10f, 10f));
                     Assert.That(pose.Opacity, Is.InRange(0f, 1f));
-                    if (age >= 1.1f)
+                    if (age >= 1.1f && age <= EmoteMotion.Duration - .30f)
                     {
                         Assert.That(pose.ScaleX, Is.EqualTo(1));Assert.That(pose.ScaleY, Is.EqualTo(1));
                         Assert.That(pose.OffsetX, Is.Zero);Assert.That(pose.OffsetY, Is.Zero);Assert.That(pose.RollDegrees, Is.Zero);
@@ -37,6 +37,26 @@ namespace LiarsDen.Presentation.Tests
                         + System.Math.Abs(a.RollDegrees - b.RollDegrees);
                     Assert.That(difference, Is.GreaterThan(.1f), "Reactions use distinct gestures, not the same bob.");
                 }
+            }
+        }
+
+        [Test]
+        public void FinalFadeRisesGentlyWithoutRestartingTheGesture()
+        {
+            foreach (string id in Ids)
+            {
+                float previousY = 0, previousOpacity = 1;
+                for (int sample = 0; sample < 30; sample++)
+                {
+                    var pose = EmoteMotion.Evaluate(id, EmoteMotion.Duration - .30f + sample / 100f);
+                    Assert.That(pose.ScaleX, Is.EqualTo(1)); Assert.That(pose.ScaleY, Is.EqualTo(1));
+                    Assert.That(pose.OffsetX, Is.Zero); Assert.That(pose.RollDegrees, Is.Zero);
+                    Assert.That(pose.OffsetY, Is.InRange(previousY - .0001f, 8.0001f));
+                    Assert.That(pose.Opacity, Is.InRange(0, previousOpacity + .0001f));
+                    previousY = pose.OffsetY; previousOpacity = pose.Opacity;
+                }
+                Assert.That(previousY, Is.GreaterThan(7.9f));
+                Assert.That(EmoteMotion.Evaluate(id, EmoteMotion.Duration).Opacity, Is.Zero);
             }
         }
 

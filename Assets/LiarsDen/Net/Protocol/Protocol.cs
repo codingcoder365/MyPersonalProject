@@ -65,6 +65,7 @@ namespace LiarsDen.Net
                 w.BeginObject()
                     .Prop("pid", p.Pid).Prop("name", p.Name).Prop("emoji", p.Emoji)
                     .Prop("human", p.Human).Prop("alive", p.Alive).Prop("cards", p.Cards).Prop("shots", p.Shots);
+                if (!p.Participating) w.Prop("participating", false);
                 if (poker) w.Prop("bet", p.Bet).Prop("folded", p.Folded).Prop("coward", p.Coward).Prop("allin", p.AllIn);
                 w.EndObject();
             }
@@ -94,6 +95,19 @@ namespace LiarsDen.Net
                 w.Prop("cowardUsed", v.CowardUsed).Prop("switched", v.Switched).Prop("myTurn", v.MyTurn);
             }
             w.EndObject();
+        }
+
+        public static void WriteScores(JsonWriter w, IReadOnlyList<ScoreEntry> scores)
+        {
+            w.Name("scores").BeginArray();
+            if (scores != null)
+                for (int i = 0; i < scores.Count && i < SessionScores.MaxPublicRows; i++)
+                {
+                    var s = scores[i];
+                    w.BeginObject().Prop("id", s.Id).Prop("name", s.Name).Prop("emoji", s.Emoji)
+                        .Prop("wins", s.Wins).Prop("human", s.Human).EndObject();
+                }
+            w.EndArray();
         }
 
         static void WriteScene(JsonWriter w, Scene s)

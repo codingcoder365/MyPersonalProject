@@ -39,10 +39,11 @@ namespace LiarsDen.Presentation
         CanvasGroup toastGroup, bangGroup;
         RectTransform bangRoot;
         Image flash;
-        Button muteButton;
+        Button muteButton, inviteButton;
         float toastT, flashA, bangT;
 
         public Action OnLeave;
+        public Action OnInvite;
         public Action<bool> OnMute;
 
         public void Build(RectTransform canvasRoot, CharacterView[] chars, RevolverView gun, Vector3 tableCenter)
@@ -141,6 +142,9 @@ namespace LiarsDen.Presentation
             ((RectTransform)leave.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -18), new Vector2(120, 48));
             muteButton = Ui.Button(root, "Mute", "Sound: on", PlaceholderArt.Panel, PlaceholderArt.Bone, ToggleMute, 22);
             ((RectTransform)muteButton.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-156, -18), new Vector2(160, 48));
+            inviteButton = Ui.Button(root, "Invite", "Invite", PlaceholderArt.Panel, PlaceholderArt.Bone, () => OnInvite?.Invoke(), 21);
+            ((RectTransform)inviteButton.transform).Place(Vector2.one, Vector2.one, new Vector2(-540, -18), new Vector2(168, 48));
+            inviteButton.gameObject.SetActive(false);
             message = Ui.Label(root, "Message", "", 21, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
             message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 216), new Vector2(1000, 30));
 
@@ -178,10 +182,10 @@ namespace LiarsDen.Presentation
 
         public void SetRoom(string code, string url, bool tvOnly)
         {
-            room.text = string.IsNullOrEmpty(code) ? "" : string.IsNullOrEmpty(url)
-                ? "Steam table " + Ui.Esc(code)
-                : "Room " + Ui.Esc(code) + "  ·  " + Ui.Esc(url) + "  ·  Join to watch";
-            room.gameObject.SetActive(!string.IsNullOrEmpty(code));
+            bool phoneRoom = !string.IsNullOrEmpty(code) && !string.IsNullOrEmpty(url);
+            room.text = !phoneRoom && !string.IsNullOrEmpty(code) ? "Steam table " + Ui.Esc(code) : "";
+            room.gameObject.SetActive(room.text.Length > 0);
+            Ui.SetButton(inviteButton, "Invite · " + code, true, phoneRoom);
             message.rectTransform.anchoredPosition = new Vector2(0, tvOnly ? 24 : 216);
         }
 
@@ -202,6 +206,8 @@ namespace LiarsDen.Presentation
             {
                 var p = v.Players[i];
                 var pl = plates[i];
+                pl.Root.gameObject.SetActive(p.Participating);
+                if (!p.Participating) { pl.Details.Close(); continue; }
                 bool active = v.Turn == p.Pid && p.Alive && !v.Over && v.Phase == Phase.Turn;
                 pl.Bg.color = Color.clear;
                 pl.Active.enabled = active;

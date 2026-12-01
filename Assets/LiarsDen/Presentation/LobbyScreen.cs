@@ -1,5 +1,4 @@
 using System;
-using System.Net;
 using LiarsDen.Core;
 using LiarsDen.Net;
 using UnityEngine;
@@ -7,219 +6,159 @@ using UnityEngine.UI;
 
 namespace LiarsDen.Presentation
 {
-    /// <summary>The host's LAN waiting room. All game and connection state belongs to HostSession.</summary>
+    /// <summary>Player-first phone waiting room. Invites use the shared room panel; rules remain host-owned.</summary>
     public sealed class LobbyScreen : MonoBehaviour
     {
-        RectTransform root;
-        Text code, address, networkHint, screenHint, watching, startHint;
-        readonly Text[] seats = new Text[4];
-        Button deckButton, pokerButton, startButton, punishmentButton;
+        RectTransform root, body, standingsPanel;
+        readonly LobbySeatTile[] seats = new LobbySeatTile[4];
+        Text title, readiness, watching, startHint, modeDescription, reconnectHint;
+        Button deckButton, pokerButton, startButton, punishmentButton, fillButton, inviteButton, standingsButton;
+        RoomLeaderboard leaderboard;
+        bool shownFill = true, standingsOpen, layoutInitialized;
         string shownPunishment = "moonshine";
-        Text modeDescription;
-        Toggle hostPlays;
-        InputField hostName;
-        Text hostNameLabel;
-        Text joinTitle, codeTitle, qrCaption;
-        QrCodeImage phoneQr;
+        HostSession roomIdentity;
+        int seenMatches;
 
         public Action<GameMode> OnModeChanged;
-        public Action<bool> OnHostPlaysChanged;
-        public Action<string> OnHostNameChanged;
         public Action<string> OnPunishmentChanged;
-        public Action OnStart, OnBack;
+        public Action<bool> OnFillEmptySeatsChanged;
+        public Action OnStart, OnBack, OnInvite;
+        public bool StandingsOpen => standingsOpen && standingsPanel.gameObject.activeSelf;
 
         public void Build(RectTransform canvasRoot)
         {
-            var shade = Ui.Panel(canvasRoot, "Lobby", new Color(0.05f, 0.01f, 0.02f, 0.88f), false);
+            var shade = Ui.Panel(canvasRoot, "Lobby", new Color(.025f, .02f, .03f, .5f), false);
             shade.raycastTarget = true;
             root = shade.rectTransform.Fill();
+            body = Ui.Rect("LobbyPanel", root); body.Fill();
+            title = Label(body, "Title", "Pull up a chair.", 50, PlaceholderArt.Bone, -550, 405, 700, 70, TextAnchor.MiddleLeft);
+            title.font = Ui.DisplayFont;
+            readiness = Label(body, "Subtitle", "", 26, PlaceholderArt.Bone, -550, 347, 700, 38, TextAnchor.MiddleLeft);
+            watching = Label(body, "Spectators", "", 20, new Color(.82f, .8f, .75f), -550, 310, 700, 30, TextAnchor.MiddleLeft);
+            inviteButton = Ui.Button(body, "Invite", "Invite friends", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnInvite?.Invoke(), 26);
+            Place(inviteButton, 710, 410, 330, 58);
+            standingsButton = Ui.Button(body, "Standings", "Standings", new Color(.08f,.075f,.09f,.8f), PlaceholderArt.Bone,
+                () => { standingsOpen = !standingsOpen; Layout(); }, 24);
+            Place(standingsButton, 435, 410, 180, 58);
 
-            var panel = Ui.Panel(root, "LobbyPanel", new Color(0.16f, 0.055f, 0.07f, 0.97f));
-            panel.rectTransform.Place(Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(1540, 930));
-            var body = panel.rectTransform;
+            for (int i = 0; i < seats.Length; i++) seats[i] = LobbySeatTile.Create(body, i, () => OnInvite?.Invoke());
+            var standBg = Ui.Panel(body, "StandingsPanel", new Color(.065f,.06f,.075f,.92f));
+            standingsPanel = standBg.rectTransform;
+            standingsPanel.Place(Vector2.one * .5f, new Vector2(.5f,1), new Vector2(650,300), new Vector2(460,320));
+            leaderboard = RoomLeaderboard.Create(standingsPanel, "Leaderboard", 420, 8);
+            leaderboard.Rect.anchorMin = leaderboard.Rect.anchorMax = new Vector2(.5f,1);
+            leaderboard.Rect.pivot = new Vector2(.5f,1);
+            leaderboard.Rect.anchoredPosition = new Vector2(0,-20);
 
-            Label(body, "Title", "GET THE TABLE TOGETHER", 58, PlaceholderArt.Brass, 0, 395, 1420, 78, FontStyle.Bold);
-            Label(body, "Subtitle", "Four seats. Friends on phones. Bots fill the empty chairs.", 26, PlaceholderArt.Bone, 0, 335, 1420, 42);
-
-            joinTitle = Label(body, "JoinTitle", "1. SCAN OR OPEN THIS ADDRESS", 22, PlaceholderArt.Brass, -225, 264, 490, 36, FontStyle.Bold);
-            address = Label(body, "PhoneAddress", "", 32, Color.white, -225, 204, 490, 78, FontStyle.Bold);
-            address.supportRichText = false;
-            address.resizeTextForBestFit = true;
-            address.resizeTextMinSize = 20;
-            address.resizeTextMaxSize = 32;
-            networkHint = Label(body, "NetworkHint", "Use the same Wi-Fi as this computer. No app needed.", 22, PlaceholderArt.Bone, -225, 143, 490, 42);
-            codeTitle = Label(body, "CodeTitle", "2. ENTER THIS CODE IF ASKED", 22, PlaceholderArt.Brass, -225, 82, 490, 36, FontStyle.Bold);
-            code = Label(body, "RoomCode", "", 112, Color.white, -225, 3, 490, 135, FontStyle.Bold);
-            phoneQr = QrCodeImage.Create(body, "PhoneQr", 230);
-            ((RectTransform)phoneQr.transform).Place(Vector2.one * .5f, Vector2.one * .5f,
-                new Vector2(-620, 140), new Vector2(230, 230));
-            qrCaption = Label(body, "QrCaption", "SCAN TO JOIN", 20, PlaceholderArt.Brass, -620, 8, 230, 30, FontStyle.Bold);
-
-            Label(body, "PlayersTitle", "AT THE TABLE", 25, PlaceholderArt.Brass, -355, -96, 750, 38, FontStyle.Bold);
-            for (int i = 0; i < seats.Length; i++)
-            {
-                var row = Ui.Panel(body, "Seat" + i, new Color(1, 1, 1, 0.055f));
-                row.rectTransform.Place(Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(-355, -150 - i * 53), new Vector2(750, 46));
-                seats[i] = Ui.Label(row.transform, "Name", "", 26, PlaceholderArt.Bone, TextAnchor.MiddleLeft);
-                seats[i].rectTransform.Fill(12);
-            }
-
-            Label(body, "ModeTitle", "GAME MODE", 24, PlaceholderArt.Brass, 440, 264, 560, 36, FontStyle.Bold);
-            deckButton = Ui.Button(body, "Deck", "Liar's Deck", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnModeChanged?.Invoke(GameMode.Deck), 28);
-            Place(deckButton, 296, 206, 270, 68);
-            pokerButton = Ui.Button(body, "Poker", "Liar's Poker", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnModeChanged?.Invoke(GameMode.Poker), 28);
-            Place(pokerButton, 584, 206, 270, 68);
-            modeDescription = Label(body, "ModeDescription", "", 21, PlaceholderArt.Bone, 440, 150, 560, 42);
-            punishmentButton = Ui.Button(body, "Punishment", "", new Color(1, 1, 1, .1f), PlaceholderArt.Bone,
-                () => OnPunishmentChanged?.Invoke(shownPunishment == "moonshine" ? "revolver" : "moonshine"), 21);
-            Place(punishmentButton, 440, 103, 560, 37);
-
-            var togglePanel = Ui.Panel(body, "HostPlays", new Color(1, 1, 1, 0.10f));
-            togglePanel.raycastTarget = true;
-            togglePanel.rectTransform.Place(Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(440, 52), new Vector2(560, 76));
-            hostPlays = togglePanel.gameObject.AddComponent<Toggle>();
-            hostPlays.targetGraphic = togglePanel;
-            var box = Ui.Panel(togglePanel.transform, "Checkbox", new Color(0.04f, 0.02f, 0.025f, 1));
-            box.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(44, 44));
-            var check = Ui.Label(box.transform, "Check", "✓", 34, PlaceholderArt.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
-            check.rectTransform.Fill();
-            hostPlays.graphic = check;
-            var toggleLabel = Ui.Label(togglePanel.transform, "Label", "I'm playing on this screen too", 27, PlaceholderArt.Bone, TextAnchor.MiddleLeft);
-            toggleLabel.rectTransform.Fill();
-            toggleLabel.rectTransform.offsetMin = new Vector2(74, 0);
-            toggleLabel.rectTransform.offsetMax = new Vector2(-10, 0);
-            hostPlays.onValueChanged.AddListener(value => OnHostPlaysChanged?.Invoke(value));
-
-            screenHint = Label(body, "ScreenMode", "", 24, PlaceholderArt.Bone, 440, -32, 560, 75);
-            hostNameLabel = Label(body, "HostNameLabel", "YOUR NAME ON THIS SCREEN", 21, PlaceholderArt.Brass, 440, -103, 560, 32, FontStyle.Bold);
-            var namePanel = Ui.Panel(body, "HostName", new Color(1, 1, 1, 0.12f));
-            namePanel.raycastTarget = true;
-            namePanel.rectTransform.Place(Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(440, -155), new Vector2(560, 64));
-            hostName = namePanel.gameObject.AddComponent<InputField>();
-            hostName.targetGraphic = namePanel;
-            hostName.characterLimit = 12;
-            hostName.lineType = InputField.LineType.SingleLine;
-            var nameText = Ui.Label(namePanel.transform, "Text", "Host", 29, Color.white, TextAnchor.MiddleLeft);
-            nameText.supportRichText = false;
-            nameText.rectTransform.Fill(14);
-            hostName.textComponent = nameText;
-            var placeholder = Ui.Label(namePanel.transform, "Placeholder", "Host", 29, new Color(1, 1, 1, 0.4f), TextAnchor.MiddleLeft, FontStyle.Italic);
-            placeholder.rectTransform.Fill(14);
-            hostName.placeholder = placeholder;
-            hostName.onEndEdit.AddListener(value => OnHostNameChanged?.Invoke(value));
-
-            watching = Label(body, "Spectators", "", 22, PlaceholderArt.Bone, 440, -227, 560, 55);
-            startHint = Label(body, "StartHint", "", 22, PlaceholderArt.Bone, 440, -281, 560, 46);
-            startButton = Ui.Button(body, "Start", "Start game", PlaceholderArt.HellRed, Color.white, () =>
-            {
-                if (hostPlays.isOn) OnHostNameChanged?.Invoke(hostName.text);
-                OnStart?.Invoke();
-            }, 34);
-            Place(startButton, 440, -343, 560, 76);
-
-            var back = Ui.Button(body, "Back", "Back", new Color(1, 1, 1, 0.10f), PlaceholderArt.Bone, () => OnBack?.Invoke(), 25);
-            Place(back, -650, -405, 160, 52);
-            Label(body, "ReconnectHint", "Dropped connection? Reopen the phone tab within 10 seconds to keep your seat.", 20,
-                new Color(1, 1, 1, 0.65f), 90, -415, 1160, 36);
+            var strip = Ui.Panel(body, "Control strip", new Color(.065f,.06f,.075f,.9f));
+            strip.rectTransform.Place(Vector2.one * .5f, Vector2.one * .5f, new Vector2(0,-350), new Vector2(1760,130));
+            deckButton = Ui.Button(body, "Deck", "Liar's Deck", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnModeChanged?.Invoke(GameMode.Deck), 23);
+            pokerButton = Ui.Button(body, "Poker", "Liar's Poker", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnModeChanged?.Invoke(GameMode.Poker), 23);
+            Place(deckButton,-745,-335,180,56); Place(pokerButton,-545,-335,180,56);
+            modeDescription = Label(body,"ModeDescription","",19,PlaceholderArt.Bone,-645,-389,390,28);
+            punishmentButton = Ui.Button(body,"Punishment","",new Color(1,1,1,.09f),PlaceholderArt.Bone,
+                () => OnPunishmentChanged?.Invoke(shownPunishment == "moonshine" ? "revolver" : "moonshine"),23);
+            Place(punishmentButton,-265,-347,280,62);
+            fillButton = Ui.Button(body,"FillEmptySeats","",new Color(1,1,1,.09f),PlaceholderArt.Bone,
+                () => OnFillEmptySeatsChanged?.Invoke(!shownFill),23);
+            Place(fillButton,70,-347,330,62);
+            startButton = Ui.Button(body,"Start","Start game",PlaceholderArt.HellRed,Color.white,() => OnStart?.Invoke(),31);
+            Place(startButton,570,-337,380,76);
+            startHint = Label(body,"StartHint","",20,PlaceholderArt.Bone,570,-394,470,28);
+            var back = Ui.Button(body,"Back","Back",new Color(.07f,.065f,.08f,.8f),PlaceholderArt.Bone,() => OnBack?.Invoke(),23);
+            Place(back,-805,-470,150,50);
+            Label(body,"ScreenMode","This screen is the table. Everyone, including the host, joins on a phone.",
+                20,PlaceholderArt.Bone,70,-463,1360,32);
+            reconnectHint = Label(body,"ReconnectHint","",17,new Color(.76f,.74f,.7f),70,-494,1360,28);
+            Layout(true);
             SetVisible(false);
         }
 
         public void Render(HostSession session, string url)
         {
-            code.text = session.Code;
-            address.text = url ?? "";
-            string joinUrl = PhoneJoinUrl(url, session.Code);
-            bool localOnly = joinUrl == null;
-            phoneQr.SetText(joinUrl);
-            qrCaption.gameObject.SetActive(!localOnly);
-            JoinLayout(!localOnly);
-            networkHint.text = localOnly
-                ? "No LAN address found. Connect this computer to Wi-Fi or Ethernet."
-                : "Use the same Wi-Fi as this computer. No app needed.";
-            Highlight(deckButton, session.Mode == GameMode.Deck);
-            Highlight(pokerButton, session.Mode == GameMode.Poker);
-            shownPunishment = session.Punishment;
-            bool moonshine = shownPunishment == "moonshine";
-            Ui.SetButton(punishmentButton, "House rules: " + (moonshine ? "Moonshine" : "Revolver") + "  ›", !session.InGame);
-            modeDescription.text = session.Mode == GameMode.Deck ? "Play face down. Call bluffs. Survive the house." :
-                moonshine ? "Hold'em where every bet spikes another of 8 shots." : "Hold'em with bullets as your bet.";
-            hostPlays.SetIsOnWithoutNotify(session.HostPlays);
-            hostName.interactable = session.HostPlays;
-            hostNameLabel.color = session.HostPlays ? PlaceholderArt.Brass : new Color(1, 1, 1, 0.35f);
-            if (!hostName.isFocused) hostName.SetTextWithoutNotify(session.HostName);
-            screenHint.text = session.HostPlays
-                ? "HOST PLAYS: your hand appears here.\nOthers play on their phones."
-                : "TV MODE: this screen shows the table.\nEveryone keeps their hand on their phone.";
-
-            var seated = session.SeatedInLobby();
-            int seat = 0;
-            if (session.HostPlays) SetSeat(seat++, session.HostName, "this screen", PlaceholderArt.Brass);
-            foreach (var peer in seated)
-                SetSeat(seat++, peer.Name, peer.Connected ? "phone ready" : "reconnecting…", peer.Connected ? PlaceholderArt.Bone : PlaceholderArt.Brass);
-            while (seat < seats.Length)
+            if (!ReferenceEquals(roomIdentity, session))
             {
-                SetSeat(seat, "Bot", "joins when you start", new Color(1, 1, 1, 0.55f));
-                seat++;
+                roomIdentity = session; seenMatches = 0; standingsOpen = false;
+                leaderboard.Clear();
             }
-            int watchers = Math.Max(0, session.Peers.Count - seated.Count);
-            watching.text = watchers > 0
-                ? watchers + (watchers == 1 ? " extra guest is watching." : " extra guests are watching.") + "\nThe table has four seats."
-                : "Friends take seats in the order they join.\nExtra guests can watch.";
+            bool newMatch = session.Matches > seenMatches;
+            seenMatches = session.Matches;
+            if (newMatch) standingsOpen = true;
+            leaderboard.SetScores(session.Scores, session.Matches);
+            shownFill = session.FillEmptySeats; shownPunishment = session.Punishment;
+            Highlight(deckButton, session.Mode == GameMode.Deck); Highlight(pokerButton, session.Mode == GameMode.Poker);
+            deckButton.interactable = pokerButton.interactable = !session.InGame;
+            Ui.SetButton(inviteButton,"Invite · " + session.Code,true);
+            Ui.SetButton(punishmentButton,shownPunishment == "moonshine" ? "Moonshine  ›" : "Revolver  ›",!session.InGame);
+            Ui.SetButton(fillButton,shownFill ? "Bots fill empty seats  ›" : "Friends only  ›",!session.InGame);
+            modeDescription.text = session.Mode == GameMode.Deck ? "Bluff. Call. Survive." : "Hold'em. Higher stakes.";
+            var players = session.SeatedInLobby();
+            int humanCount = session.HumansInLobby;
+            title.text = humanCount == 0 ? "Pull up a chair." : session.CanStart ? "Your table is ready." : "Waiting for one more…";
+            int previewBots = shownFill ? 4 - Mathf.Max(1, players.Count) : 0;
+            readiness.text = humanCount == 0 ? "Invite your friends. Their hands stay on their phones."
+                : humanCount + (humanCount == 1 ? " phone connected" : " phones connected")
+                    + (previewBots > 0 ? "  ·  " + previewBots + (previewBots == 1 ? " House bot" : " House bots") : "");
+            for (int i = 0; i < seats.Length; i++)
+            {
+                if (i < players.Count)
+                {
+                    var peer = players[i];
+                    seats[i].Set("phone:" + peer.ClientId + ":" + peer.Emoji,peer.Name,peer.Emoji,false,peer.Connected,false);
+                }
+                else if (shownFill && i >= Mathf.Max(1,players.Count))
+                {
+                    int botIndex = i - Mathf.Max(1,players.Count);
+                    var bot = Content.Bots[Mathf.Min(botIndex,Content.Bots.Length - 1)];
+                    seats[i].Set("bot:" + bot.Emoji,bot.Name,bot.Emoji,true,true,false);
+                }
+                else seats[i].Set("empty","Empty seat",null,false,false,true);
+            }
+            int connected = 0;
+            foreach (var peer in session.Peers) if (peer.Connected) connected++;
+            int watchers = Math.Max(0,connected - players.Count);
+            watching.text = watchers > 0 ? watchers + (watchers == 1 ? " guest watching" : " guests watching") : "";
+            watching.gameObject.SetActive(watchers > 0);
             startButton.interactable = session.CanStart;
-            startHint.text = session.CanStart ? "Ready when you are." : "Join with a phone or turn on host play to start.";
+            startHint.text = session.CanStart ? "" : shownFill ? "Join with a phone to start." : "At least 2 connected phones are needed.";
+            reconnectHint.text = shownFill ? "Reconnect within 10 seconds to keep your seat; after that, a bot takes over."
+                : "Reconnect within 10 seconds to keep your seat; otherwise you forfeit this match.";
+            Layout();
         }
 
-        void SetSeat(int index, string name, string status, Color color)
+        void Layout(bool snap = false)
         {
-            if (index >= seats.Length) return;
-            seats[index].text = (index + 1) + "   " + Ui.Esc(name) + "   ·   " + status;
-            seats[index].color = color;
+            bool show = standingsOpen && seenMatches > 0;
+            standingsPanel.gameObject.SetActive(show);
+            standingsPanel.sizeDelta = new Vector2(460,leaderboard.Rect.sizeDelta.y + 40);
+            Ui.SetButton(standingsButton,"Standings",true,seenMatches > 0);
+            Highlight(standingsButton,show);
+            for (int i = 0; i < seats.Length; i++)
+                seats[i].SetLayout(new Vector2(show ? -690 + i * 290 : -570 + i * 380,30),show ? .82f : 1,
+                    snap || !layoutInitialized);
+            layoutInitialized = true;
         }
 
-        static string PhoneJoinUrl(string url, string roomCode)
+        static Text Label(Transform parent,string name,string text,int size,Color color,float x,float y,float width,float height,
+            TextAnchor align = TextAnchor.MiddleCenter)
         {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
-                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) || uri.IsLoopback ||
-                string.IsNullOrEmpty(uri.Host) || !string.IsNullOrEmpty(uri.UserInfo) ||
-                uri.Host.TrimEnd('.').Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
-                uri.Host.TrimEnd('.').EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)) return null;
-            if (IPAddress.TryParse(uri.Host, out var ip) &&
-                (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any))) return null;
-            return new UriBuilder(uri) { Path = "/", Query = "code=" + Uri.EscapeDataString(roomCode), Fragment = "" }.Uri.AbsoluteUri;
-        }
-
-        void JoinLayout(bool withQr)
-        {
-            // No empty QR placeholder when this PC has no usable LAN address.
-            float x = withQr ? -225 : -355, width = withQr ? 490 : 750;
-            foreach (var label in new[] { joinTitle, address, networkHint, codeTitle, code })
-            {
-                var position = label.rectTransform.anchoredPosition; position.x = x; label.rectTransform.anchoredPosition = position;
-                var size = label.rectTransform.sizeDelta; size.x = width; label.rectTransform.sizeDelta = size;
-            }
-            joinTitle.text = withQr ? "1. SCAN OR OPEN THIS ADDRESS" : "1. OPEN THIS ADDRESS ON YOUR PHONE";
-        }
-
-        static Text Label(Transform parent, string name, string text, int size, Color color,
-            float x, float y, float width, float height, FontStyle style = FontStyle.Normal)
-        {
-            var label = Ui.Label(parent, name, text, size, color, TextAnchor.MiddleCenter, style);
-            label.rectTransform.Place(Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(x, y), new Vector2(width, height));
+            var label = Ui.Label(parent,name,text,size,color,align);
+            label.rectTransform.Place(Vector2.one * .5f,Vector2.one * .5f,new Vector2(x,y),new Vector2(width,height));
             return label;
         }
-
-        static void Place(Button button, float x, float y, float width, float height) =>
-            ((RectTransform)button.transform).Place(Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(x, y), new Vector2(width, height));
-
-        static void Highlight(Button button, bool selected)
+        static void Place(Button button,float x,float y,float width,float height)
+            => ((RectTransform)button.transform).Place(Vector2.one * .5f,Vector2.one * .5f,new Vector2(x,y),new Vector2(width,height));
+        static void Highlight(Button button,bool selected)
         {
-            button.targetGraphic.color = selected ? PlaceholderArt.Brass : new Color(1, 1, 1, 0.12f);
+            button.targetGraphic.color = selected ? PlaceholderArt.Brass : new Color(1,1,1,.09f);
             button.GetComponentInChildren<Text>().color = selected ? PlaceholderArt.Ink : PlaceholderArt.Bone;
         }
-
         public void SetVisible(bool visible)
         {
-            if (!visible && phoneQr) phoneQr.SetText(null);
+            // BeginTable hides the lobby immediately after the host creates its score identities.
+            // Preserve that zero-win baseline so even the first result can visibly change ranks.
+            if (!visible && roomIdentity != null && roomIdentity.InGame)
+                leaderboard.SetScores(roomIdentity.Scores,roomIdentity.Matches,false);
             root.gameObject.SetActive(visible);
         }
     }

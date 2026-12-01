@@ -244,7 +244,7 @@ namespace LiarsDen.Presentation
                 survived[i] = player != null ? Mathf.Clamp(player.Shots, 0, ShotsPerTray - 1) : 0;
                 alive[i] = player != null && player.Alive;
                 names[i] = player != null ? player.Name : "Player";
-                if (survived[i] > 0 || !alive[i]) fresh = false;
+                if (player != null && player.Participating && (survived[i] > 0 || !alive[i])) fresh = false;
             }
             if (introPending)
             {
