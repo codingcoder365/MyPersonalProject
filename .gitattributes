@@ -1,6 +1,9 @@
 # Normalize text line endings
 * text=auto
 
+# Unity writes a trailing space for empty YAML metadata values.
+*.meta whitespace=-blank-at-eol
+
 # Large binary files go through Git LFS (run "git lfs install" once on your machine)
 *.png  filter=lfs diff=lfs merge=lfs -text
 *.jpg  filter=lfs diff=lfs merge=lfs -text
