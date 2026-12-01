@@ -251,12 +251,13 @@ namespace LiarsDen.Presentation
                 drip.transform.localScale = new Vector3(.025f,.041f+(i%3)*.008f,.018f); drip.GetComponent<Renderer>().sharedMaterial=brown;
                 var collider=drip.GetComponent<Collider>();collider.enabled=false;Destroy(collider);
             }
+            var puffSprite = PuffSprite();
             for (int i = 0; i < 7; i++)
             {
                 var cloud = new GameObject("Comic moonshine puff " + i).transform; cloud.SetParent(transform, false);
-                var outline = new GameObject("Ink silhouette").AddComponent<SpriteRenderer>(); outline.transform.SetParent(cloud,false); outline.sprite=PlaceholderArt.Circle;outline.sortingOrder=6;
+                var outline = new GameObject("Ink silhouette").AddComponent<SpriteRenderer>(); outline.transform.SetParent(cloud,false); outline.sprite=puffSprite;outline.sortingOrder=6;
                 outline.transform.localScale=Vector3.one*1.10f;
-                var fill = new GameObject("Green puff").AddComponent<SpriteRenderer>();fill.transform.SetParent(cloud,false);fill.sprite=PlaceholderArt.Circle;fill.sortingOrder=7;
+                var fill = new GameObject("Green puff").AddComponent<SpriteRenderer>();fill.transform.SetParent(cloud,false);fill.sprite=puffSprite;fill.sortingOrder=7;
                 clouds.Add(cloud);cloudInk.Add(outline);cloudFill.Add(fill);
             }
             skull = new GameObject("Public result - little departing skull").transform;skull.SetParent(transform,false);
@@ -273,7 +274,7 @@ namespace LiarsDen.Presentation
             owned.Add(material);return material;
         }
 
-        void Lathe(string name, Vector2[] profile, Material material, Transform parent, int sides=32)
+        void Lathe(string name, Vector2[] profile, Material material, Transform parent, int sides=64)
         {
             var vertices=new Vector3[profile.Length*(sides+1)];var uv=new Vector2[vertices.Length];var triangles=new List<int>();
             for(int j=0;j<profile.Length;j++)for(int i=0;i<=sides;i++)
@@ -285,12 +286,13 @@ namespace LiarsDen.Presentation
                 int next=n+sides+1;
                 triangles.AddRange(new[]{n,next,n+1,n+1,next,next+1});
             }
-            MeshObject(name,vertices,triangles.ToArray(),uv,material,parent);
+            var model = MeshObject(name,vertices,triangles.ToArray(),uv,material,parent);
+            SmoothRingSeams(model.GetComponent<MeshFilter>().sharedMesh, sides);
         }
 
         void Handle(Material material)
         {
-            const int steps=26,sides=10;
+            const int steps=40,sides=16;
             var vertices=new Vector3[(steps+1)*(sides+1)];var triangles=new List<int>();
             for(int i=0;i<=steps;i++)
             {
@@ -305,7 +307,21 @@ namespace LiarsDen.Presentation
                     triangles.AddRange(new[]{n,next,n+1,n+1,next,next+1});
                 }
             }
-            MeshObject("Hand-pulled ceramic loop handle",vertices,triangles.ToArray(),null,material,jug);
+            var model = MeshObject("Hand-pulled ceramic loop handle",vertices,triangles.ToArray(),null,material,jug);
+            SmoothRingSeams(model.GetComponent<MeshFilter>().sharedMesh, sides);
+        }
+
+        // The duplicated UV seam has coincident vertices, so RecalculateNormals alone leaves a
+        // lighting crease. Average just these pairs; preserve the modeled profile and materials.
+        static void SmoothRingSeams(Mesh mesh, int sides)
+        {
+            var normals = mesh.normals;
+            for (int first = 0; first + sides < normals.Length; first += sides + 1)
+            {
+                var smooth = (normals[first] + normals[first + sides]).normalized;
+                normals[first] = normals[first + sides] = smooth;
+            }
+            mesh.normals = normals;
         }
 
         Transform Quad(string name,Vector3 position,Vector2 size,Material material,Transform parent)
@@ -330,24 +346,61 @@ namespace LiarsDen.Presentation
             var text=Ui.Label(rect,"Bottle print",words,64,color,TextAnchor.MiddleCenter,FontStyle.Bold);text.rectTransform.Fill();
         }
 
+        Sprite PuffSprite()
+        {
+            const int size = 256;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+            {
+                float distance = new Vector2(x + .5f - size * .5f, y + .5f - size * .5f).magnitude;
+                byte alpha = (byte)Mathf.RoundToInt(Mathf.Clamp01(size * .5f - .5f - distance) * 255);
+                pixels[y * size + x] = new Color32(255, 255, 255, alpha);
+            }
+            // The previous 64px/100PPU circle was .64 world units; retain its exact framing.
+            return EffectSprite("Moonshine puff - smooth contour", pixels, size, size / .64f);
+        }
+
         Sprite SkullSprite()
         {
-            const int size=128;var pixels=new Color32[size*size];
+            const int size = 256, samples = 2;
+            var pixels = new Color32[size * size];
+            Color32 bone = PlaceholderArt.Hex("e6e3bb"), ink = PlaceholderArt.Hex("293e24");
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
-                float head=new Vector2(x-64,y-77).magnitude-31;
-                float jaw=Mathf.Max(Mathf.Abs(x-64)-22,Mathf.Abs(y-46)-16);
-                float shape=Mathf.Min(head,jaw);
-                Color32 color=shape<0?(Color32)PlaceholderArt.Hex("e6e3bb"):shape<3?(Color32)PlaceholderArt.Hex("293e24"):new Color32(0,0,0,0);
-                bool eye=new Vector2(x-52,y-78).sqrMagnitude<55||new Vector2(x-77,y-78).sqrMagnitude<55;
-                bool nose=y>56&&y<67&&Mathf.Abs(x-64)<(67-y)*.45f;
-                bool teeth=y<46&&y>32&&(Mathf.Abs(x-57)<1.5f||Mathf.Abs(x-64)<1.5f||Mathf.Abs(x-71)<1.5f);
-                if(shape<0&&(eye||nose||teeth))color=PlaceholderArt.Hex("293e24");
-                pixels[y*size+x]=color;
+                int r = 0, g = 0, b = 0, covered = 0;
+                for (int sy = 0; sy < samples; sy++) for (int sx = 0; sx < samples; sx++)
+                {
+                    // Sample the original 128-unit drawing, preserving its proportions and expression.
+                    float px = (x + (sx + .5f) / samples) * 128f / size;
+                    float py = (y + (sy + .5f) / samples) * 128f / size;
+                    var sample = SkullSample(px, py, bone, ink);
+                    if (sample.a == 0) continue;
+                    r += sample.r; g += sample.g; b += sample.b; covered++;
+                }
+                pixels[y * size + x] = covered == 0 ? new Color32(0, 0, 0, 0) :
+                    new Color32((byte)(r / covered), (byte)(g / covered), (byte)(b / covered),
+                        (byte)Mathf.RoundToInt(255f * covered / (samples * samples)));
             }
-            var texture=new Texture2D(size,size,TextureFormat.RGBA32,false){name="Original comic moonshine skull",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            return EffectSprite("Original comic moonshine skull - antialiased", pixels, size, size);
+        }
+
+        static Color32 SkullSample(float x, float y, Color32 bone, Color32 ink)
+        {
+            float head = new Vector2(x - 64, y - 77).magnitude - 31;
+            float jaw = Mathf.Max(Mathf.Abs(x - 64) - 22, Mathf.Abs(y - 46) - 16);
+            float shape = Mathf.Min(head, jaw);
+            if (shape >= 3) return new Color32(0, 0, 0, 0);
+            bool eye = new Vector2(x - 52, y - 78).sqrMagnitude < 55 || new Vector2(x - 77, y - 78).sqrMagnitude < 55;
+            bool nose = y > 56 && y < 67 && Mathf.Abs(x - 64) < (67 - y) * .45f;
+            bool teeth = y < 46 && y > 32 && (Mathf.Abs(x - 57) < 1.5f || Mathf.Abs(x - 64) < 1.5f || Mathf.Abs(x - 71) < 1.5f);
+            return shape >= 0 || eye || nose || teeth ? ink : bone;
+        }
+
+        Sprite EffectSprite(string name, Color32[] pixels, int size, float pixelsPerUnit)
+        {
+            var texture=new Texture2D(size,size,TextureFormat.RGBA32,false){name=name,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             texture.SetPixels32(pixels);texture.Apply(false,true);owned.Add(texture);
-            var sprite=Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),size);owned.Add(sprite);return sprite;
+            var sprite=Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),pixelsPerUnit);owned.Add(sprite);return sprite;
         }
 
         void OnDisable(){RestoreActor();ClearEffects();}

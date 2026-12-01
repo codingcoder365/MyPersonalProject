@@ -42,7 +42,7 @@ namespace LiarsDen.Editor
                     scenes = new[] { "Assets/LiarsDen/Scenes/Solo.unity" },
                     locationPathName = report.output,
                     target = BuildTarget.StandaloneWindows64,
-                    options = BuildOptions.Development | BuildOptions.CompressWithLz4HC
+                    options = BuildOptions.Development | BuildOptions.CompressWithLz4
                 });
                 report.state = result.summary.result.ToString();
                 report.errors = result.summary.totalErrors; report.warnings = result.summary.totalWarnings;

@@ -34,7 +34,7 @@ namespace LiarsDen.Presentation
         {
             if (root) return;
             root = Ui.Rect("Online Chat and Voice", canvasRoot);
-            root.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 190), new Vector2(430, 42));
+            root.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 240), new Vector2(430, 42));
             chatButton = Ui.Button(root, "Chat toggle", "Chat", PlaceholderArt.Hex("263a34"), PlaceholderArt.Bone, ToggleChat, 20);
             ((RectTransform)chatButton.transform).Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(134, 42));
             voiceButton = Ui.Button(root, "Voice opt-in", "Voice off · Hold V", PlaceholderArt.Hex("302f2c"), PlaceholderArt.Bone,

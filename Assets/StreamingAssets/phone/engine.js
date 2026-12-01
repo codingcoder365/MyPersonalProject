@@ -24,7 +24,7 @@ E.BOTS = [
     survive:['Tony don’t go down like that.','Ha! Bulletproof.']}}
 ];
 const HUMAN = {play:['Trust me.'], call:['LIAR!'], caught:['…okay, fair.'], survive:['Phew.','Still here, baby.','Not today.']};
-E.AVATARS = ['🦝','🦊','🐸','🦉','🐻','🐙','🐔','🦄','🐺','🐵'];
+E.AVATARS = ['🦝','🦊','🐸','🦉','🐙','🐔']; // the six playable regulars; matches Core Content.Avatars
 E.HOUSE = ['Place your lies, sinners.','The House always collects.','Nobody leaves this table clean.','Lie well, or lie down.','Every chamber has a story.','I love a good liar. I love a bad one more.'];
 E.DEATH = ['…and that’s a wrap.','Should’ve told the truth.','See you downstairs.','The House collects.','Another soul for the jar.'];
 E.DK = {K:'Kings', Q:'Queens', A:'Aces'}; E.D1 = {K:'King', Q:'Queen', A:'Ace'};

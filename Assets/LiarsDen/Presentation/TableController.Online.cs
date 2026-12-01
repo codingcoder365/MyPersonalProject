@@ -32,7 +32,7 @@ namespace LiarsDen.Presentation
             emotePicker.Build(root);
             // Chat stays on the right; emotes stay above the left end of the hand bar.
             var pickerRoot = root.Find("Emotes") as RectTransform;
-            if (pickerRoot) pickerRoot.Place(Vector2.zero, Vector2.right, new Vector2(350, 190), new Vector2(330, 40));
+            if (pickerRoot) pickerRoot.Place(Vector2.zero, Vector2.right, new Vector2(350, 240), new Vector2(330, 40));
             tableEmotes.SetMuted(emotePicker.Muted);
             emotePicker.OnMuteChanged = tableEmotes.SetMuted;
             emotePicker.OnEmote = SendEmote;

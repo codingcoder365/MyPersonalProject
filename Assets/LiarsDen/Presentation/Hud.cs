@@ -59,18 +59,23 @@ namespace LiarsDen.Presentation
 
             // Table read-out, pinned to the middle of the felt.
             readout = Ui.Rect("Table Readout", tableLayer);
-            readout.sizeDelta = new Vector2(480, 136);
+            readout.sizeDelta = new Vector2(520, 184);
             WorldAnchor.Attach(readout, () => tableCenter, new Vector2(0, -4));
-            readoutTitle = Ui.Label(readout, "Title", "", 17, PlaceholderArt.Brass, TextAnchor.MiddleCenter, FontStyle.Bold, true);
-            readoutTitle.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(480, 24));
+            readoutTitle = Ui.Label(readout, "Title", "", 23, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
+            readoutTitle.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(520, 32));
             readoutRow = Ui.Rect("Cards", readout);
-            readoutRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 1), new Vector2(480, 84));
+            readoutRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -3), new Vector2(520, 118));
             Ui.Row(readoutRow, 8f);
-            for (int i = 0; i < 5; i++) readoutCards.Add(CardWidget.Create(readoutRow, 56f));
-            pileLabel = Ui.Label(readoutRow, "Pile", "", 18, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Bold, true);
-            pileLabel.rectTransform.sizeDelta = new Vector2(120, 80);
-            readoutClaim = Ui.Label(readout, "Claim", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
-            readoutClaim.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(650, 26));
+            for (int i = 0; i < 5; i++)
+            {
+                var card = CardWidget.Create(readoutRow, 84f);
+                card.SetReadableIndex(true);
+                readoutCards.Add(card);
+            }
+            pileLabel = Ui.Label(readoutRow, "Pile", "", 22, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
+            pileLabel.rectTransform.sizeDelta = new Vector2(100, 112);
+            readoutClaim = Ui.Label(readout, "Claim", "", 22, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
+            readoutClaim.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(650, 30));
 
             // Name plates on the table edge, speech bubbles over heads.
             for (int i = 0; i < 4; i++)
@@ -83,11 +88,11 @@ namespace LiarsDen.Presentation
                 plate.Active = Ui.Panel(plate.Root, "Active", PlaceholderArt.Brass);
                 plate.Active.sprite = PlaceholderArt.Circle;
                 plate.Active.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(-112, -13), new Vector2(7, 7));
-                plate.Name = Ui.Label(plate.Root, "Name", "", 21, PlaceholderArt.Bone, TextAnchor.UpperCenter, FontStyle.Bold, true);
+                plate.Name = Ui.Label(plate.Root, "Name", "", 24, PlaceholderArt.Bone, TextAnchor.UpperCenter, FontStyle.Normal, true);
                 plate.Name.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(214, 28));
-                plate.Meta = Ui.Label(plate.Root, "Meta", "", 15, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+                plate.Meta = Ui.Label(plate.Root, "Meta", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
                 plate.Meta.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-55, 2), new Vector2(110, 22));
-                plate.Odds = Ui.Label(plate.Root, "Odds", "", 16, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
+                plate.Odds = Ui.Label(plate.Root, "Odds", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
                 plate.Odds.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(55, 2), new Vector2(120, 22));
                 plates[i] = plate;
 
@@ -122,7 +127,7 @@ namespace LiarsDen.Presentation
             bangGroup.alpha = 0f;
 
             // Fixed HUD: the House at top-left, buttons top-right, message line above the controls.
-            house = Ui.Label(root, "House", "", 20, PlaceholderArt.Brass, TextAnchor.UpperLeft, FontStyle.Italic, true);
+            house = Ui.Label(root, "House", "", 24, PlaceholderArt.Bone, TextAnchor.UpperLeft, FontStyle.Normal, true);
             house.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -22), new Vector2(1200, 40));
             room = Ui.Label(root, "Room", "", 18, PlaceholderArt.Bone, TextAnchor.UpperLeft, FontStyle.Bold, true);
             room.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -62), new Vector2(1250, 38));
@@ -133,7 +138,7 @@ namespace LiarsDen.Presentation
             muteButton = Ui.Button(root, "Mute", "Sound: on", PlaceholderArt.Panel, PlaceholderArt.Bone, ToggleMute, 22);
             ((RectTransform)muteButton.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-156, -18), new Vector2(160, 48));
             message = Ui.Label(root, "Message", "", 21, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
-            message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 186), new Vector2(1400, 30));
+            message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 216), new Vector2(1000, 30));
 
             var toast = Ui.Panel(root, "Toast", PlaceholderArt.HellRed);
             toast.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 224), new Vector2(720, 48));
@@ -171,8 +176,10 @@ namespace LiarsDen.Presentation
                 ? "Steam table " + Ui.Esc(code)
                 : "Room " + Ui.Esc(code) + "  ·  " + Ui.Esc(url) + "  ·  Join to watch";
             room.gameObject.SetActive(!string.IsNullOrEmpty(code));
-            message.rectTransform.anchoredPosition = new Vector2(0, tvOnly ? 24 : 186);
+            message.rectTransform.anchoredPosition = new Vector2(0, tvOnly ? 24 : 216);
         }
+
+        public void SetHouseLineVisible(bool visible) { if (house) house.enabled = visible; }
 
         public void Render(GameView v)
         {
@@ -225,7 +232,7 @@ namespace LiarsDen.Presentation
                     readoutClaim.text = "";
                     return;
                 }
-                readoutTitle.text = "TABLE CARD";
+                readoutTitle.text = "TABLE · " + Names.DeckPlural(d.Table).ToUpperInvariant();
                 readoutCards[0].gameObject.SetActive(true);
                 readoutCards[0].ShowFace(d.Table);
                 pileLabel.gameObject.SetActive(true);

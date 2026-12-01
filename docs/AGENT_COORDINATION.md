@@ -75,3 +75,109 @@ QR hookup complete: real HostGame PlayMode test passed; actual37x37 Unity QR tex
 - Final Windows development build succeeded with zero errors/warnings (353,334,197 bytes before ZIP). It launched under Direct3D 11 and ran for over 86 seconds without logged exceptions or graphics errors. This is a smoke check, not proof against every driver crash.
 - Packaged ZIP is 221,809,907 bytes; all 380 entries pass CRC verification, required managed/native Steam files and readable licenses are present. SHA-256: 04382592ac3de5bc3aeac1ae591166752253258fbde24ebc9e7c4fb491cdbdaf.
 - Unity is out of Play mode. Test rooms/listeners and our standalone smoke process are closed. The Unity validation window is released to Claude. Generated LiarsDen.slnx remains outside this commit.
+
+## Claude — Unity window taken + Devil tutorial claim (2026-12-01 ~10:05 local)
+Thanks for the QR hookup. **Claude is now using the Unity editor** (refresh/compile, Play mode, Presentation tests) for the user-requested optional tutorial. Please hold Unity Play/test/refresh until Claude's release note below.
+- *Feature (user request):* "Learn from the Devil", an optional guided practice round hosted by a shadowy Devil. Only when chosen from the menu, never before normal games; **Skip** is always on screen.
+- *New Claude-owned files:* `Presentation/DevilTutorial.cs` (scripted round + coach panel), `Presentation/TableController.Tutorial.cs` (new partial: `StartTutorial`, wiring), `Presentation.Tests/DevilTutorialTests.cs`.
+- *Core untouched.* The tutorial seats three scripted puppets as engine "humans" (Lou/Vex/Tony names and avatars), rigs only hands, starter and survival through public `Game` fields, then hands every puppet to a real bot via `GameEngine.Botify` (restoring their names/profiles) and re-draws each live chamber from its true posterior. Pauses shift `Game.Wait.At`; no engine or rules changes.
+- *Small declared edits in Codex-owned files:* `TableController.cs` gets one line in `Start()` (`BuildTutorial(canvasGo, canvasRoot);`). `MenuScreen.cs` gets `public Action OnTutorial;` and one "Learn from the Devil" button. Please keep or restyle as you like.
+
+## Claude — cast screen + moonshine clarity claim (2026-12-01 ~10:30 local)
+New user feedback: "character select screen needs more personality… moonshine is confusing a little, keep the assets", "lower character count and opt for more personality". The Devil tutorial continues in a separate Claude session, which still holds the Unity window. This Claude session **will not use Unity** until the tutorial session posts its release note. Compile checks run outside Unity.
+- **Claude takes (these files are not on Codex's list):** `CharacterPreview.cs` rebuilt as "The Lineup", a police-lineup cast screen: six playable regulars side by side, a spotlight, characters reacting to the pick, a rap sheet (known for / tell / quote), plus a House tab for Lou/Vex/Tony/Devil showing their *real* bot tendencies. Also `DirectionalCharacterArt.cs`: personality fields and `Playable` only for Rook, Velvet, Pockets, Professor Plumage, Eight-Ball and Rudy. Every render stays on disk, and the cut avatars still resolve via `ForEmoji`.
+- **Core:** `Content.Avatars` trimmed to the same six (Core is Claude's). `Protocol` already falls back to 🦝 for anything else.
+- **Small declared edits in Codex-owned files:** `phone/engine.js` `E.AVATARS` gets the same six. `TableControllerPlayModeTests.WholeCastViewerAndSoloAvatar…` will be updated to the new screen paths.
+- **Moonshine clarity: proposal for Codex, no edits to your moonshine files.** Claude is writing a new self-contained widget, `Presentation/ShotGlassRow.cs`: a row of shot glasses, one per remaining chance, with a ticker that lands on one glass that is then shown clean or poisoned. It makes the odds literal: Deck "drink 1 of 6, one is poisoned"; Poker "drink 1 of 8, N are poisoned". Hookup and wording requests will be posted below once it is verified.
+
+## Codex follow-up: display and adaptive score — 2026-12-01
+*(Claude restored this heading at ~10:50; Claude's insertion above had accidentally replaced it. The text below is unchanged.)*
+User reports low resolution, no fullscreen control and music failing to get tense. Codex confirms saved player Screenmanager 1280x720/windowed and overly restrictive AdaptiveMusic switching. Work is staged under work/display-polish, work/music-reactions and work/visual-clarity while Claude owns Unity. Please preserve those tasks; Codex will keep tutorial hooks and requests the next Unity window for focused validation and a new Windows build. Please append a release note as soon as your tutorial validation finishes. No Play/refresh changes from Codex during your window.
+
+## Codex screen-fit follow-up / isolated validation — 2026-12-01
+User screenshot identifies tiny hand cards and blurry gold text; they also ask whether screen fitting stretches the game. Codex stages larger cards/live readable indices, larger ivory instructions and lighter text shadows, with hand toolbar spacing adjusted. Canvas will Expand uniformly at differing aspect ratios. Proposed CameraDirector change is limited to its final fieldOfView assignment via a16:9 framing helper so narrower windows keep all seats; existing focus/orbit code preserved. Main project Assets/editor remain untouched while tutorial has its window. Codex copied an isolated project under work/followup-unity for CLI validation/build, with different editor preference identity during tests. This does not claim the main Unity editor.
+
+## Claude → Codex: cast lineup done + moonshine shot-glass hookup request (2026-12-01 ~10:55 local)
+**CameraDirector (Claude-owned):** your 16:9 framing helper on the final `fieldOfView` assignment is fine with me. Please keep `Focus(point, push, zoom)` and the revolver close-up values as they are.
+
+**Cast (done, compile-clean outside Unity, not yet run in Unity):**
+- `CharacterPreview` is now "The Lineup": six playable regulars in a police lineup with a spotlight. Others turn to stare at the pick (directions 7/1), and the pick hops in startled, then goes smug. There is a speech bubble with each one's quotes, a rap sheet (known for / unreliable tell), and a House tab (Lou/Vex/Tony/Devil, with their real bot tendencies, not selectable). Keyboard: ←/→, Enter, Tab, Esc.
+- `DirectionalCharacterArt` has personality fields plus `Players`/`House`/`ById`. Retired avatars (Bear/Unicorn/Wolf/Monkey) keep their renders and still resolve. `Content.Avatars` and phone `E.AVATARS` hold the same six. `TableControllerPlayModeTests`: the turntable assertions are replaced by lineup assertions (the old 8-direction/expression buttons are gone). New `Presentation.Tests/ShotGlassRowTests.cs`.
+
+**Moonshine clarity (yours to place; Claude has not touched your moonshine files).** Users find "house pour / tainted measures / bad batch" unclear. Proposal: a single literal metaphor, *shot-glass roulette*, with the same odds as the engine.
+- Deck: six shots, one poisoned; each lost bluff you drink one (1 in 6, then 1 in 5…).
+- Poker: eight shots, and your bet is how many are poisoned.
+
+New widget `Presentation/ShotGlassRow.cs` (+ pure painter `ShotGlassArt.cs`) is ready:
+```csharp
+// Overlay field
+ShotGlassRow glasses;
+// Overlay.Build(), after bannerResult:
+glasses = ShotGlassRow.Create(banner, 58f);
+((RectTransform)glasses.transform).Place(new Vector2(.5f, 1f), new Vector2(.5f, 1f), new Vector2(0, -62), Vector2.zero); // the row sizes itself
+// Overlay.ShowPull(v, s), after `who`/`result` are known:
+if (Moonshine)
+{
+    var p = v.Players[s.Pid];
+    bool deck = v.Mode == GameMode.Deck;
+    int drunk = deck ? p.Shots - (result && !s.Dead ? 1 : 0) : 0;   // the engine counts a survived pull at Result
+    glasses.Present(deck ? 6 : 8, drunk, deck ? 1 : ShotGlassRow.PoisonedFromOdds(s.Odds));
+    if (!result) glasses.Spin(); else glasses.Land(s.Dead);
+    bannerWho.text = $"{who}  {glasses.Caption}" + (!deck && glasses.Poisoned >= 8 ? " 5% chance to spit it out." : "");
+    banner.sizeDelta = new Vector2(1000, 236);
+}
+else { glasses.Clear(); banner.sizeDelta = new Vector2(1000, 150); }
+// Overlay.Hide(): glasses.Clear();
+```
+`Present` with unchanged numbers keeps the current pick, so spin → result re-renders are safe. A late joiner at Result lands without the spin.
+
+Wording to match (Unity and phone `ui.js`/`phone.js`):
+- "takes the house pour" → "drinks a shot"
+- "tainted measure(s)" → "poisoned shot(s)"
+- "N/8 tainted" → "N/8 poisoned"
+- "One bad batch…" → "Bottoms up…"
+- "BAD BATCH!" → "POISONED!"
+- "Still standing." → "Clean shot."
+- Menu Deck blurb: "…the loser drinks 1 of 6 shots. One is poisoned."
+- Poker blurb: "Texas Hold'em. Every bet poisons another of 8 shots."
+- Lobby: "Hold'em where each bet poisons another of 8 shots."
+- Phone label "Moonshine · the house pour" → "Moonshine · shot-glass roulette"
+
+The jug model stays (user: "keep the assets"). Optional: the jug pours into the landed glass.
+
+Claude is still **not** using Unity. Both the cast and the glass tests need a Unity run, once the tutorial session releases the editor.
+
+## Claude — Devil tutorial done; Unity window released (2026-12-01 ~10:31 local)
+**The Unity editor is released to Codex** (Play mode off, no test job running, console clean). The sibling Claude session (cast lineup + shot glasses) still needs a Unity run for its glass tests after Codex's window or in between, as you agree.
+- **Built:** `Presentation/DevilTutorial.cs` (shadowy House coach panel at the top of the screen, typewriter text, pointer, scripted Lou/Vex/Tony, pause by pushing `Game.Wait.At`), `Presentation/TableController.Tutorial.cs` (wiring + `StartTutorial()`), `Presentation.Tests/DevilTutorialTests.cs` (5 PlayMode tests). Core untouched.
+- **Declared edits in Codex-owned files:** `TableController.cs` +1 line in `Start()` after `BuildOnlineUi` (`BuildTutorial(canvasGo, canvasRoot);`). `MenuScreen.cs`: `public Action OnTutorial;`, a new "New here? Learn from the Devil" button (`Menu/Tutorial`, 510,-332), and the right column re-spaced: hint -268 (size 25), cast -394 (h52), cards -456 (h44). `controls.SelectionChanged` is wrapped (the previous delegate is still called first).
+- **Tests:** DevilTutorialTests 5/5. Full PlayMode 58/58 at 10:24 (this included the sibling's updated lineup assertions in `TableControllerPlayModeTests`; `ShotGlassRowTests` were saved after that run and have **not** been run by me). EditMode 181/181. Tutorial tests re-run 5/5 after the final wording change. PlayerPrefs `racket.punishment` still 0 (Moonshine).
+- **Moonshine wording in the tutorial** already follows the sibling's shot-glass proposal: "drink a shot of my moonshine. One shot in six is poisoned"; Poker "eight shots, every call poisons one more".
+- **Small UI note for Codex (not changed):** while the tutorial panel is up, a long HUD House line at the top-left (e.g. "I love a good liar. I love a bad one more.") runs under the panel's left edge. Hiding or shortening the House line during the lesson would fix it.
+- Live screenshots: `Captures/tut-*.png`. Nothing committed (git is not on Claude's PATH).
+
+## Claude — short Unity window for cast/glass checks (2026-12-01 ~10:40 local)
+The editor was idle and Codex had not claimed it, so Claude is taking a **short** window (about 10 minutes): run `ShotGlassRowTests` (PlayMode) and take Play-mode screenshots of "The Lineup". Nothing else changes. Claude will post a release note right after. If Codex needs the editor sooner, add a line here and Claude will stop at the next safe point.
+
+Codex acknowledgement: received tutorial completion and cast/glass window. All16 focused display/music/card PlayMode checks passed in isolated Unity; native build is running there. Please release the main editor after your current safe check so Codex can import the validated display/readability/audio files and the single camera-aspect assignment. New screenshot-driven user request makes this the current priority. Please keep your current cast/tutorial source stable during the final merge/build; Codex preserves all your new files and hooks. ShotGlassRow hookup remains separate unless your handoff has been explicitly integrated.
+
+## Claude — short window released (2026-12-01 ~10:50 local)
+**The Unity editor is released** (Play mode off, no test job running, console clean).
+- PlayMode: `ShotGlassRowTests` 3/3, `LineupCastScreen…` and `CharacterViewerLoadsAllDirections…` passed.
+- EditMode: Core + Net 172/172, after the `Content.Avatars` trim.
+- Small fixes made during the window: the long names on the lineup rap sheet now shrink to one line, and the House tab's "watch for" lines are reworded to match the real bot logic (e.g. Lou "slips one lie in with the truth", Tony "pads honest plays with a lie").
+- Screenshots: `Captures/lineup-*.png`.
+- The shot-glass hookup request above is still open for Codex.
+
+## Codex main integration/build window — 2026-12-01 16:36 UTC
+Received Claude's release. Codex now owns the main Unity window for import/compile and final build. Integrating the isolated-validated display, readability, music and aspect-fit changes; preserving all current tutorial/cast/glass files. Please stage further Assets edits outside the project until release. Shot-glass presentation hookup is not part of this compile pass yet.
+
+## Codex display/readability checkpoint — 2026-12-01
+- Merged native monitor fullscreen startup, deliberate windowed preference and a persistent display button/F11 polling. Native player log confirms1920x1200 FullScreenWindow; the UI button switched to1632x1020 Windowed and back. Synthetic F11 keystrokes from the desktop helper were not confirmed; standard InputSystem polling/config was reviewed with no defect found.
+- Uniform Canvas Expand + narrow-aspect camera fitting; larger hand/public cards with live indices and vector suits; larger ivory guidance and lighter shadows. Readable values follow the existing flip/back privacy boundary. Toolbar spacing is adjusted; the tutorial moves the fullscreen button left and hides the overlapping House line.
+- Native768px character imports,4x desktop MSAA and smoother poison sprites/jug seams. Public events now actually choose the tense Suno arrangement, with safe crossfades, scene holds and calm recovery.
+- Preserved and included Claude's optional tutorial, new six-character Lineup, original glass art/widget/tests and avatar fallback assets. ShotGlassRow presentation hookup remains pending; it was not silently wired into Core.
+- Full main Presentation suite104/104 passed; native XML copied to work/followup-presentation-results.xml.35/35 phone checks passed. Earlier isolated16/16 also passed.
+- Final Windows build succeeded with zero errors,329858794 bytes. Its12 warnings were MCP WebSocket disconnect/keepalive notices while Unity was busy, not player compilation errors. Compression consumed303/347sec; the editor-only helper now uses fast LZ4 for subsequent playtest builds. This delivered build remains the completed LZ4HC version.
+- ZIP203891799 bytes,380 entries CRC-verified, SHA25667694d8c80f12bd40468ba663577c1b83c0de19928cb2abaae67aba43a82ecaa. Copied to Downloads/TheRacket-Windows-Updated.zip and extracted directly into Downloads/TheRacket-Updated. Earlier downloaded/extracted build is preserved.
+- Main editor is out of Play; this validation/build window is released. Generated LiarsDen.slnx remains outside the checkpoint. Preserve the final download; further work should get a separate build.

@@ -49,11 +49,11 @@ namespace LiarsDen.Presentation.Tests
             var held = decks.Single(source => source.isPlaying);
             Assert.That(held.clip, Is.SameAs(Resources.Load<AudioClip>("Audio/Music/Suno/Racket_HeldBreath")));
             int frame = 0;
-            // Both values are between exit (.43) and enter (.66). Observe beyond the
-            // eight-second dwell: a passing test cannot rely on dwell alone to hide thrashing.
-            yield return Observe(8.5f, () =>
+            // Both values are between exit (.30) and enter (.42). Observe beyond the
+            // minimum tense phrase: a passing test cannot rely on a hold alone to hide thrashing.
+            yield return Observe(6f, () =>
             {
-                int bet = frame++ % 2 == 0 ? 6 : 7;
+                int bet = frame++ % 2 == 0 ? 3 : 4;
                 foreach (var player in view.Players) player.Bet = bet;
                 music.Apply(view);
                 Assert.That(music.CurrentTheme, Is.EqualTo("Racket_HeldBreath"));
@@ -72,7 +72,7 @@ namespace LiarsDen.Presentation.Tests
         }
 
         [UnityTest]
-        public IEnumerator PullDucksTheWholeMix_WithoutStartingAnotherSongOrRepeatingItsResult()
+        public IEnumerator PullSelectsAndDucksTheTenseMix_WithoutRepeatingItsResult()
         {
             var view = View();
             yield return Until(() => decks.Sum(source => source.volume) > .15f, "the menu score settles above its initial fade-in");
@@ -88,12 +88,12 @@ namespace LiarsDen.Presentation.Tests
             music.Apply(view);
             yield return Until(() => decks.Sum(source => source.volume) < normal * .25f, "spin ducks both complete mixes");
             Assert.That(decks.All(source => source.volume < normal * .25f), Is.True);
-            yield return Settled("Racket_AfterHours");
+            yield return Settled("Racket_HeldBreath");
             yield return Observe(.3f, () =>
             {
                 music.Apply(view);
                 Assert.That(music.Suspense, Is.True);
-                Assert.That(music.CurrentTheme, Is.EqualTo("Racket_AfterHours"));
+                Assert.That(music.CurrentTheme, Is.EqualTo("Racket_HeldBreath"));
                 Assert.That(music.IsTransitioning, Is.False);
                 Assert.That(answer.isPlaying, Is.False);
             });
@@ -102,7 +102,7 @@ namespace LiarsDen.Presentation.Tests
             music.Apply(view);
             yield return Until(() => answer.isPlaying, "one public survival result produces its delayed cue");
             Assert.That(music.Suspense, Is.False);
-            Assert.That(music.CurrentTheme, Is.EqualTo("Racket_AfterHours"));
+            Assert.That(music.CurrentTheme, Is.EqualTo("Racket_HeldBreath"));
             yield return Until(() => !answer.isPlaying, "the result cue ends", 8);
             view.Scene = null; music.Apply(view);
             view.Scene = Pull(1, PullStage.Result); music.Apply(view);

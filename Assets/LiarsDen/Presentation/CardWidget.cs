@@ -18,6 +18,10 @@ namespace LiarsDen.Presentation
         static readonly Sprite[] castFaces = new Sprite[4];
         static readonly Color Paper = PlaceholderArt.Hex("f4e7cc"), TealInk = PlaceholderArt.Hex("28584f"), BerryInk = PlaceholderArt.Hex("9f4d65");
         Text rank, oppositeRank, big, word;
+        Image readableIndex;
+        Text indexLabel;
+        CardSuitGraphic indexSuit;
+        bool readableIndexEnabled;
         CardFaceGraphic portrait;
         CanvasGroup opacity;
         Button button;
@@ -90,9 +94,48 @@ namespace LiarsDen.Presentation
             w.back.preserveAspect = true;
             w.back.raycastTarget = false;
             AddArtShadow(w.back);
+            w.readableIndex = Ui.Panel(w.body, "Readable Index", Paper, false);
+            w.readableIndex.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(width * .045f, -width * .045f), new Vector2(width * .31f, width * .55f));
+            w.indexLabel = Ui.Label(w.readableIndex.transform, "Value", "", Mathf.RoundToInt(width * .30f),
+                PlaceholderArt.Ink, TextAnchor.UpperCenter, FontStyle.Normal);
+            w.indexLabel.rectTransform.Fill();
+            w.indexLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            w.indexLabel.lineSpacing = .78f;
+            var suitRect = Ui.Rect("Suit", w.readableIndex.transform);
+            suitRect.Place(new Vector2(.5f, 1), new Vector2(.5f, 1),
+                new Vector2(0, -width * .30f), new Vector2(width * .22f, width * .22f));
+            w.indexSuit = suitRect.gameObject.AddComponent<CardSuitGraphic>();
+            w.indexSuit.raycastTarget = false;
+            w.readableIndex.gameObject.SetActive(false);
             w.artworkRevision = CardArtwork.Revision;
             w.ShowBack();
             return w;
+        }
+
+        /// <summary>Large live type for small UI cards; hidden backs and pending flips never expose it.</summary>
+        public void SetReadableIndex(bool enabled)
+        {
+            readableIndexEnabled = enabled;
+            if (displayingFace && !back.enabled) RefreshReadableIndex(displayedFace);
+            else readableIndex.gameObject.SetActive(false);
+        }
+
+        void RefreshReadableIndex(Card card)
+        {
+            readableIndex.gameObject.SetActive(readableIndexEnabled);
+            if (!readableIndexEnabled) return;
+            bool red = !card.IsDeckCard && (card.Suit == 1 || card.Suit == 2);
+            indexLabel.color = red ? PlaceholderArt.Hex("a31624") : PlaceholderArt.Hex("17191b");
+            string value = card.IsJoker ? "J" : Names.RankLabel(card.Rank);
+            indexLabel.text = card.IsJoker ? value + "\n<size=" + Mathf.RoundToInt(indexLabel.fontSize * .36f) + ">WILD</size>" : value;
+            indexSuit.gameObject.SetActive(!card.IsJoker);
+            indexSuit.SetSuit(card.IsDeckCard ? 3 : card.Suit);
+            indexSuit.color = indexLabel.color;
+            // Match the traditional packs' paper without tinting their complete illustrations.
+            readableIndex.color = CardArtwork.CurrentStyle == CardStyle.Gilded ? PlaceholderArt.Hex("efe3c9")
+                : CardArtwork.CurrentStyle == CardStyle.Moonshine ? PlaceholderArt.Hex("eef0e8")
+                : CardArtwork.CurrentStyle == CardStyle.Classic ? PlaceholderArt.Hex("fffdf4") : Paper;
         }
 
         static void AddArtShadow(Image image)
@@ -140,6 +183,7 @@ namespace LiarsDen.Presentation
             displayedFace = c;
             displayingFace = true;
             back.enabled = false;
+            RefreshReadableIndex(c);
             classicFace.enabled = false;
             HidePips();
             if (CardArtwork.IsTraditional)
@@ -180,6 +224,7 @@ namespace LiarsDen.Presentation
         {
             back.sprite = CardArtwork.Back;
             back.enabled = true;
+            readableIndex.gameObject.SetActive(false);
             rank.enabled = oppositeRank.enabled = big.enabled = word.enabled = portrait.enabled = castPortrait.enabled = classicFace.enabled = false;
             HidePips();
             displayingFace = false;

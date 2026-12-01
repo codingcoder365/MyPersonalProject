@@ -82,7 +82,7 @@ namespace LiarsDen.Presentation
                 rot *= Quaternion.Euler(0f, 0f, (Mathf.PerlinNoise(t * 35f, 9f) - 0.5f) * 6f * s);
             }
             transform.SetPositionAndRotation(pos, rot);
-            if (cam) cam.fieldOfView = Mathf.Lerp(baseFov, baseFov * focusZoom, f);
+            if (cam) cam.fieldOfView = ScreenFit.VerticalFieldOfView(Mathf.Lerp(baseFov, baseFov * focusZoom, f), cam.aspect);
         }
     }
 }

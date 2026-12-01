@@ -12,9 +12,8 @@ namespace LiarsDen.Presentation
     public sealed class AdaptiveMusic : MonoBehaviour
     {
         const string ResourceRoot = "Audio/Music/";
-        const float DangerEnter = .66f, DangerExit = .43f;
-        const float MinimumDwell = 8f, CandidateHold = 2f;
-        enum Theme { Menu, AfterHours, HeldBreath }
+        const float SpinBed = .12f;
+        readonly MusicReactionState reactions = new MusicReactionState();
 
         // Only the selected architecture allocates sources or loads its long audio clips.
         AudioSource[] decks;
@@ -22,12 +21,12 @@ namespace LiarsDen.Presentation
         AudioSource room, pulse, edge, answer;
         AudioClip relief, bust, pendingAnswer, currentClip;
         bool generated, muted, jukeboxEnabled = true, quiet = true, started, hasView;
-        bool publicPull, dangerRequested, urgentSwitch, transitioning;
-        Theme wantedTheme = Theme.Menu;
+        bool transitioning, finishingEarly;
+        MusicTheme wantedTheme = MusicTheme.Menu;
         int activeDeck, incomingDeck = -1, lastScene = -1;
         SceneKind lastKind;
         PullStage lastStage;
-        float answerAt, duckUntil, candidateSince, themeStartedAt, transitionStartedAt, transitionDuration;
+        float answerAt, duckUntil, transitionStartedAt, transitionDuration, incomingStartWeight;
         float duck = 1f, generatedLevel;
 
         public float Tension { get; private set; }
@@ -38,6 +37,8 @@ namespace LiarsDen.Presentation
         /// <summary>The incoming theme during a crossfade, otherwise the current theme.</summary>
         public string CurrentTheme => generated ? (currentClip ? currentClip.name : string.Empty) : "Procedural";
         public bool IsTransitioning => transitioning;
+        public MusicTheme RequestedTheme => wantedTheme;
+        public MusicContext Context => reactions.Context;
         public bool IsReady => generated ? Loaded(Resolve(wantedTheme)) : Loaded(room) && Loaded(pulse) && Loaded(edge);
 
         void Awake()
@@ -83,42 +84,24 @@ namespace LiarsDen.Presentation
         static bool Loaded(AudioClip clip) => clip && clip.loadState == AudioDataLoadState.Loaded;
         static bool Loaded(AudioSource source) => source && Loaded(source.clip);
 
-        AudioClip Resolve(Theme theme)
+        AudioClip Resolve(MusicTheme theme)
         {
             if (themes == null) return null;
             if (themes[(int)theme]) return themes[(int)theme];
             // A partially installed soundtrack stays usable without mixing unrelated fallback stems into it.
-            if (themes[(int)Theme.AfterHours]) return themes[(int)Theme.AfterHours];
-            if (themes[(int)Theme.Menu]) return themes[(int)Theme.Menu];
-            return themes[(int)Theme.HeldBreath];
+            if (themes[(int)MusicTheme.AfterHours]) return themes[(int)MusicTheme.AfterHours];
+            if (themes[(int)MusicTheme.Menu]) return themes[(int)MusicTheme.Menu];
+            return themes[(int)MusicTheme.HeldBreath];
         }
 
         /// <summary>Null is menu/lobby. Only public stakes and scenes are read; no view/hand reference is retained.</summary>
         public void Apply(GameView view)
         {
-            bool wasQuiet = quiet;
             quiet = view == null || view.Over;
             Tension = PublicStakes.Danger(view);
             Suspense = PublicStakes.HoldingBreath(view);
-            publicPull = !quiet && view.Scene != null && view.Scene.Kind == SceneKind.Pull;
-            if (quiet)
-            {
-                dangerRequested = false;
-                RequestTheme(Theme.Menu, true);
-            }
-            else if (!publicPull)
-            {
-                if (wasQuiet) dangerRequested = false;
-                if (!dangerRequested && Tension >= DangerEnter) dangerRequested = true;
-                else if (dangerRequested && Tension <= DangerExit) dangerRequested = false;
-                RequestTheme(dangerRequested ? Theme.HeldBreath : Theme.AfterHours, wasQuiet);
-            }
-            else if (wasQuiet)
-            {
-                // Joining during a pull may leave the menu; the transient spin does not select danger music.
-                dangerRequested = false;
-                RequestTheme(Theme.AfterHours, true);
-            }
+            reactions.Observe(view, Tension, Time.unscaledTimeAsDouble);
+            wantedTheme = reactions.Theme;
 
             if (view == null)
             {
@@ -150,17 +133,6 @@ namespace LiarsDen.Presentation
                 if (answer) answer.Stop();
             }
             hasView = true;
-        }
-
-        void RequestTheme(Theme theme, bool urgent)
-        {
-            if (wantedTheme != theme)
-            {
-                wantedTheme = theme;
-                candidateSince = Time.unscaledTime;
-                urgentSwitch = urgent;
-            }
-            else if (urgent) urgentSwitch = true;
         }
 
         /// <summary>The master sound setting never restarts a musical phrase.</summary>
@@ -211,9 +183,8 @@ namespace LiarsDen.Presentation
                 transitioning = false;
                 currentClip = Resolve(wantedTheme);
                 PlayPhrase(decks[activeDeck], currentClip);
-                themeStartedAt = Time.unscaledTime;
                 generatedLevel = 0;
-                urgentSwitch = false;
+                incomingStartWeight = 0; finishingEarly = false;
             }
             else
             {
@@ -239,8 +210,10 @@ namespace LiarsDen.Presentation
         {
             StartPlayback(); // Background asset loading can finish after OnEnable.
             if (!started) return;
+            reactions.Advance(Time.unscaledTimeAsDouble);
+            wantedTheme = reactions.Theme;
             bool resultBeat = Time.unscaledTime < duckUntil;
-            float breath = Suspense ? .045f : resultBeat ? .28f : 1f;
+            float breath = Suspense ? SpinBed : resultBeat ? .28f : 1f;
             if (generated) UpdateGenerated(breath);
             else
             {
@@ -266,22 +239,28 @@ namespace LiarsDen.Presentation
             float targetLevel = quiet ? .30f : Mathf.Lerp(.38f, .32f, Tension);
             generatedLevel = Mathf.Lerp(generatedLevel, targetLevel, 1 - Mathf.Exp(-2.5f * dt));
 
+            var next = Resolve(wantedTheme);
+            if (transitioning && next != currentClip && !finishingEarly)
+            {
+                // A public accusation may arrive during the menu fade. Finish that overlap smoothly
+                // in 160ms, then enter the tense phrase; never wait eight seconds or allocate a third deck.
+                incomingStartWeight = BlendWeight();
+                transitionStartedAt = Time.unscaledTime;
+                transitionDuration = .16f;
+                finishingEarly = true;
+            }
             if (!transitioning)
             {
-                var next = Resolve(wantedTheme);
-                if (next == currentClip) urgentSwitch = false;
-                // A transient pull never switches recordings. Its common gain envelope acts immediately instead.
-                else if (Loaded(next) && (!publicPull || urgentSwitch) && (urgentSwitch ||
-                    (Time.unscaledTime - themeStartedAt >= MinimumDwell && Time.unscaledTime - candidateSince >= CandidateHold)))
+                if (next != currentClip && Loaded(next))
                 {
                     incomingDeck = 1 - activeDeck;
                     PlayPhrase(decks[incomingDeck], next);
                     currentClip = next;
                     transitionStartedAt = Time.unscaledTime;
-                    transitionDuration = quiet ? .65f : 1.2f;
-                    themeStartedAt = Time.unscaledTime;
+                    transitionDuration = quiet ? .65f : wantedTheme == MusicTheme.HeldBreath ? .72f : 1.15f;
+                    incomingStartWeight = 0;
                     transitioning = true;
-                    urgentSwitch = false;
+                    finishingEarly = false;
                 }
             }
 
@@ -293,7 +272,7 @@ namespace LiarsDen.Presentation
                 return;
             }
             float progress = Mathf.Clamp01((Time.unscaledTime - transitionStartedAt) / transitionDuration);
-            float blend = Mathf.SmoothStep(0, 1, progress);
+            float blend = BlendWeight();
             // Convex weights sum to one, preventing a gain bump when unrelated full mixes overlap.
             decks[activeDeck].volume = gain * (1 - blend);
             decks[incomingDeck].volume = gain * blend;
@@ -304,7 +283,14 @@ namespace LiarsDen.Presentation
                 activeDeck = incomingDeck;
                 incomingDeck = -1;
                 transitioning = false;
+                finishingEarly = false;
             }
+        }
+
+        float BlendWeight()
+        {
+            float progress = Mathf.Clamp01((Time.unscaledTime - transitionStartedAt) / transitionDuration);
+            return Mathf.Lerp(incomingStartWeight, 1, Mathf.SmoothStep(0, 1, progress));
         }
 
         static void Mix(AudioSource source, float target)
@@ -322,9 +308,10 @@ namespace LiarsDen.Presentation
             hasView = false;
             started = false;
             transitioning = false;
+            finishingEarly = false;
             incomingDeck = -1;
             currentClip = null;
-            duck = Suspense ? .045f : 1;
+            duck = Suspense ? SpinBed : 1;
             generatedLevel = 0;
         }
 

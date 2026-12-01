@@ -16,6 +16,7 @@ namespace LiarsDen.Presentation
         public Action<GameMode> OnHost;
         public Action<GameMode> OnOnline;
         public Action OnPreview;
+        public Action OnTutorial;
 
         public void Build(RectTransform canvasRoot, GameMode initial)
         {
@@ -86,15 +87,18 @@ namespace LiarsDen.Presentation
             stamp.rectTransform.localEulerAngles = new Vector3(0, 0, 6);
             var stampText = Ui.Label(stamp.transform, "Text", "NO REFUNDS", 31, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Bold);
             stampText.rectTransform.Fill();
-            Label("RightHint", "Bluff. Call. Survive.\nLast sinner standing wins.", 27, PlaceholderArt.Bone, 510, -285, 680, 90);
+            Label("RightHint", "Bluff. Call. Survive.\nLast sinner standing wins.", 25, PlaceholderArt.Bone, 510, -268, 680, 66);
+            // Optional guided round with the House. Never forced before a normal game.
+            var tutorialButton = Ui.Button(root, "Tutorial", "New here? Learn from the Devil", PlaceholderArt.Hex("5b1a1f"), PlaceholderArt.Bone, () => OnTutorial?.Invoke(), 22);
+            Place(tutorialButton, 510, -332, 350, 50);
             var preview = Ui.Button(root, "CharacterPreview", "Meet the cast / choose avatar", PlaceholderArt.Hex("24483f"), PlaceholderArt.Bone, () => OnPreview?.Invoke(), 23);
-            Place(preview, 510, -385, 350, 58);
+            Place(preview, 510, -394, 350, 52);
             cardPackButton = Ui.Button(root, "CardPack", "", new Color(.15f,.19f,.17f,.85f), PlaceholderArt.Bone, () =>
             {
                 CardArtwork.SetStyle((CardStyle)(((int)CardArtwork.CurrentStyle + 1) % 4));
                 UpdateCardPackLabel();
             }, 21);
-            Place(cardPackButton, 510, -455, 350, 46);
+            Place(cardPackButton, 510, -456, 350, 44);
             UpdateCardPackLabel();
             var footer = Ui.Label(root, "Footer", "THE HOUSE IS DELIGHTED TO HAVE YOU.", 18, new Color(1, 1, 1, 0.55f), TextAnchor.LowerCenter);
             footer.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(1500, 35));

@@ -160,16 +160,9 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(CardArtwork.Back.texture.height, Is.EqualTo(712));
 
             ComponentAt<Button>("Menu/CharacterPreview").onClick.Invoke();
-            var portrait = ComponentAt<Image>("Character Preview/Character Sheet/Portrait");
-            for (int i = 0; i < 8; i++)
-            {
-                Assert.That(portrait.sprite.name, Does.EndWith("angle" + i));
-                ComponentAt<Button>("Character Preview/Next").onClick.Invoke();
-            }
-            ComponentAt<Button>("Character Preview/Expression").onClick.Invoke();
-            Assert.That(portrait.sprite.name, Does.EndWith("blink0"));
-            ComponentAt<Button>("Character Preview/Expression").onClick.Invoke();
-            Assert.That(portrait.sprite.name, Does.EndWith("worried0"));
+            yield return null;
+            var pick = ComponentAt<Image>("Character Preview/Stage/Slot Rook/Figure");
+            Assert.That(pick.sprite.name, Does.StartWith("Characters/Rook/").And.EndWith("0"), "the current seat opens front-facing in the spotlight");
             ComponentAt<Button>("Character Preview/Back").onClick.Invoke();
             Assert.That(ui.Find("Menu").gameObject.activeInHierarchy, Is.True);
 
@@ -219,7 +212,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(GameObject.Find("Warm salvage lamp").GetComponent<Light>().intensity, Is.GreaterThan(8.5f));
             yield return WaitUntil(() => decks.Sum(s => s.volume) < normalMusic * .25f,
                 "both music decks leave audible space for the cylinder and result");
-            Assert.That(music.CurrentTheme, Is.EqualTo("Racket_AfterHours"), "a temporary revolver spin ducks the current song instead of swapping it");
+            yield return WaitUntil(() => music.CurrentTheme == "Racket_HeldBreath", "the public pull selects a restrained tense arrangement");
             sound.Muted = true;
             Assert.That(sound.GetComponents<AudioSource>().All(s => s.mute), Is.True, "one sound control must cover music, effects and weather");
             sound.Muted = false;
@@ -255,20 +248,41 @@ namespace LiarsDen.Presentation.Tests
         }
 
         [UnityTest]
-        public IEnumerator WholeCastViewerAndSoloAvatar_WorkWithRenderedExpressions()
+        public IEnumerator LineupCastScreen_SixPlayersStareAtThePick_HouseTabIsReadOnly_AndSoloAvatarSticks()
         {
             ComponentAt<Button>("Menu/CharacterPreview").onClick.Invoke();
             var preview=ui.GetComponent<CharacterPreview>();
-            var portrait=ComponentAt<Image>("Character Preview/Character Sheet/Portrait");
+            yield return null;
+            string[] players={"Rook","Fox","Frog","Owl","Octopus","Rooster"};
+            Assert.That(preview.Lineup.Select(g=>g.Id).ToArray(),Is.EqualTo(players));
+            Assert.That(preview.Lineup.Select(g=>g.Emoji).ToArray(),Is.EqualTo(Content.Avatars),"Core, phones and the lineup share one cast");
             foreach(var guest in DirectionalCharacterArt.Guests)
-            {
-                Assert.That(preview.SelectedId,Is.EqualTo(guest.Id));
-                Assert.That(portrait.sprite.name,Does.StartWith("Characters/"+guest.Id+"/"));
                 foreach(string expression in new[]{"angle","blink","worried","smug","shocked"})
-                    Assert.That(Resources.Load<Texture2D>("Characters/"+guest.Id+"/"+expression+"0"),Is.Not.Null,guest.Id+" / "+expression);
-                ComponentAt<Button>("Character Preview/NextGuest").onClick.Invoke();
+                    Assert.That(Resources.Load<Texture2D>("Characters/"+guest.Id+"/"+expression+"0"),Is.Not.Null,"retired renders stay too: "+guest.Id+" / "+expression);
+            foreach(var guest in preview.Lineup)
+            {
+                Assert.That(ComponentAt<Image>("Character Preview/Stage/Slot "+guest.Id+"/Figure").sprite.name,Does.StartWith("Characters/"+guest.Id+"/"));
+                Assert.That(guest.KnownFor,Is.Not.Empty); Assert.That(guest.Tell,Is.Not.Empty); Assert.That(guest.Quotes,Is.Not.Empty);
             }
-            preview.SelectGuest(4); // Fox / Velvet.
+            Assert.That(preview.SelectedId,Is.EqualTo("Rook"));
+
+            ComponentAt<Button>("Character Preview/Stage/Slot Frog/Figure").onClick.Invoke();
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.That(preview.SelectedId,Is.EqualTo("Frog"));
+            Assert.That(ComponentAt<Image>("Character Preview/Stage/Slot Frog/Figure").sprite.name,Does.EndWith("0"),"the pick faces the room");
+            Assert.That(ComponentAt<Image>("Character Preview/Stage/Slot Rook/Figure").sprite.name,Does.EndWith("7"),"left of the pick turns right to stare");
+            Assert.That(ComponentAt<Image>("Character Preview/Stage/Slot Rooster/Figure").sprite.name,Does.EndWith("1"),"right of the pick turns left to stare");
+            Assert.That(ComponentAt<Text>("Character Preview/Quote Bubble/Text").text,Does.Contain(DirectionalCharacterArt.ById("Frog").Quotes[0]));
+
+            ComponentAt<Button>("Character Preview/HouseTab").onClick.Invoke();
+            yield return null;
+            Assert.That(preview.Lineup.Select(g=>g.Id).ToArray(),Is.EqualTo(new[]{"LuckyLou","MadameVex","BigTony","Devil"}));
+            Assert.That(ComponentAt<Button>("Character Preview/Choose").interactable,Is.False,"bots and the Devil are not seats");
+            Assert.That(ComponentAt<Text>("Character Preview/Rap Sheet/KnownLabel").text,Is.EqualTo("PLAYS LIKE"));
+            ComponentAt<Button>("Character Preview/PlayersTab").onClick.Invoke();
+            yield return null;
+
+            preview.Select(1); // Velvet the fox.
             ComponentAt<Button>("Character Preview/Choose").onClick.Invoke();
             Assert.That(ui.Find("Menu").gameObject.activeInHierarchy,Is.True);
             controller.StartGame(GameMode.Deck);

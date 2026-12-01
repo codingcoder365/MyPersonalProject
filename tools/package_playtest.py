@@ -7,8 +7,9 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
+parser.add_argument("--build", type=Path, default=ROOT / "Builds/WindowsPlaytest", help="Already-built player folder")
 args = parser.parse_args()
-build = ROOT / "Builds/WindowsPlaytest"
+build = args.build.resolve()
 if not (build / "TheRacket.exe").is_file():
     raise SystemExit("Build The Racket/Build Windows Playtest in Unity first.")
 
@@ -30,6 +31,10 @@ for name, relative in sources.items():
 
 Extract the entire folder, then run TheRacket.exe. Keep its Data and DLL files beside it.
 
+Display: native-resolution fullscreen by default. Press F11 or click the top-right
+Fullscreen / Windowed button to switch; your deliberate choice is remembered.
+The window can be resized, and the table/UI preserve their proportions.
+
 Play solo: one player and three clearly identified bots.
 Host a table: phones scan the lobby QR on the same Wi-Fi; the room code is filled in.
 Play online: sign in to the Steam desktop client, then host or join a table.
@@ -42,6 +47,9 @@ Typing, focus loss, sound mute, leaving and shutdown stop microphone capture.
 Emotes: six original cast reactions, with a cooldown and a local mute option.
 House rules: Moonshine is the default; Revolver uses the same game rules and odds.
 Cards: cycle Classic, House, Moonshine and Gilded from the menu.
+The larger hand and table cards include clear rank/suit indices.
+Music: separate menu, table and tension arrangements; accusations, reveals,
+punishment and late-game risk change the score. The jukebox toggles music alone.
 
 Validation includes rules/network/UI tests, synthetic voice tests, real Steam
 host/search/start/leave, QR decoding, and Windows Direct3D 11 launch checks.

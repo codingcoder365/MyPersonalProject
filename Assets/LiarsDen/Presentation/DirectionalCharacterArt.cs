@@ -6,32 +6,84 @@ namespace LiarsDen.Presentation
     /// <summary>Eight actual Blender renders. Front is 0, then 45-degree steps toward the character's right.</summary>
     public static class DirectionalCharacterArt
     {
+        public enum Role { Player, House, Retired }
+
         public sealed class Guest
         {
             public readonly string Id, Emoji, Name, Tagline, Description;
             public readonly float Tempo, Swagger;
             public readonly bool Playable;
+            /// <summary>Lineup rap sheet. Players: what they're known for and their (unreliable) tell. House: how the bot really plays.</summary>
+            public readonly string KnownFor, Tell;
+            public readonly string[] Quotes;
+            public readonly Role Kind;
+            public readonly Color Accent;
+
             public Guest(string id,string emoji,string name,string tagline,string description,float tempo,float swagger,bool playable=false)
-            {Id=id;Emoji=emoji;Name=name;Tagline=tagline;Description=description;Tempo=tempo;Swagger=swagger;Playable=playable;}
+                : this(id, emoji, name, tagline, description, tempo, swagger, playable ? Role.Player : Role.Retired, "", "", new string[0], "f2b632") {}
+
+            public Guest(string id, string emoji, string name, string tagline, string description, float tempo, float swagger,
+                Role kind, string knownFor, string tell, string[] quotes, string accent)
+            {
+                Id = id; Emoji = emoji; Name = name; Tagline = tagline; Description = description; Tempo = tempo; Swagger = swagger;
+                Kind = kind; Playable = kind == Role.Player; KnownFor = knownFor; Tell = tell; Quotes = quotes; Accent = PlaceholderArt.Hex(accent);
+            }
         }
+
+        // The lineup is deliberately small: six players you can be, three House regulars who fill empty seats, and the Devil.
+        // Retired renders stay on disk and still resolve (older phones or saves may carry their emoji).
         public static readonly Guest[] Guests = {
-            new Guest("LuckyLou","🐀","Lucky Lou","RAT. GAMBLER. TERRIBLE ALIBI.","A borrowed suit. A loaded grin.\nLuck is a personality, apparently.",1.25f,.9f),
-            new Guest("MadameVex","🐍","Madame Vex","THE SPIRITS SAY YOU'RE LYING.","Knows your future. Charges for the details.\nBeing wrong is beneath her.",.68f,1.1f),
-            new Guest("BigTony","🐷","Big Tony","BIG SUIT. BIGGER FEELINGS.","Takes every bluff personally.\nInsists the suit still fits.",.72f,1.35f),
-            new Guest("Rook","🦝","Rook","THAT WATCH LOOKS FAMILIAR.","Quick hands. Quicker excuses.\nDefinitely paid for the waistcoat.",1.15f,1f,true),
-            new Guest("Fox","🦊","Velvet","A COMPLIMENT WITH TEETH.","Never raises a voice. Only the stakes.\nEvery smile has small print.",.85f,1.1f,true),
-            new Guest("Frog","🐸","Pockets","KEEPS RECEIPTS. AND GRUDGES.","Counts the chips twice.\nCounts everyone else's three times.",1.05f,.75f,true),
-            new Guest("Owl","🦉","Professor Plumage","HAS DONE THE MATH. ALLEGEDLY.","Remembers every card.\nForgets every losing hand.",.7f,.65f,true),
-            new Guest("Bear","🐻","Honey","SMALL TALK. ENORMOUS BETS.","The friendliest high roller in the room.\nUntil somebody touches the honey.",.65f,1.25f,true),
-            new Guest("Octopus","🐙","Eight-Ball","TOO MANY HANDS TO TRUST.","Lounge singer. Card collector.\nAlways has something up a sleeve.",.82f,1.1f,true),
-            new Guest("Rooster","🐔","Rudy","EVERY ENTRANCE IS AN ENCORE.","Has never made a quiet bet.\nWould like you to admire the feathers.",1.25f,1.25f,true),
-            new Guest("Unicorn","🦄","Pearl","EXCELLENT TASTE. QUESTIONABLE LUCK.","Sparkles through every accusation.\nCalls a loss an exclusive experience.",.8f,.95f,true),
-            new Guest("Wolf","🐺","Graves","THE QUIET ONE IS COUNTING.","A cardsharp with very sharp cuffs.\nSmiles only when it costs you.",.9f,.8f,true),
-            new Guest("Monkey","🐵","Moxie","A PERFECTLY REASONABLE SCHEME.","Sold the House its own chips.\nWould happily do it again.",1.3f,1.15f,true),
-            new Guest("Devil","😈","The House","DELIGHTED BY YOUR BAD DECISIONS.","Excellent manners. Terrible odds.\nThe House always enjoys the show.",.85f,1.2f)
+            new Guest("Rook","🦝","Rook","THAT WATCH LOOKS FAMILIAR.","Quick hands. Quicker excuses.\nDefinitely paid for the waistcoat.",1.15f,1f,
+                Role.Player,"Quick hands. Quicker excuses.","Adjusts the cap. Then adjusts it back.",
+                new[]{"Finders keepers.","I was holding it for you.","Relax. It's a loan."},"c9564f"),
+            new Guest("Fox","🦊","Velvet","A COMPLIMENT WITH TEETH.","Never raises a voice. Only the stakes.\nEvery smile has small print.",.85f,1.1f,
+                Role.Player,"Raising the stakes. Never the voice.","The smile gets wider. Much wider.",
+                new[]{"Darling, I would never.","What a brave little bet.","Shall we make it interesting?"},"e07a3a"),
+            new Guest("Frog","🐸","Pockets","KEEPS RECEIPTS. AND GRUDGES.","Counts the chips twice.\nCounts everyone else's three times.",1.05f,.75f,
+                Role.Player,"Counting your pile. Twice.","Croaks. Just once.",
+                new[]{"I'm writing this down.","That's going in the ledger.","Ribbit. Allegedly."},"7fb24a"),
+            new Guest("Owl","🦉","Professor Plumage","HAS DONE THE MATH. ALLEGEDLY.","Remembers every card.\nForgets every losing hand.",.7f,.65f,
+                Role.Player,"Remembering every card. Forgetting every loss.","Polishes the spectacles.",
+                new[]{"Statistically, you're lying.","I've run the numbers.","Who? Who indeed."},"c7a265"),
+            new Guest("Octopus","🐙","Eight-Ball","TOO MANY HANDS TO TRUST.","Lounge singer. Card collector.\nAlways has something up a sleeve.",.82f,1.1f,
+                Role.Player,"Lounge singing between rounds.","Changes color. Obviously.",
+                new[]{"Nothing up my sleeves. Any of them.","Eight arms. Zero alibis.","Outlook: shady."},"a678c9"),
+            new Guest("Rooster","🐔","Rudy","EVERY ENTRANCE IS AN ENCORE.","Has never made a quiet bet.\nWould like you to admire the feathers.",1.25f,1.25f,
+                Role.Player,"Never once making a quiet bet.","Puffs up. Way up.",
+                new[]{"Hold your applause.","Cock-a-doodle-DOUBT.","Was that a lie? It was spectacular."},"e5483b"),
+
+            new Guest("LuckyLou","🐀","Lucky Lou","RAT. GAMBLER. TERRIBLE ALIBI.","A borrowed suit. A loaded grin.\nLuck is a personality, apparently.",1.25f,.9f,
+                Role.House,"Bluffs often. Believes almost anyone.","Slips one lie in with the truth.",
+                new[]{"Easy money.","Trust me, pal.","Can't kill a rat."},"8fa36f"),
+            new Guest("MadameVex","🐍","Madame Vex","THE SPIRITS SAY YOU'RE LYING.","Knows your future. Charges for the details.\nBeing wrong is beneath her.",.68f,1.1f,
+                Role.House,"Calls LIAR more than anyone at the table.","Rarely lies herself.",
+                new[]{"As foretold.","Darling, you're lying.","The spirits favor me."},"3fa58c"),
+            new Guest("BigTony","🐷","Big Tony","BIG SUIT. BIGGER FEELINGS.","Takes every bluff personally.\nInsists the suit still fits.",.72f,1.35f,
+                Role.House,"Bluffs the most. Calls the least.","Pads honest plays with a lie. Often.",
+                new[]{"Tony don't lie.","You're lyin' to Tony?!","Ha! Bulletproof."},"e48aa0"),
+            new Guest("Devil","😈","The House","DELIGHTED BY YOUR BAD DECISIONS.","Excellent manners. Terrible odds.\nThe House always enjoys the show.",.85f,1.2f,
+                Role.House,"Running the table. Pouring the drinks.","Delighted by every bad decision.",
+                new[]{"The House always collects.","Place your lies, sinners.","I love a good liar. I love a bad one more."},"e0342b"),
+
+            new Guest("Bear","🐻","Honey","SMALL TALK. ENORMOUS BETS.","The friendliest high roller in the room.\nUntil somebody touches the honey.",.65f,1.25f),
+            new Guest("Unicorn","🦄","Pearl","EXCELLENT TASTE. QUESTIONABLE LUCK.","Sparkles through every accusation.\nCalls a loss an exclusive experience.",.8f,.95f),
+            new Guest("Wolf","🐺","Graves","THE QUIET ONE IS COUNTING.","A cardsharp with very sharp cuffs.\nSmiles only when it costs you.",.9f,.8f),
+            new Guest("Monkey","🐵","Moxie","A PERFECTLY REASONABLE SCHEME.","Sold the House its own chips.\nWould happily do it again.",1.3f,1.15f),
         };
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         public static readonly string[] DirectionNames = { "FRONT", "FRONT / RIGHT", "RIGHT", "BACK / RIGHT", "BACK", "BACK / LEFT", "LEFT", "FRONT / LEFT" };
+
+        /// <summary>Who you can be, in lineup order.</summary>
+        public static Guest[] Players => Of(Role.Player);
+        /// <summary>The bots who fill empty seats, then the Devil.</summary>
+        public static Guest[] House => Of(Role.House);
+
+        static Guest[] Of(Role kind)
+        {
+            var list = new List<Guest>();
+            foreach (var guest in Guests) if (guest.Kind == kind) list.Add(guest);
+            return list.ToArray();
+        }
 
         public static Sprite LuckyLou(int direction, string expression = "angle")
             => Frame("LuckyLou",direction,expression);
@@ -39,7 +91,13 @@ namespace LiarsDen.Presentation
         public static Guest ForEmoji(string emoji)
         {
             foreach(var guest in Guests)if(guest.Emoji==emoji)return guest;
-            return emoji=="🐭"?Guests[0]:Guests[3];
+            return ById(emoji=="🐭"?"LuckyLou":"Rook");
+        }
+
+        public static Guest ById(string id)
+        {
+            foreach (var guest in Guests) if (guest.Id == id) return guest;
+            return Guests[0];
         }
 
         public static Sprite Frame(string character,int direction,string expression="angle")

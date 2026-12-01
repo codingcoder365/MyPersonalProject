@@ -74,7 +74,7 @@ namespace LiarsDen.Presentation
             {
                 var s = rt.gameObject.AddComponent<Shadow>();
                 s.effectColor = new Color(0, 0, 0, 0.75f);
-                s.effectDistance = new Vector2(2, -2);
+                s.effectDistance = new Vector2(1, -1);
             }
             return t;
         }

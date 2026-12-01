@@ -39,7 +39,7 @@ namespace LiarsDen.Presentation
             root.anchorMax = new Vector2(1f, 0f);
             root.pivot = new Vector2(0.5f, 0f);
             root.anchoredPosition = Vector2.zero;
-            root.sizeDelta = new Vector2(0f, 178f);
+            root.sizeDelta = new Vector2(0f, 206f);
 
             turnLine = Ui.Panel(root, "TurnAccent", PlaceholderArt.Brass, false);
             turnLine.rectTransform.anchorMin = new Vector2(0, 1);
@@ -47,37 +47,38 @@ namespace LiarsDen.Presentation
             turnLine.rectTransform.pivot = new Vector2(0.5f, 1);
             turnLine.rectTransform.anchoredPosition = Vector2.zero;
             turnLine.rectTransform.sizeDelta = new Vector2(0, 1);
-            handCaption = Ui.Label(root, "HandCaption", "YOUR HAND", 13, new Color(0.65f, 0.77f, 0.72f), TextAnchor.MiddleCenter, FontStyle.Bold);
-            handCaption.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-480, 8), new Vector2(540, 16));
+            handCaption = Ui.Label(root, "HandCaption", "YOUR HAND", 18, new Color(0.65f, 0.77f, 0.72f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            handCaption.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-450, 11), new Vector2(660, 22));
 
-            flag = Ui.Label(root, "Turn Flag", "", 23, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Bold, false);
-            flag.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(395, -9), new Vector2(820, 32));
+            flag = Ui.Label(root, "Turn Flag", "", 28, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, false);
+            flag.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(395, -9), new Vector2(820, 40));
 
             handRow = Ui.Rect("Hand", root);
-            handRow.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-480, 18), new Vector2(540, 136));
-            Ui.Row(handRow, 8f, TextAnchor.LowerCenter);
+            handRow.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-450, 26), new Vector2(660, 168));
+            Ui.Row(handRow, 10f, TextAnchor.LowerCenter);
             for (int i = 0; i < 5; i++)
             {
-                var c = CardWidget.Create(handRow, 92f);
+                var c = CardWidget.Create(handRow, 118f);
+                c.SetReadableIndex(true);
                 int idx = i;
                 c.SetClick(() => OnCard(idx));
                 cards.Add(c);
             }
 
-            hint = Ui.Label(root, "Hint", "", 16, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Italic);
-            hint.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(395, 122), new Vector2(720, 20));
+            hint = Ui.Label(root, "Hint", "", 21, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal);
+            hint.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(395, 142), new Vector2(720, 28));
 
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                main[i] = Ui.Button(root, "Button " + i, "", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnMain(idx), 21);
-                ((RectTransform)main[i].transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(155 + i * 240, 84), new Vector2(218, 48));
+                main[i] = Ui.Button(root, "Button " + i, "", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnMain(idx), 25);
+                ((RectTransform)main[i].transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(155 + i * 240, 96), new Vector2(218, 56));
             }
             for (int i = 0; i < 2; i++)
             {
                 int idx = i;
-                chips[i] = Ui.Button(root, "Chip " + i, "", new Color(1, 1, 1, 0.08f), PlaceholderArt.Bone, () => OnChip(idx), 16);
-                ((RectTransform)chips[i].transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(230 + i * 330, 31), new Vector2(290, 34));
+                chips[i] = Ui.Button(root, "Chip " + i, "", new Color(1, 1, 1, 0.08f), PlaceholderArt.Bone, () => OnChip(idx), 20);
+                ((RectTransform)chips[i].transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(230 + i * 330, 36), new Vector2(290, 38));
             }
         }
 
@@ -168,7 +169,7 @@ namespace LiarsDen.Presentation
             bool forced = v.MyTurn && v.Hand.Count == 0;
             bool canCall = v.MyTurn && d.Last != null && d.Last.Pid != v.Me;
             flag.text = v.MyTurn
-                ? Ui.Colored(forced ? "No cards left · Call liar." : selected.Count == 0 ? "Your turn · Pick 1–3 cards." : selected.Count + " selected · Make your claim.", PlaceholderArt.Brass)
+                ? Ui.Colored(forced ? "No cards left · Call liar." : selected.Count == 0 ? "Your turn · Pick 1–3 cards." : selected.Count + " selected · Make your claim.", PlaceholderArt.Bone)
                 : waitTxt;
 
             for (int i = 0; i < v.Hand.Count && i < cards.Count; i++)
@@ -201,7 +202,7 @@ namespace LiarsDen.Presentation
             if (me.Folded) flag.text = me.Coward ? "Folded · Safe this hand." : $"Folded · {n}/8 " + (moonshine ? "tainted." : "loaded.");
             else if (v.MyTurn)
                 flag.text = Ui.Colored(P.AllIn >= 0 ? "All in · Match or fold."
-                    : picking ? "Choose a card to swap." : "Your turn · Call or fold.", PlaceholderArt.Brass);
+                    : picking ? "Choose a card to swap." : "Your turn · Call or fold.", PlaceholderArt.Bone);
             else flag.text = waitTxt;
 
             for (int i = 0; i < v.Hand.Count && i < cards.Count; i++)

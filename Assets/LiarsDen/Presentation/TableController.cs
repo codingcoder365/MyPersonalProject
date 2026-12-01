@@ -135,8 +135,9 @@ namespace LiarsDen.Presentation
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var canvasRoot = (RectTransform)canvasGo.transform;
+            DisplaySettings.Attach(canvasRoot);
 
             hud = canvasGo.AddComponent<Hud>();
             hud.Build(canvasRoot, chars, gun, readoutPoint);
@@ -175,6 +176,7 @@ namespace LiarsDen.Presentation
             characterPreview.OnChoose = emoji => {localAvatar=emoji;menu.SetAvatar(DirectionalCharacterArt.ForEmoji(emoji).Name);};
             menu.OnPreview = () => {menu.SetVisible(false);characterPreview.Open();};
             BuildOnlineUi(canvasGo, canvasRoot, cam);
+            BuildTutorial(canvasGo, canvasRoot); // last, so the Devil's panel draws on top
 
             ShowMenu();
             if (autoStart) StartGame(mode);
@@ -364,6 +366,9 @@ namespace LiarsDen.Presentation
 
         void Update()
         {
+            bool lessonVisible = tutorial && tutorial.Active;
+            DisplaySettings.AvoidTutorial(lessonVisible);
+            hud.SetHouseLineVisible(!lessonVisible);
             bool changed = false;
             long now = NowMs();
             UpdateComms();
