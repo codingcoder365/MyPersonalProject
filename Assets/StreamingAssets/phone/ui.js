@@ -176,6 +176,7 @@ function create(host, opts){
       ${opts.banner?`<div class="banner">${esc(opts.banner)}</div>`:''}
       <button class="icon-btn card-pack" data-act="pack" title="Change card artwork on this phone">Cards: ${packName()}</button>
       <button class="icon-btn" data-act="mute" aria-label="Toggle sound">${muted?'🔇':'🔊'}</button>
+      <button class="icon-btn room-invite" data-act="room-invite" hidden title="Show the join QR on the shared screen">Invite · TV QR</button>
       <button class="icon-btn" data-act="leave">Leave</button></div>
     <div class="seats"></div><div class="table"></div><div class="msg" aria-live="polite"></div>
     <div class="emote-dock"><button class="icon-btn emote-open" data-act="emotes" aria-expanded="false" aria-controls="emote-tray">☺ Emotes</button>
@@ -210,6 +211,9 @@ function create(host, opts){
   const seenEmotes={}, emoteTimers={};
   let punishment='revolver'; // Older hosts omitted presentation metadata and used the revolver.
   let roomMetadata=null, previousRoomMetadata=null, scoreBoard=null;
+  function ownsRoom(){return !disposed && role==='player' && V && V.me>=0 &&
+    V.players.some(p=>p.pid===V.me && p.participating!==false) && roomMetadata &&
+    roomMetadata.roomControls===true && roomMetadata.phoneHost===true && typeof opts.onRoomAction==='function';}
   const moonshine=()=>punishment==='moonshine';
   function punishmentText(value){
     const text=String(value==null?'':value);
@@ -326,11 +330,11 @@ function create(host, opts){
       '🐙':'Eight hands. One winner!','🐔':'Hold your applause!'};
     const exclaim='“'+(Object.prototype.hasOwnProperty.call(cheers,r.emoji)?cheers[r.emoji]:'The House always collects!')+'”';
     return `<div class="ovtitle disp ${iWon?'brass':'red'}">${title}</div><div class="bigemoji">${iWon?'🏆':esc(r.emoji)}</div><p class="winner-exclaim">${exclaim}</p><p>${sub}</p><div class="room-score-slot"></div>
-      <div class="btns" style="margin-top:14px">${opts.onAgain?'<button class="btn brass" data-act="again">Play again</button>':'<p>Waiting for the host to start another game…</p>'}
+      <div class="btns" style="margin-top:14px">${ownsRoom()?'<button class="btn brass" data-act="room-again">Play again</button>':opts.onAgain?'<button class="btn brass" data-act="again">Play again</button>':`<p>Waiting for ${esc(roomMetadata&&roomMetadata.phoneHostName||'the host')} to start another game…</p>`}
       <button class="btn ghost" data-act="leave">Leave</button></div>`;
   }
   function renderOverlay(){
-    const v=V, s=v.scene, key = v.over ? 'over:'+punishment+':'+JSON.stringify(v.result) : s ? s.id+':'+(s.stage||'')+':'+punishment : '';
+    const v=V, s=v.scene, key = v.over ? 'over:'+punishment+':'+JSON.stringify([v.result,!!ownsRoom(),roomMetadata&&roomMetadata.phoneHostName]) : s ? s.id+':'+(s.stage||'')+':'+punishment : '';
     if(key===ovKey){if(scoreBoard) scoreBoard.render(roomMetadata);return;} ovKey=key;
     if(scoreBoard){scoreBoard.dispose();scoreBoard=null;}
     const ov=q('.ov'), box=q('.ovbox');
@@ -432,6 +436,7 @@ function create(host, opts){
     q('.htxt').innerHTML=`<b>The House:</b> “${esc(punishmentText(v.house))}”`;
     q('.msg').textContent=punishmentText(v.msg);
     updateSeats(); renderTable(); if(role==='player') renderControls(); renderOverlay(); doFx();
+    q('[data-act="room-invite"]').hidden=!ownsRoom();
     if(first){ Object.keys(v.bubbles||{}).forEach(k=>seenB[k]=v.bubbles[k].n); }
     doBubbles(); refreshEmotes(); lastV=v.v;
   }
@@ -468,6 +473,8 @@ function create(host, opts){
       case 'mute': muted=!muted; b.textContent=muted?'🔇':'🔊'; return;
       case 'leave': return opts.onLeave && opts.onLeave();
       case 'again': return opts.onAgain && opts.onAgain();
+      case 'room-again': if(ownsRoom() && V.over) return opts.onRoomAction('rematch');return;
+      case 'room-invite': if(ownsRoom()) return opts.onRoomAction('invite');return;
       case 'sel': if(!V || !V.myTurn || pending || !Number.isInteger(i) || i<0 || i>=V.hand.length) return; if(sel.has(i)) sel.delete(i); else if(sel.size<3) sel.add(i); sfx('card'); return renderControls();
       case 'play': if(!sel.size) return; { const idx=[...sel]; sel.clear(); return send({type:'play', idx}); }
       case 'pick': picking=!picking; return renderControls();

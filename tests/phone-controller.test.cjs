@@ -49,6 +49,8 @@ function phone() {
   context.window.LD_UI=mockUI;
   vm.runInNewContext(source, context, {filename:'phone.js'});
   const click = go => app.onclick({target:{closest:()=>({dataset:{go}})}});
+  const room=(action,value)=>{const button={dataset:{room:action,value},disabled:false};app.onclick({target:{closest:selector=>selector==='[data-room]'?button:null}});};
+  const rules=value=>{const input={checked:value,disabled:false};app.onchange?.({target:{closest:selector=>selector==='[data-room="rules"]'?input:null}});return input;};
   const wake = () => handlers.visibilitychange();
   const latest = () => sockets.at(-1);
   const receive = value => latest().message(value);
@@ -58,8 +60,92 @@ function phone() {
     assert.ok(entry,`expected ${delay}ms timer`);
     timers.delete(entry[0]);entry[1].fn();
   };
-  return {app,sockets,timers,views,metadata,options,emotes,click,wake,latest,receive,connect,runTimer,node,get appWrites(){return appWrites;},get disposed(){return disposed;}};
+  return {app,sockets,timers,views,metadata,options,emotes,click,room,rules,wake,latest,receive,connect,runTimer,node,get appWrites(){return appWrites;},get disposed(){return disposed;}};
 }
+
+const ownerLobby=(changes={})=>({op:'lobby',code:'ABCD',mode:'deck',punishment:'moonshine',names:['Phone'],seated:true,
+  fillEmptySeats:true,humans:1,canStart:true,roomControls:true,phoneHost:true,phoneHostName:'Phone',showRules:true,briefing:false,...changes});
+const roomState=(changes={})=>({op:'state',role:'player',roomControls:true,phoneHost:true,phoneHostName:'Phone',showRules:false,briefing:false,
+  v:{v:1,me:0,hand:['K'],over:false},...changes});
+
+test('only an authoritative phone owner configures the room; changes await server snapshots',()=>{
+  const p=phone();p.connect();p.room('start');assert.equal(p.latest().sent.length,1);
+  p.receive(ownerLobby({phoneHost:false}));p.room('mode','poker');p.rules(false);assert.equal(p.latest().sent.length,1);
+  assert.doesNotMatch(p.app.innerHTML,/Host room settings/);assert.match(p.app.innerHTML,/Phone<\/b> controls this room/);
+  p.receive(ownerLobby());assert.match(p.app.innerHTML,/Host room settings/);assert.match(p.app.innerHTML,/data-room="rules" checked/);
+  const writes=p.appWrites;p.receive(ownerLobby());assert.equal(p.appWrites,writes);
+  p.room('mode','poker');assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'configure',mode:'poker'});
+  assert.match(p.node('.phone-room-controls').innerHTML,/data-value="deck" aria-pressed="true"/,'Mode is not guessed locally.');
+  p.room('punishment','revolver');assert.equal(p.latest().sent.length,2,'A pending update is not duplicated.');
+  p.receive(ownerLobby({mode:'poker'}));p.room('punishment','revolver');assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'configure',punishment:'revolver'});
+  p.receive(ownerLobby({mode:'poker',punishment:'revolver'}));p.room('fill');assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'configure',fillEmptySeats:false});
+  p.receive(ownerLobby({fillEmptySeats:false,humans:2,canStart:true}));const checkbox=p.rules(false);
+  assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'configure',showRules:false});assert.equal(checkbox.checked,true);
+  p.receive(ownerLobby({showRules:false}));assert.doesNotMatch(p.node('.phone-room-controls').innerHTML,/data-room="rules" checked/);
+  p.room('mode','bad');p.room('punishment','bad');assert.equal(p.latest().sent.length,5);
+  assert.ok(p.latest().sent.every(m=>m.op==='hello'||m.op==='room'));
+});
+
+test('start respects readiness and the briefing is only a TV cue until the owner continues',()=>{
+  const p=phone();p.connect();p.receive(ownerLobby({fillEmptySeats:false,humans:1,canStart:false}));
+  assert.match(p.node('.phone-room-controls').innerHTML,/data-room="start" disabled/);p.room('start');assert.equal(p.latest().sent.length,1);
+  p.receive(ownerLobby({fillEmptySeats:false,humans:2,canStart:true}));p.room('start');p.room('start');
+  assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'start'});assert.equal(p.latest().sent.length,2);
+  p.receive(ownerLobby({briefing:true,humans:2}));
+  assert.match(p.app.innerHTML,/Look at the TV/);assert.match(p.app.innerHTML,/Everyone ready\? Continue/);
+  assert.doesNotMatch(p.app.innerHTML,/Host room settings|waiting-summary|room-score|data-emote|Pick 1|Match or fold/);
+  const writes=p.appWrites;p.receive(ownerLobby({briefing:true,humans:2}));assert.equal(p.appWrites,writes,'The cue stays mounted through keepalives.');
+  p.room('mode','poker');p.room('start');assert.equal(p.latest().sent.length,2);
+  p.room('continue');assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'continue'});
+  p.receive(ownerLobby({briefing:true,phoneHost:false,phoneHostName:'<b>Friend</b>'}));
+  assert.match(p.app.innerHTML,/&lt;b&gt;Friend&lt;\/b&gt; will start/);assert.doesNotMatch(p.app.innerHTML,/data-room="continue"|Host room settings/);
+  p.room('continue');assert.equal(p.latest().sent.length,3);
+  assert.match(p.app.innerHTML,/Leave room/);assert.ok(![...p.timers.values()].some(t=>t.delay!==8000),'No automatic tutorial dismissal timer.');
+  p.receive(roomState());assert.equal(p.views.length,1);assert.doesNotMatch(p.node('.briefing-action').innerHTML,/Continue/);
+});
+
+test('owner transfer and reconnect reject stale room callbacks without recreating the private UI',()=>{
+  const p=phone();p.connect();p.receive(roomState({phoneHost:false}));
+  const action=p.options.at(-1).onRoomAction;assert.equal(action('invite'),false);
+  p.receive(roomState());assert.equal(p.options.length,1);assert.equal(p.metadata.at(-1).phoneHost,true);
+  assert.equal(action('rematch'),false);assert.equal(action('invite'),true);assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'invite'});
+  p.receive(roomState({phoneHost:false,phoneHostName:'Friend',v:{v:1,me:0,hand:['K'],over:true}}));assert.equal(action('rematch'),false);
+  p.receive(roomState({v:{v:1,me:0,hand:['K'],over:true}}));assert.equal(p.options.length,1);
+  assert.equal(action('rematch'),true);assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'rematch'});
+  p.receive(ownerLobby({briefing:true}));assert.equal(action('invite'),false,'An old game callback cannot cover the briefing with a QR.');
+  p.receive(roomState());assert.equal(action('invite'),false,'A new game UI invalidates previous callbacks even on the same socket.');
+  p.wake();assert.equal(action('invite'),false);p.latest().open();p.receive(roomState());
+  const before=p.latest().sent.length;assert.equal(action('invite'),false);assert.equal(p.latest().sent.length,before);
+  assert.equal(p.options.at(-1).onRoomAction('invite'),true);
+  assert.ok(p.sockets.flatMap(s=>s.sent).every(m=>m.op==='hello'||m.op==='room'));
+});
+
+test('only the owner can cancel the briefing when a friends-only player disconnects',()=>{
+  const p=phone();p.connect();p.receive(ownerLobby({briefing:true,fillEmptySeats:false,humans:1,canStart:false}));
+  assert.match(p.app.innerHTML,/data-room="continue" disabled/);assert.match(p.app.innerHTML,/Back to lobby/);
+  p.room('continue');assert.equal(p.latest().sent.length,1);
+  p.room('cancel');assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'cancel'});
+  p.receive(ownerLobby({briefing:false,fillEmptySeats:false,humans:1,canStart:false}));
+  assert.doesNotMatch(p.app.innerHTML,/Look at the TV/);assert.match(p.app.innerHTML,/Host room settings/);
+  p.room('cancel');assert.equal(p.latest().sent.length,2);
+  p.room('fill');assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'configure',fillEmptySeats:true});
+  p.receive(ownerLobby({briefing:true,phoneHost:false,canStart:false}));
+  assert.doesNotMatch(p.app.innerHTML,/Back to lobby|data-room="continue"/);p.room('cancel');assert.equal(p.latest().sent.length,3);
+});
+
+test('lobby errors are safe, persist over unchanged keepalives, and clear on the next host request',()=>{
+  const p=phone();p.connect();p.receive(ownerLobby());p.room('start');
+  p.receive({op:'err',e:'<img src=x onerror=bad> Need one more friend.'});
+  assert.equal(p.node('.room-error').textContent,'<img src=x onerror=bad> Need one more friend.');
+  assert.doesNotMatch(p.app.innerHTML,/<img src=x/);p.receive(ownerLobby());
+  assert.match(p.node('.room-error').textContent,/Need one more friend/);
+  p.room('mode','poker');assert.equal(p.node('.room-error').textContent,'');
+  p.receive(ownerLobby({phoneHost:false}));const stale=p.app.onclick;
+  const button={dataset:{room:'start'},disabled:false};stale({target:{closest:s=>s==='[data-room]'?button:null}});
+  assert.equal(p.latest().sent.filter(m=>m.op==='room').length,2);
+  p.receive({op:'lobby',mode:'deck',names:['Phone'],seated:true});assert.doesNotMatch(p.app.innerHTML,/Host room settings/);
+  p.room('start');assert.equal(p.latest().sent.filter(m=>m.op==='room').length,2,'Older hosts never accidentally grant room ownership.');
+});
 
 test('emotes use a fixed message channel and never carry private hand or action fields',()=>{
   const p=phone();p.connect();p.receive({op:'state',role:'player',v:{me:0,hand:['K','A']}});

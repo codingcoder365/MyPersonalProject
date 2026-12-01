@@ -9,10 +9,13 @@ namespace LiarsDen.Presentation
         readonly Vector3[] partyHomes = new Vector3[4], partySpots = new Vector3[4];
         Vector3 partyPile;
         RoomInvitePanel roomInvite;
+        PartyQuickRules quickRules;
+        bool CanEditDesktopLobby => session != null && !session.InGame && !session.PhoneControlsEnabled;
 
         void BuildRoomInvites(RectTransform canvasRoot)
         {
             roomInvite = RoomInvitePanel.Create(canvasRoot);
+            quickRules = PartyQuickRules.Create(canvasRoot);
             lobby.OnInvite = OpenRoomInvite;
             hud.OnInvite = OpenRoomInvite;
         }
@@ -21,6 +24,56 @@ namespace LiarsDen.Presentation
             if (session == null || string.IsNullOrEmpty(phoneUrl)) return;
             roomInvite.SetRoom(session.Code, phoneUrl);
             roomInvite.Open();
+        }
+
+        void HandlePhoneRoomCommand(string command)
+        {
+            if (session == null || onlineMode || !session.PhoneControlsEnabled) return;
+            switch (command)
+            {
+                case "start":
+                    if (!session.CanStart || session.BriefingActive) return;
+                    if (session.ShowQuickRules && session.SetBriefing(true)) RenderPhoneLobby();
+                    else StartHostedGame();
+                    break;
+                case "continue":
+                    if (!session.BriefingActive || !session.CanStart) return;
+                    session.SetBriefing(false);
+                    session.ShowQuickRules = false; // First game by default; the host can opt in again.
+                    StartHostedGame();
+                    break;
+                case "rematch":
+                    if (session.Game != null && session.Game.Over) PlayAgain();
+                    break;
+                case "cancel":
+                    if (!session.BriefingActive) return;
+                    session.SetBriefing(false);
+                    ShowLobby();
+                    break;
+                case "invite":
+                    if (session.BriefingActive) return;
+                    if (roomInvite.IsOpen) roomInvite.Close(); else OpenRoomInvite();
+                    break;
+            }
+        }
+
+        void RenderPhoneLobby()
+        {
+            if (session == null || session.InGame) return;
+            PunishmentSettings.SetWireName(session.Punishment);
+            UpdatePunishmentProps();
+            lobby.Render(session, phoneUrl);
+            if (session.BriefingActive)
+            {
+                roomInvite.Close();
+                lobby.SetVisible(false);
+                quickRules.Show(session.Mode, session.Punishment, session.PhoneHostName);
+            }
+            else
+            {
+                quickRules.Hide();
+                lobby.SetVisible(true);
+            }
         }
 
 

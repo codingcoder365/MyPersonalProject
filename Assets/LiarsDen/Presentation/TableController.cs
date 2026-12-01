@@ -162,16 +162,16 @@ namespace LiarsDen.Presentation
             menu.OnHost = HostGame;
             lobby = canvasGo.AddComponent<LobbyScreen>();
             lobby.Build(canvasRoot);
-            lobby.OnModeChanged = m => { if (session != null && !session.InGame) session.Mode = m; };
-            lobby.OnFillEmptySeatsChanged = fill => { if (session != null && !session.InGame) session.FillEmptySeats = fill; };
+            lobby.OnModeChanged = m => { if (CanEditDesktopLobby) session.Mode = m; };
+            lobby.OnFillEmptySeatsChanged = fill => { if (CanEditDesktopLobby) session.FillEmptySeats = fill; };
             lobby.OnPunishmentChanged = value =>
             {
-                if (session == null || session.InGame) return;
+                if (!CanEditDesktopLobby) return;
                 session.Punishment = value;
                 PunishmentSettings.SetWireName(session.Punishment);
                 UpdatePunishmentProps();
             };
-            lobby.OnStart = () => StartHostedGame();
+            lobby.OnStart = () => { if (CanEditDesktopLobby) StartHostedGame(); };
             lobby.OnBack = Leave;
             characterPreview = canvasGo.AddComponent<CharacterPreview>();
             characterPreview.Build(canvasRoot);
@@ -221,7 +221,7 @@ namespace LiarsDen.Presentation
             BeginTable();
         }
 
-        /// <summary>Open a LAN lobby. Everyone uses a phone by default; the lobby can also seat this screen.</summary>
+        /// <summary>Open a shared-screen LAN room. The first phone owns settings and starts play.</summary>
         public void HostGame(GameMode m)
         {
             ShowMenu();
@@ -233,8 +233,9 @@ namespace LiarsDen.Presentation
                     throw new IOException("The phone controller page is missing from StreamingAssets/phone.");
                 server = new PhoneServer(webRoot);
                 server.Start();
-                session = new HostSession(server) { Mode = m, Punishment = PunishmentSettings.WireName, HostPlays = false };
+                session = new HostSession(server) { Mode = m, Punishment = PunishmentSettings.WireName, HostPlays = false, PhoneControlsEnabled = true };
                 session.SocialReceived += ReceiveSocial;
+                session.PhoneCommandRequested += HandlePhoneRoomCommand;
                 phoneUrl = "http://" + LanAddress.Best() + ":" + server.Port;
                 mode = m;
                 lastLobbyVersion = -1;
@@ -264,6 +265,7 @@ namespace LiarsDen.Presentation
         void ShowLobby()
         {
             roomInvite?.Close();
+            quickRules?.Hide();
             if (onlineMode) { ShowOnlineWaiting(); return; }
             director.Interactive = false;
             game = null;
@@ -284,7 +286,7 @@ namespace LiarsDen.Presentation
             lobby.SetVisible(true);
             emotePicker.SetVisible(false);
             tableEmotes.Clear();
-            lobby.Render(session, phoneUrl);
+            RenderPhoneLobby();
             lastLobbyVersion = session.LobbyVersion;
         }
 
@@ -303,6 +305,8 @@ namespace LiarsDen.Presentation
         {
             overlay?.SetRoomScore(null, 0);
             roomInvite?.Close();
+            quickRules?.Hide();
+            if (session != null) session.PhoneCommandRequested -= HandlePhoneRoomCommand;
             StopOnline();
             server?.Dispose();
             server = null;
@@ -317,6 +321,7 @@ namespace LiarsDen.Presentation
         void BeginTable(GameView incoming = null)
         {
             roomInvite?.Close();
+            quickRules?.Hide();
             moonshineGame = PunishmentSettings.Style == PunishmentStyle.Moonshine;
             UpdatePunishmentProps();
             moonshine.GoHome();
@@ -334,7 +339,7 @@ namespace LiarsDen.Presentation
             lobby.SetVisible(false);
             onlineLobby.SetVisible(false);
             tableEmotes.Clear();
-            emotePicker.SetVisible(true);
+            emotePicker.SetVisible(Seat >= 0);
             emotePicker.SetAvailable(Seat >= 0);
             hud.SetVisible(true);
             hud.SetRoom(remote != null ? remote.Code : session != null ? session.Code : null, phoneUrl, Seat < 0);
@@ -403,7 +408,7 @@ namespace LiarsDen.Presentation
                 game = session.Game;
                 if (game == null && lastLobbyVersion != session.LobbyVersion)
                 {
-                    if (onlineMode) RenderOnlineWaiting(); else lobby.Render(session, phoneUrl);
+                    if (onlineMode) RenderOnlineWaiting(); else RenderPhoneLobby();
                     lastLobbyVersion = session.LobbyVersion;
                 }
             }

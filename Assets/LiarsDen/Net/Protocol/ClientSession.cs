@@ -79,7 +79,9 @@ namespace LiarsDen.Net
                     string code = RoomCode(ViewReader.Required(d, "code"));
                     int you = ViewReader.Integer(ViewReader.Required(d, "you"), "you", 0, int.MaxValue);
                     if (Code.Length != 0 && code != Code) throw ViewReader.Bad("welcome room");
+                    var phone = ReadPhoneMetadata(d);
                     Code = code; You = you; Connected = true; LastError = null; Version++;
+                    ApplyPhoneMetadata(phone);
                     Welcomed?.Invoke(); return true;
                 }
                 if (op == "reject" || op == "replaced")
@@ -198,12 +200,14 @@ namespace LiarsDen.Net
             public bool Fill;
             public int Matches;
             public IReadOnlyList<ScoreEntry> Scores;
+            public PhoneMetadata Phone;
         }
 
         static RoomMetadata ReadRoomMetadata(Dictionary<string, object> d)
         {
             var result = new RoomMetadata { Fill = !d.ContainsKey("fillEmptySeats") || ViewReader.Boolean(d["fillEmptySeats"], "fillEmptySeats"),
-                Matches = d.ContainsKey("matches") ? ViewReader.Integer(d["matches"], "matches", 0, int.MaxValue) : 0, Scores = EmptyScores };
+                Matches = d.ContainsKey("matches") ? ViewReader.Integer(d["matches"], "matches", 0, int.MaxValue) : 0, Scores = EmptyScores,
+                Phone = ReadPhoneMetadata(d) };
             if (!d.ContainsKey("scores")) return result;
             var rows = new List<ScoreEntry>();
             var ids = new HashSet<int>();
@@ -227,9 +231,9 @@ namespace LiarsDen.Net
         }
 
         void ApplyRoomMetadata(RoomMetadata value)
-        { FillEmptySeats = value.Fill; Matches = value.Matches; Scores = value.Scores; }
+        { FillEmptySeats = value.Fill; Matches = value.Matches; Scores = value.Scores; ApplyPhoneMetadata(value.Phone); }
         void ResetRoomMetadata()
-        { FillEmptySeats = true; Matches = LobbyHumans = 0; LobbyCanStart = false; Scores = EmptyScores; }
+        { FillEmptySeats = true; Matches = LobbyHumans = 0; LobbyCanStart = false; Scores = EmptyScores; ResetPhoneMetadata(); }
 
         bool Send(string text)
         {

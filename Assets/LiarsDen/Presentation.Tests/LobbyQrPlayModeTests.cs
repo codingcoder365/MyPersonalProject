@@ -50,8 +50,10 @@ namespace LiarsDen.Presentation.Tests
             var ui = GameObject.Find("UI").transform;
             var panel = ui.Find("Lobby/LobbyPanel");
             var invite = ui.Find("Room Invite").GetComponent<RoomInvitePanel>();
-            Assert.That(invite.IsOpen, Is.False, "Joining does not dominate the waiting room.");
-            Assert.That(panel.Find("PhoneQr"), Is.Null);
+            Assert.That(invite.IsOpen, Is.False, "The initial lobby QR is built in, not a modal popup.");
+            var lobbyQr = panel.GetComponentInChildren<QrCodeImage>();
+            Assert.That(lobbyQr, Is.Not.Null, "The first phone must be able to scan immediately.");
+            if (!new Uri(controller.PhoneUrl).IsLoopback) AssertGenerated(lobbyQr, controller.PhoneUrl + "/?code=" + controller.Session.Code);
             panel.Find("Invite").GetComponent<Button>().onClick.Invoke();
             Assert.That(invite.IsOpen, Is.True);
             var qr = invite.transform.Find("Panel/PhoneQr").GetComponent<QrCodeImage>();

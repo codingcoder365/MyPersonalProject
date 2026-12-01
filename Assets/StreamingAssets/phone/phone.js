@@ -20,11 +20,51 @@ store.set('ld_id', clientId);
 
 let ws=null, ui=null, me=null, lobby=null, retries=0, leaving=false, retryT=null, watchdogT=null, fillEmptySeats=true;
 let waitingScore=null, waitingCopy='';
+let waitingKind='', controlCopy='', roomError='', roomPending=false, roomSnapshot=null, snapshotKey='', gameOver=false, uiGeneration=0;
+
+function applyRoomSnapshot(message){
+  roomSnapshot={roomControls:message.roomControls===true,phoneHost:message.phoneHost===true,
+    phoneHostName:typeof message.phoneHostName==='string'?message.phoneHostName.slice(0,32):'',
+    showRules:message.showRules!==false,briefing:message.briefing===true};
+  const key=JSON.stringify([roomSnapshot,message.mode,message.punishment,message.fillEmptySeats,message.canStart]);
+  if(key!==snapshotKey) roomError='';snapshotKey=key;roomPending=false;
+}
+function resetRoom(){roomSnapshot=null;snapshotKey='';roomPending=false;roomError='';gameOver=false;}
+function isPhoneHost(){return roomSnapshot && roomSnapshot.roomControls && roomSnapshot.phoneHost;}
+function lobbyReady(){
+  if(!lobby) return false;
+  if(typeof lobby.canStart==='boolean') return lobby.canStart;
+  const humans=Number.isInteger(lobby.humans)?lobby.humans:Array.isArray(lobby.names)?lobby.names.length:0;
+  return humans>=(lobby.fillEmptySeats===false?2:1);
+}
+function requestRoom(action,changes){
+  if(!isPhoneHost() || roomPending || !ws || ws.readyState!==1) return false;
+  const message={op:'room',action};
+  if(action==='configure'){
+    if(!lobby || ui || roomSnapshot.briefing || !changes || typeof changes!=='object') return false;
+    const keys=Object.keys(changes);
+    if(!keys.length || keys.some(key=>!['mode','punishment','fillEmptySeats','showRules'].includes(key))) return false;
+    if('mode' in changes && !['deck','poker'].includes(changes.mode) || 'punishment' in changes && !['moonshine','revolver'].includes(changes.punishment) ||
+      'fillEmptySeats' in changes && typeof changes.fillEmptySeats!=='boolean' || 'showRules' in changes && typeof changes.showRules!=='boolean') return false;
+    Object.assign(message,changes);
+  }else if(action==='start'){
+    if(ui || !lobbyReady() || roomSnapshot.briefing) return false;
+  }else if(action==='continue'){
+    if(ui || !lobbyReady() || !roomSnapshot.briefing) return false;
+  }else if(action==='cancel'){
+    if(ui || !lobby || !roomSnapshot.briefing) return false;
+  }else if(action==='rematch'){
+    if(!ui || !gameOver) return false;
+  }else if(action!=='invite' || roomSnapshot.briefing) return false;
+  roomPending=true;roomError='';send(message);
+  if(!ui) waiting();
+  return true;
+}
 
 function send(o){ if(ws && ws.readyState===1) ws.send(JSON.stringify(o)); }
 function dropSocket(){ clearTimeout(retryT); clearTimeout(watchdogT); if(ws){ const s=ws; ws=null; try{ s.close(); }catch(e){} } }
-function clearUi(){ if(ui && ui.dispose) ui.dispose(); ui=null; }
-function clearWaiting(){if(waitingScore) waitingScore.dispose();waitingScore=null;waitingCopy='';}
+function clearUi(){ if(ui && ui.dispose) ui.dispose(); ui=null; uiGeneration++; }
+function clearWaiting(){if(waitingScore) waitingScore.dispose();waitingScore=null;waitingCopy='';waitingKind='';controlCopy='';app.onchange=null;}
 function watchSocket(sock){
   clearTimeout(watchdogT);
   // The host sends a lobby/state at least every two seconds. OPEN alone does not detect a Wi-Fi black hole.
@@ -37,7 +77,7 @@ function notice(text, buttons){
 
 // ---------- join form ----------
 function form(err){
-  dropSocket(); clearUi(); clearWaiting(); me=null; lobby=null; fillEmptySeats=true;
+  dropSocket(); clearUi(); clearWaiting(); resetRoom(); me=null; lobby=null; fillEmptySeats=true;
   const q=new URLSearchParams(location.search);
   const code=(q.get('code')||store.get('ld_code')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
   const name=store.get('ld_name')||'';
@@ -68,7 +108,7 @@ function form(err){
 // ---------- connection ----------
 function connect(){
   dropSocket(); leaving=false;
-  clearUi();
+  clearUi();resetRoom();lobby=null;
   notice(`Joining <b>${esc(me.code)}</b>…`);
   let sock;
   try{ sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws'); }catch(e){ return lost(); }
@@ -81,45 +121,63 @@ function connect(){
 
 function handle(m){
   switch(m.op){
-    case 'welcome': retries=0; if(!ui) waiting(); return;
+    case 'welcome': retries=0; applyRoomSnapshot(m); if(!ui) waiting(); return;
     case 'reject': leaving=true; return form(m.reason||'The host turned you away.');
     case 'replaced': leaving=true; return form(m.reason||'This phone joined in another tab. Continue playing there, or tap Join to return here.');
-    case 'lobby': lobby=m; fillEmptySeats=m.fillEmptySeats!==false; clearUi(); return waiting();
+    case 'lobby': lobby=m; applyRoomSnapshot(m);gameOver=false; fillEmptySeats=m.fillEmptySeats!==false; clearUi(); return waiting();
     case 'state': {
       if(!m.v) return;
+      applyRoomSnapshot(m);gameOver=m.v.over===true;lobby=null;
       clearWaiting();
       fillEmptySeats=m.fillEmptySeats!==false;
       const role = m.role==='player' ? 'player' : 'host'; // ui.js's 'host' role is the no-controls table view
       if(!ui || ui.role!==role){
         clearUi();
+        const ownerSocket=ws, ownerGeneration=uiGeneration;
         ui=UI.create(app,{role, banner: role==='player' ? `Room ${me.code}` : `Watching ${me.code}`,
           send:a=>send({op:'act', a}), onAgain:null, onLeave:leave,
+          onRoomAction:action=>{if(ws===ownerSocket && ui && uiGeneration===ownerGeneration) return requestRoom(action);return false;},
           onEmote: role==='player' ? id=>{ if(EMOTE_IDS.includes(id)) send({op:'emote',id}); } : null,
           onSelection: role==='player' ? count=>{
             if(Number.isInteger(count) && count>=0 && count<=3) send({op:'choice', count});
           } : null});
       }
-      ui.render(m.v,{punishment:m.punishment,scores:m.scores,matches:m.matches,fillEmptySeats:m.fillEmptySeats});
+      ui.render(m.v,{punishment:m.punishment,scores:m.scores,matches:m.matches,fillEmptySeats:m.fillEmptySeats,...roomSnapshot});
       return;
     }
     case 'emote': if(ui && ui.emote) ui.emote(m); return;
-    case 'err': if(ui) ui.error(m.e); return;
+    case 'err': roomPending=false;roomError=typeof m.e==='string'?m.e.slice(0,512):'The room could not make that change.';
+      if(ui) ui.error(roomError);else if(me) waiting();return;
   }
 }
 
 function waiting(){
+  const briefing=!!(roomSnapshot && roomSnapshot.briefing),kind=briefing?'briefing':'lobby';
+  if(waitingKind!==kind){
+    clearWaiting();waitingKind=kind;
+    if(briefing){
+      app.innerHTML='<main class="phone-briefing"><div class="tv-mark" aria-hidden="true"><span>TV</span></div><p class="briefing-kicker">THE HOUSE HAS A FEW RULES</p><h1 class="disp">Look at the TV</h1><div class="briefing-action"></div><p class="room-error" role="status" aria-live="polite"></p><button class="briefing-leave" data-go="leave">Leave room</button></main>';
+    }else{
+      app.innerHTML='<div class="lobby phone-waiting"><div class="waiting-brand"><span aria-hidden="true">😈</span><b>THE RACKET</b></div><h2 class="disp big">You’re in.</h2><div class="waiting-summary"></div><div class="phone-room-controls"></div><p class="room-error" role="status" aria-live="polite"></p><div class="waiting-score"></div><button class="btn ghost" data-go="leave">Leave</button></div>';
+      waitingScore=UI.createRoomScore(app.querySelector('.waiting-score'));
+    }
+  }
+  bindWaiting();
+  app.querySelector('.room-error').textContent=roomError;
+  if(briefing){
+    const text=isPhoneHost()?`<p>Read the rules together, then start the table.</p><button class="btn brass" data-room="continue" ${!lobbyReady()||roomPending?'disabled':''}>${roomPending?'Updating…':'Everyone ready? Continue'}</button><button class="briefing-back" data-room="cancel" ${roomPending?'disabled':''}>Back to lobby</button>`
+      :`<p>${esc(roomSnapshot.phoneHostName||'Your host')} will start when everyone’s ready.</p>`;
+    if(text!==controlCopy){app.querySelector('.briefing-action').innerHTML=text;controlCopy=text;}
+    return;
+  }
   const L=lobby, names=L && Array.isArray(L.names) ? L.names : [];
   const where = L && MODES[L.mode] ? `, playing ${MODES[L.mode]}` : '';
   const seat = !L ? '' : L.seated ? ' You’ve got a seat.' : ' The table’s full, so you’ll watch this one.';
   const penalty = L && L.punishment==='moonshine' ? 'Moonshine · shot-glass roulette' : 'Classic revolver';
   const fills = !L || L.fillEmptySeats!==false;
   const humans = L && Number.isInteger(L.humans) && L.humans>=0 && L.humans<=4 ? L.humans : names.length;
-  const ready = L && typeof L.canStart==='boolean' ? L.canStart : humans>=(fills?1:2);
-  const start = !fills && !ready ? ' At least 2 connected players are needed.' : ' Waiting for the host to start…';
-  if(!waitingScore){
-    app.innerHTML='<div class="lobby phone-waiting"><div class="waiting-brand"><span aria-hidden="true">😈</span><b>THE RACKET</b></div><h2 class="disp big">You’re in.</h2><div class="waiting-summary"></div><div class="waiting-score"></div><button class="btn ghost" data-go="leave">Leave</button></div>';
-    waitingScore=UI.createRoomScore(app.querySelector('.waiting-score'));
-  }
+  const ready = lobbyReady();
+  const start = !fills && !ready ? ' At least 2 connected players are needed.' : isPhoneHost() ? ' Ready when you are.' : ' Waiting for the host to start…';
   const summary=`
     <p class="fine">Room <b>${esc(me.code)}</b>${where}.${seat}${start}</p>
     <p class="fine punishment-setting">${penalty}</p>
@@ -127,14 +185,44 @@ function waiting(){
     ${!fills?'<p class="fine">During a game, disconnected players have 10 seconds to return before forfeiting.</p>':''}
     ${names.length ? `<div class="plist">${names.map(n=>`<div class="pl">${esc(n)}</div>`).join('')}</div>` : ''}`;
   if(summary!==waitingCopy){app.querySelector('.waiting-summary').innerHTML=summary;waitingCopy=summary;}
+  const disabled=roomPending?'disabled':'',hostName=roomSnapshot&&roomSnapshot.phoneHostName;
+  const controls=isPhoneHost() && L ? `<section class="room-settings" aria-label="Host room settings"><div class="room-host-label">You’re the host</div>
+    <fieldset ${disabled}><legend>Game</legend><div class="room-segment">${['deck','poker'].map(mode=>`<button data-room="mode" data-value="${mode}" aria-pressed="${L.mode===mode}">${MODES[mode]}</button>`).join('')}</div></fieldset>
+    <fieldset ${disabled}><legend>The House’s punishment</legend><div class="room-segment">${['moonshine','revolver'].map(value=>`<button data-room="punishment" data-value="${value}" aria-pressed="${L.punishment===value}">${value==='moonshine'?'Moonshine':'Revolver'}</button>`).join('')}</div></fieldset>
+    <button class="room-fill" data-room="fill" ${disabled}>Fill empty seats: <b>${fills?'Bots':'Friends only'}</b><span>Change</span></button>
+    <label class="room-rules"><input type="checkbox" data-room="rules" ${roomSnapshot.showRules?'checked':''} ${disabled}> Show quick rules on the TV</label>
+    <button class="btn brass room-start" data-room="start" ${!ready||roomPending?'disabled':''}>${roomPending?'Updating…':roomSnapshot.showRules?'Start · quick rules first':'Start game'}</button>
+    ${!ready?`<p class="room-ready-note">${fills?'Waiting for a connected player.':'At least 2 connected players are needed.'}</p>`:''}</section>`
+    :roomSnapshot&&roomSnapshot.roomControls?`<p class="room-owner"><b>${esc(hostName||'The host')}</b> controls this room.</p>`:'';
+  if(controls!==controlCopy){app.querySelector('.phone-room-controls').innerHTML=controls;controlCopy=controls;}
   waitingScore.render(L);
-  app.onclick=e=>{ UI.unlock(); if(e.target.closest('[data-go="leave"]')) leave(); };
+}
+
+function bindWaiting(){
+  const ownerSocket=ws;
+  app.onclick=e=>{
+    UI.unlock();if(ws!==ownerSocket) return;
+    if(e.target.closest('[data-go="leave"]')){leave();return;}
+    const button=e.target.closest('[data-room]');if(!button || button.disabled) return;
+    const action=button.dataset.room;
+    if(action==='mode') requestRoom('configure',{mode:button.dataset.value});
+    else if(action==='punishment') requestRoom('configure',{punishment:button.dataset.value});
+    else if(action==='fill') requestRoom('configure',{fillEmptySeats:lobby&&lobby.fillEmptySeats===false});
+    else if(action==='start'||action==='continue'||action==='cancel') requestRoom(action);
+  };
+  app.onchange=e=>{
+    if(ws!==ownerSocket) return;
+    const input=e.target.closest('[data-room="rules"]');if(!input || input.disabled) return;
+    requestRoom('configure',{showRules:input.checked===true});
+    // Restore the server's checkbox until the next authoritative snapshot acknowledges the change.
+    input.checked=!!(roomSnapshot && roomSnapshot.showRules);
+  };
 }
 
 function leave(){ leaving=true; form(); }
 
 function lost(){
-  clearUi();
+  clearUi();resetRoom();
   if(retries<6){
     const wait=Math.min(8000, 1000*Math.pow(2, retries++));
     notice('Lost the table. Reconnecting…<br><small>During a game, '+(fillEmptySeats?'a bot takes over after 10 seconds offline.':'a disconnected player forfeits after 10 seconds offline.')+'</small>', '<button class="btn ghost" data-go="leave">Leave</button>');

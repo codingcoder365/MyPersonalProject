@@ -6,15 +6,17 @@ using UnityEngine.UI;
 
 namespace LiarsDen.Presentation
 {
-    /// <summary>Player-first phone waiting room. Invites use the shared room panel; rules remain host-owned.</summary>
+    /// <summary>Player-first waiting room with persistent joining and an explicitly phone-owned TV state.</summary>
     public sealed class LobbyScreen : MonoBehaviour
     {
         RectTransform root, body, standingsPanel;
         readonly LobbySeatTile[] seats = new LobbySeatTile[4];
         Text title, readiness, watching, startHint, modeDescription, reconnectHint;
+        Text roomCode, address, joinHint, phoneHost, phoneSettings, phonePrompt;
+        QrCodeImage qr;
         Button deckButton, pokerButton, startButton, punishmentButton, fillButton, inviteButton, standingsButton;
         RoomLeaderboard leaderboard;
-        bool shownFill = true, standingsOpen, layoutInitialized;
+        bool shownFill = true, standingsOpen, layoutInitialized, phoneControlled;
         string shownPunishment = "moonshine";
         HostSession roomIdentity;
         int seenMatches;
@@ -24,6 +26,8 @@ namespace LiarsDen.Presentation
         public Action<bool> OnFillEmptySeatsChanged;
         public Action OnStart, OnBack, OnInvite;
         public bool StandingsOpen => standingsOpen && standingsPanel.gameObject.activeSelf;
+        public string EncodedUrl => qr.Text;
+        bool CanEdit => !phoneControlled && roomIdentity != null && !roomIdentity.InGame && !roomIdentity.BriefingActive;
 
         public void Build(RectTransform canvasRoot)
         {
@@ -36,35 +40,49 @@ namespace LiarsDen.Presentation
             readiness = Label(body, "Subtitle", "", 26, PlaceholderArt.Bone, -550, 347, 700, 38, TextAnchor.MiddleLeft);
             watching = Label(body, "Spectators", "", 20, new Color(.82f, .8f, .75f), -550, 310, 700, 30, TextAnchor.MiddleLeft);
             inviteButton = Ui.Button(body, "Invite", "Invite friends", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnInvite?.Invoke(), 26);
-            Place(inviteButton, 710, 410, 330, 58);
+            Place(inviteButton, 305, 410, 210, 58);
             standingsButton = Ui.Button(body, "Standings", "Standings", new Color(.08f,.075f,.09f,.8f), PlaceholderArt.Bone,
                 () => { standingsOpen = !standingsOpen; Layout(); }, 24);
-            Place(standingsButton, 435, 410, 180, 58);
+            Place(standingsButton, 305, 340, 210, 50);
+
+            var joinPanel = Ui.Rect("JoinPanel",body).Fill();
+            qr = QrCodeImage.Create(joinPanel,"PhoneQr",280);
+            ((RectTransform)qr.transform).Place(Vector2.one*.5f,Vector2.one*.5f,new Vector2(650,330),new Vector2(280,280));
+            roomCode = Label(joinPanel,"RoomCode","",31,PlaceholderArt.Bone,650,165,440,42);
+            address = Label(joinPanel,"PhoneAddress","",20,PlaceholderArt.Bone,650,121,440,36);
+            joinHint = Label(joinPanel,"JoinHint","Same Wi-Fi · no app needed",18,new Color(.78f,.76f,.72f),650,88,440,28);
+            roomCode.supportRichText = address.supportRichText = false;
+            address.resizeTextForBestFit = true; address.resizeTextMinSize = 16; address.resizeTextMaxSize = 20;
 
             for (int i = 0; i < seats.Length; i++) seats[i] = LobbySeatTile.Create(body, i, () => OnInvite?.Invoke());
             var standBg = Ui.Panel(body, "StandingsPanel", new Color(.065f,.06f,.075f,.92f));
             standingsPanel = standBg.rectTransform;
-            standingsPanel.Place(Vector2.one * .5f, new Vector2(.5f,1), new Vector2(650,300), new Vector2(460,320));
-            leaderboard = RoomLeaderboard.Create(standingsPanel, "Leaderboard", 420, 8);
+            standingsPanel.Place(Vector2.one * .5f, new Vector2(.5f,1), new Vector2(650,60), new Vector2(460,320));
+            leaderboard = RoomLeaderboard.Create(standingsPanel, "Leaderboard", 420, 4);
             leaderboard.Rect.anchorMin = leaderboard.Rect.anchorMax = new Vector2(.5f,1);
             leaderboard.Rect.pivot = new Vector2(.5f,1);
             leaderboard.Rect.anchoredPosition = new Vector2(0,-20);
 
             var strip = Ui.Panel(body, "Control strip", new Color(.065f,.06f,.075f,.9f));
             strip.rectTransform.Place(Vector2.one * .5f, Vector2.one * .5f, new Vector2(0,-350), new Vector2(1760,130));
-            deckButton = Ui.Button(body, "Deck", "Liar's Deck", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnModeChanged?.Invoke(GameMode.Deck), 23);
-            pokerButton = Ui.Button(body, "Poker", "Liar's Poker", PlaceholderArt.Brass, PlaceholderArt.Ink, () => OnModeChanged?.Invoke(GameMode.Poker), 23);
+            deckButton = Ui.Button(body, "Deck", "Liar's Deck", PlaceholderArt.Brass, PlaceholderArt.Ink, () => { if (CanEdit) OnModeChanged?.Invoke(GameMode.Deck); }, 23);
+            pokerButton = Ui.Button(body, "Poker", "Liar's Poker", PlaceholderArt.Brass, PlaceholderArt.Ink, () => { if (CanEdit) OnModeChanged?.Invoke(GameMode.Poker); }, 23);
             Place(deckButton,-745,-335,180,56); Place(pokerButton,-545,-335,180,56);
             modeDescription = Label(body,"ModeDescription","",19,PlaceholderArt.Bone,-645,-389,390,28);
             punishmentButton = Ui.Button(body,"Punishment","",new Color(1,1,1,.09f),PlaceholderArt.Bone,
-                () => OnPunishmentChanged?.Invoke(shownPunishment == "moonshine" ? "revolver" : "moonshine"),23);
+                () => { if (CanEdit) OnPunishmentChanged?.Invoke(shownPunishment == "moonshine" ? "revolver" : "moonshine"); },23);
             Place(punishmentButton,-265,-347,280,62);
             fillButton = Ui.Button(body,"FillEmptySeats","",new Color(1,1,1,.09f),PlaceholderArt.Bone,
-                () => OnFillEmptySeatsChanged?.Invoke(!shownFill),23);
+                () => { if (CanEdit) OnFillEmptySeatsChanged?.Invoke(!shownFill); },23);
             Place(fillButton,70,-347,330,62);
-            startButton = Ui.Button(body,"Start","Start game",PlaceholderArt.HellRed,Color.white,() => OnStart?.Invoke(),31);
+            startButton = Ui.Button(body,"Start","Start game",PlaceholderArt.HellRed,Color.white,() => { if (CanEdit && roomIdentity.CanStart) OnStart?.Invoke(); },31);
             Place(startButton,570,-337,380,76);
             startHint = Label(body,"StartHint","",20,PlaceholderArt.Bone,570,-394,470,28);
+            phoneHost = Label(body,"PhoneHost","",27,PlaceholderArt.Bone,-550,-326,760,48);
+            phoneHost.supportRichText = false; phoneHost.resizeTextForBestFit = true;
+            phoneHost.resizeTextMinSize = 20; phoneHost.resizeTextMaxSize = 27;
+            phoneSettings = Label(body,"PhoneSettings","",23,PlaceholderArt.Bone,155,-347,570,90);
+            phonePrompt = Label(body,"PhoneStartPrompt","",28,PlaceholderArt.Bone,680,-347,390,90);
             var back = Ui.Button(body,"Back","Back",new Color(.07f,.065f,.08f,.8f),PlaceholderArt.Bone,() => OnBack?.Invoke(),23);
             Place(back,-805,-470,150,50);
             Label(body,"ScreenMode","This screen is the table. Everyone, including the host, joins on a phone.",
@@ -85,18 +103,23 @@ namespace LiarsDen.Presentation
             seenMatches = session.Matches;
             if (newMatch) standingsOpen = true;
             leaderboard.SetScores(session.Scores, session.Matches);
+            phoneControlled = session.PhoneControlsEnabled;
             shownFill = session.FillEmptySeats; shownPunishment = session.Punishment;
+            string join = RoomInvitePanel.JoinUrl(url,session.Code);
+            qr.SetText(join); roomCode.text = "ROOM " + session.Code;
+            address.text = join != null ? new Uri(url).GetLeftPart(UriPartial.Authority) : "Connect this computer to Wi-Fi or Ethernet.";
+            joinHint.text = join != null ? "Same Wi-Fi · no app needed" : "A network address is needed to join.";
             Highlight(deckButton, session.Mode == GameMode.Deck); Highlight(pokerButton, session.Mode == GameMode.Poker);
-            deckButton.interactable = pokerButton.interactable = !session.InGame;
-            Ui.SetButton(inviteButton,"Invite · " + session.Code,true);
-            Ui.SetButton(punishmentButton,shownPunishment == "moonshine" ? "Moonshine  ›" : "Revolver  ›",!session.InGame);
-            Ui.SetButton(fillButton,shownFill ? "Bots fill empty seats  ›" : "Friends only  ›",!session.InGame);
+            deckButton.interactable = pokerButton.interactable = CanEdit;
+            Ui.SetButton(inviteButton,"Invite / details",true);
+            Ui.SetButton(punishmentButton,shownPunishment == "moonshine" ? "Moonshine  ›" : "Revolver  ›",CanEdit);
+            Ui.SetButton(fillButton,shownFill ? "Bots fill empty seats  ›" : "Friends only  ›",CanEdit);
             modeDescription.text = session.Mode == GameMode.Deck ? "Bluff. Call. Survive." : "Hold'em. Higher stakes.";
             var players = session.SeatedInLobby();
             int humanCount = session.HumansInLobby;
             title.text = humanCount == 0 ? "Pull up a chair." : session.CanStart ? "Your table is ready." : "Waiting for one more…";
             int previewBots = shownFill ? 4 - Mathf.Max(1, players.Count) : 0;
-            readiness.text = humanCount == 0 ? "Invite your friends. Their hands stay on their phones."
+            readiness.text = humanCount == 0 ? "Scan the QR. Your cards stay on your phone."
                 : humanCount + (humanCount == 1 ? " phone connected" : " phones connected")
                     + (previewBots > 0 ? "  ·  " + previewBots + (previewBots == 1 ? " House bot" : " House bots") : "");
             for (int i = 0; i < seats.Length; i++)
@@ -119,7 +142,20 @@ namespace LiarsDen.Presentation
             int watchers = Math.Max(0,connected - players.Count);
             watching.text = watchers > 0 ? watchers + (watchers == 1 ? " guest watching" : " guests watching") : "";
             watching.gameObject.SetActive(watchers > 0);
-            startButton.interactable = session.CanStart;
+            startButton.interactable = CanEdit && session.CanStart;
+            foreach (var control in new[]{deckButton,pokerButton,punishmentButton,fillButton,startButton})
+                control.gameObject.SetActive(!phoneControlled);
+            modeDescription.gameObject.SetActive(!phoneControlled);
+            startHint.gameObject.SetActive(!phoneControlled);
+            phoneHost.gameObject.SetActive(phoneControlled);
+            phoneSettings.gameObject.SetActive(phoneControlled);
+            phonePrompt.gameObject.SetActive(phoneControlled);
+            phoneHost.text = session.HasPhoneHost ? session.PhoneHostName + " is hosting from their phone" : "The first phone to join hosts this table";
+            phoneSettings.text = (session.Mode == GameMode.Deck ? "Liar’s Deck" : "Liar’s Poker") + "  ·  "
+                + (shownPunishment == "moonshine" ? "Moonshine" : "Revolver") + "\n"
+                + (shownFill ? "Empty seats: bots" : "Friends only") + "  ·  " + (session.ShowQuickRules ? "Quick rules on" : "Quick rules off");
+            phonePrompt.text = session.BriefingActive ? "Look at the TV" : !session.HasPhoneHost ? "Scan to get started"
+                : session.CanStart ? "Host taps Start\non their phone" : "Waiting for\nanother phone…";
             startHint.text = session.CanStart ? "" : shownFill ? "Join with a phone to start." : "At least 2 connected phones are needed.";
             reconnectHint.text = shownFill ? "Reconnect within 10 seconds to keep your seat; after that, a bot takes over."
                 : "Reconnect within 10 seconds to keep your seat; otherwise you forfeit this match.";
@@ -134,7 +170,7 @@ namespace LiarsDen.Presentation
             Ui.SetButton(standingsButton,"Standings",true,seenMatches > 0);
             Highlight(standingsButton,show);
             for (int i = 0; i < seats.Length; i++)
-                seats[i].SetLayout(new Vector2(show ? -690 + i * 290 : -570 + i * 380,30),show ? .82f : 1,
+                seats[i].SetLayout(new Vector2(-690 + i * 290,30),.82f,
                     snap || !layoutInitialized);
             layoutInitialized = true;
         }
@@ -151,7 +187,7 @@ namespace LiarsDen.Presentation
         static void Highlight(Button button,bool selected)
         {
             button.targetGraphic.color = selected ? PlaceholderArt.Brass : new Color(1,1,1,.09f);
-            button.GetComponentInChildren<Text>().color = selected ? PlaceholderArt.Ink : PlaceholderArt.Bone;
+            button.GetComponentInChildren<Text>(true).color = selected ? PlaceholderArt.Ink : PlaceholderArt.Bone;
         }
         public void SetVisible(bool visible)
         {

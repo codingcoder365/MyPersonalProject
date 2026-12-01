@@ -85,7 +85,7 @@ namespace LiarsDen.Net
         public bool FillEmptySeats
         {
             get => fillEmptySeats;
-            set { if (!InGame && fillEmptySeats != value) { fillEmptySeats = value; LobbyChanged(); } }
+            set { if (!InGame && !BriefingActive && fillEmptySeats != value) { fillEmptySeats = value; LobbyChanged(); } }
         }
         /// <summary>Host-local cosmetic intent only; no indices/ranks and never included in client views.</summary>
         public IReadOnlyList<int> SelectedCardCounts { get { RefreshSelections(); return selectedCardCountsView; } }
@@ -103,7 +103,7 @@ namespace LiarsDen.Net
         public GameMode Mode
         {
             get => mode;
-            set { if (mode != value) { mode = value; LobbyChanged(); } }
+            set { if (!InGame && !BriefingActive && mode != value) { mode = value; LobbyChanged(); } }
         }
 
         /// <summary>Public cosmetic host choice, frozen while a game is running. Never changes Core.</summary>
@@ -112,7 +112,7 @@ namespace LiarsDen.Net
             get => punishment;
             set
             {
-                if (InGame || (value != "moonshine" && value != "revolver") || value == punishment) return;
+                if (InGame || BriefingActive || (value != "moonshine" && value != "revolver") || value == punishment) return;
                 punishment = value;
                 LobbyChanged();
             }
@@ -177,6 +177,7 @@ namespace LiarsDen.Net
             else if (op == "act") ClientAct(connection, m, now);
             else if (op == "choice") ClientChoice(connection, m);
             else if (op == "emote" || op == "chat") ClientSocial(connection, m, op, now);
+            else if (op == "room") ClientRoomCommand(connection, m, now);
         }
 
         public void OnDisconnected(int connection, long now)
@@ -238,9 +239,10 @@ namespace LiarsDen.Net
             p.Connected = true;
             p.AwaySince = 0;
             byConnection[connection] = p;
-
-            transport.Send(connection, new JsonWriter().BeginObject().Prop("op", "welcome").Prop("code", Code)
-                .Prop("you", connection).EndObject().ToString());
+            RefreshPhoneHost();
+            var welcome = new JsonWriter().BeginObject().Prop("op", "welcome").Prop("code", Code).Prop("you", connection);
+            WritePhoneControls(welcome, p);
+            transport.Send(connection, welcome.EndObject().ToString());
             if (InGame) SendState(p, null);
             LobbyChanged();
         }
@@ -324,7 +326,7 @@ namespace LiarsDen.Net
         public bool Start(long now, Random gameRng = null)
         {
             ExpireDisconnected(now);
-            if (!CanStart) return false;
+            if (!CanStart || BriefingActive) return false;
             var seated = SeatedInLobby();
             var humans = new List<HumanSeat>();
             if (hostPlays) humans.Add(new HumanSeat(hostName, hostEmoji, "@host"));
@@ -336,6 +338,7 @@ namespace LiarsDen.Net
             foreach (var p in peers) p.Seat = -1;
             int seat = hostPlays ? 1 : 0;
             foreach (var p in seated) p.Seat = seat++;
+            RefreshPhoneHost();
             var scoreKeys = new string[4];
             if (hostPlays) scoreKeys[0] = "host";
             foreach (var p in seated) scoreKeys[p.Seat] = p.ScoreIdentity;
@@ -357,6 +360,8 @@ namespace LiarsDen.Net
             peers.RemoveAll(p => !p.Connected);
             PruneSocialCooldowns();
             foreach (var p in peers) p.Seat = -1;
+            briefingActive = false;
+            RefreshPhoneHost();
             PushLobby(now);
             LobbyChanged();
         }
@@ -417,6 +422,8 @@ namespace LiarsDen.Net
             }
 
             if (forfeits.Count > 0) GameEngine.Forfeit(Game, forfeits, now);
+            RefreshPhoneHost();
+            changed |= dirty;
             if (scores.Record(Game)) changed = dirty = true;
             return changed;
         }
@@ -443,12 +450,12 @@ namespace LiarsDen.Net
         {
             if (!p.Connected || Game == null) return;
             // Private: each seated player's view goes to that player's connection only.
-            string json = p.Seat >= 0 ? StateJson("player", GameEngine.View(Game, p.Seat))
+            string json = p.Seat >= 0 ? StateJson("player", GameEngine.View(Game, p.Seat), p)
                 : spectatorJson ?? StateJson("watch", GameEngine.View(Game, -1));
             transport.Send(p.Connection, json);
         }
 
-        string StateJson(string role, GameView v)
+        string StateJson(string role, GameView v, Peer recipient = null)
         {
             scores.Record(Game);
             var w = new JsonWriter().BeginObject().Prop("op", "state").Prop("role", role).Prop("punishment", punishment).Name("v");
@@ -456,7 +463,7 @@ namespace LiarsDen.Net
             w.Name("choices").BeginArray();
             for (int i = 0; i < selectedCardCounts.Length; i++) w.Value(selectedCardCounts[i]);
             w.EndArray();
-            WriteRoomMetadata(w);
+            WriteRoomMetadata(w, recipient);
             return w.EndObject().ToString();
         }
 
@@ -473,15 +480,16 @@ namespace LiarsDen.Net
                     .Prop("humans", HumansInLobby).Prop("canStart", CanStart).Name("names").BeginArray();
                 foreach (var n in names) w.Value(n);
                 w.EndArray();
-                WriteRoomMetadata(w);
+                WriteRoomMetadata(w, p);
                 transport.Send(p.Connection, w.EndObject().ToString());
             }
         }
 
-        void WriteRoomMetadata(JsonWriter w)
+        void WriteRoomMetadata(JsonWriter w, Peer recipient = null)
         {
             w.Prop("fillEmptySeats", fillEmptySeats).Prop("matches", scores.Matches);
             Protocol.WriteScores(w, scores.Rows);
+            WritePhoneControls(w, recipient);
         }
 
         void LobbyChanged()

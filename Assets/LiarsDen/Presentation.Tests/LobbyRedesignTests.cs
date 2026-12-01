@@ -40,7 +40,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(tiles.Length,Is.EqualTo(4));
             Assert.That(tiles.Count(t=>t.IsBot),Is.EqualTo(3));
             Assert.That(tiles[0].IsEmpty,Is.True,"Reserve one chair for a real phone; don't advertise a zero-human start.");
-            Assert.That(canvas.GetComponentsInChildren<QrCodeImage>(true),Is.Empty,"The lobby cannot build another giant QR/settings form.");
+            Assert.That(canvas.GetComponentsInChildren<QrCodeImage>(true).Length,Is.EqualTo(1),"One compact, persistent joining QR belongs beside the players.");
             Assert.That(panel.Find("HostPlays"),Is.Null); Assert.That(panel.Find("HostName"),Is.Null);
             Assert.That(panel.Find("Start").GetComponent<Button>().interactable,Is.False);
             Assert.That(panel.Find("Standings").gameObject.activeSelf,Is.False,"No empty standings before the first match.");

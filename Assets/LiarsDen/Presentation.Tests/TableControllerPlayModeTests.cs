@@ -367,7 +367,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(ui.Find("Lobby").gameObject.activeInHierarchy, Is.True);
             Assert.That(ui.Find("Menu").gameObject.activeInHierarchy, Is.False);
             Assert.That(controller.Session.HostPlays, Is.False);
-            Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Invite").GetComponentInChildren<Text>().text, Does.Contain(controller.Session.Code));
+            Assert.That(ComponentAt<Text>("Lobby/LobbyPanel/JoinPanel/RoomCode").text, Does.Contain(controller.Session.Code));
             Assert.That(ui.Find("Lobby/LobbyPanel/PhoneAddress"), Is.Null);
             Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Invite").interactable, Is.True);
             Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Start").interactable, Is.False);
@@ -392,8 +392,9 @@ namespace LiarsDen.Presentation.Tests
             for (int i = 0; i < 4; i++) yield return JoinPhone(i);
             yield return WaitUntil(() => controller.Session.Peers.Count == 4, "four phones should reach the lobby");
             yield return null;
-            Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Start").interactable, Is.True);
-            ComponentAt<Button>("Lobby/LobbyPanel/Start").onClick.Invoke();
+            Assert.That(ComponentAt<Button>("Lobby/LobbyPanel/Start").interactable, Is.False);
+            yield return Send(phones[0], "{\"op\":\"room\",\"action\":\"configure\",\"showRules\":false}");
+            yield return Send(phones[0], "{\"op\":\"room\",\"action\":\"start\"}");
             yield return WaitUntil(() => controller.Game != null && controller.Game.Phase == Phase.Turn, "initial deal should complete");
 
             Assert.That(controller.Session.HostSeat, Is.EqualTo(-1));
@@ -452,7 +453,6 @@ namespace LiarsDen.Presentation.Tests
         public IEnumerator PhonePokerRoomIsTableOnly_TwoPhonesPlay_AndLeavingRestoresSolo()
         {
             ComponentAt<Button>("Menu/Host").onClick.Invoke();
-            ComponentAt<Button>("Lobby/LobbyPanel/Poker").onClick.Invoke();
             Assert.That(ui.Find("Lobby/LobbyPanel/HostPlays"), Is.Null);
             Assert.That(ui.Find("Lobby/LobbyPanel/HostName"), Is.Null);
             Assert.That(controller.Session.HostPlays, Is.False);
@@ -460,8 +460,9 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(controller.StartHostedGame(), Is.False, "The shared screen cannot occupy a seat to start by itself.");
             Assert.That(controller.Session.HostPlays, Is.False, "LAN start enforces table-only behavior beyond hiding the checkbox.");
             yield return JoinPhone(0); yield return JoinPhone(1);
-            yield return WaitUntil(() => ComponentAt<Button>("Lobby/LobbyPanel/Start").interactable, "Connected phones make the table ready.");
-            ComponentAt<Button>("Lobby/LobbyPanel/Start").onClick.Invoke();
+            yield return WaitUntil(() => controller.Session.CanStart, "Connected phones make the table ready.");
+            yield return Send(phones[0], "{\"op\":\"room\",\"action\":\"configure\",\"mode\":\"poker\",\"showRules\":false}");
+            yield return Send(phones[0], "{\"op\":\"room\",\"action\":\"start\"}");
             yield return WaitUntil(() => controller.Game != null && controller.Game.Players[0].Hand.Count == 2, "phone poker hands should be dealt");
 
             Assert.That(controller.Game.Mode, Is.EqualTo(GameMode.Poker));

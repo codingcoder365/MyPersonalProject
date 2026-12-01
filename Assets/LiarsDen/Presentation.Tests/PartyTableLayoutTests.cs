@@ -76,18 +76,37 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(session.HostPlays, Is.False);
             Assert.That(ui.Find("Lobby/LobbyPanel/HostPlays"), Is.Null, "A phone room has no PC-player checkbox.");
             Assert.That(ui.Find("Lobby/LobbyPanel/HostName"), Is.Null, "The TV has no private player identity.");
-            At<Button>("Lobby/LobbyPanel/FillEmptySeats").onClick.Invoke();
+            yield return JoinPhone(0);
+            yield return SendRoom(0, "\"action\":\"configure\",\"fillEmptySeats\":false");
             yield return Until(() => !session.FillEmptySeats && !At<Button>("Lobby/LobbyPanel/Start").interactable,
                 "Friends-only mode cannot start with an empty table.");
-            yield return JoinPhone(0);
             yield return null;
             Assert.That(At<Button>("Lobby/LobbyPanel/Start").interactable, Is.False, "One phone cannot start friends-only mode.");
             yield return JoinPhone(1);
-            yield return Until(() => At<Button>("Lobby/LobbyPanel/Start").interactable, "Two connected phones make the table ready.");
-            At<Button>("Lobby/LobbyPanel/Start").onClick.Invoke();
+            yield return Until(() => session.CanStart, "Two connected phones make the table ready.");
+            Assert.That(At<Button>("Lobby/LobbyPanel/Start").interactable, Is.False, "The TV defers to the phone host.");
+            yield return SendRoom(0, "\"action\":\"start\"");
+            yield return Until(() => session.BriefingActive, "The phone host opens the first-game rules page.");
+            var intro = ui.GetComponentInChildren<PartyQuickRules>(true);
+            Assert.That(intro.IsOpen, Is.True);
+            Assert.That(controller.Game, Is.Null, "No dealing or hidden clock advances behind the rules.");
+            Assert.That(ui.Find("Lobby").gameObject.activeInHierarchy, Is.False);
+            yield return SendRoom(1, "\"action\":\"continue\"");
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.That(session.BriefingActive, Is.True, "Another phone cannot skip the host's introduction.");
+            Assert.That(controller.Game, Is.Null);
+            yield return SendRoom(0, "\"action\":\"cancel\"");
+            yield return Until(() => !session.BriefingActive && !intro.IsOpen, "The host can return to settings on their phone.");
+            Assert.That(ui.Find("Lobby").gameObject.activeInHierarchy, Is.True);
+            Assert.That(session.ShowQuickRules, Is.True, "Backing out does not mark the rules as completed.");
+            yield return SendRoom(0, "\"action\":\"start\"");
+            yield return Until(() => session.BriefingActive && intro.IsOpen, "The rules can be opened again without stale UI.");
+            yield return SendRoom(0, "\"action\":\"continue\"");
             yield return Until(() => controller.Game != null && controller.Game.Phase == Phase.Turn,
                 "The real host/session must deal the two-player game.");
             Assert.That(controller.Game.Players.Count(p => p.Participating), Is.EqualTo(2));
+            Assert.That(intro.IsOpen, Is.False);
+            Assert.That(session.ShowQuickRules, Is.False, "The introduction is opt-in again after the first game.");
             Assert.That(controller.Game.Players.Count(p => p.Participating && p.Human), Is.EqualTo(2));
             Assert.That(session.HostSeat, Is.EqualTo(-1));
             Assert.That(ui.Find("Controls").gameObject.activeInHierarchy, Is.False);
@@ -128,7 +147,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(session.Scores.Single(s => s.Name == "PhoneFriend0").Wins, Is.EqualTo(1));
             Assert.That(At<RoomLeaderboard>("Overlay/Panel/Room Score").Matches, Is.EqualTo(1));
             Assert.That(At<RoomLeaderboard>("Overlay/Panel/Room Score").GetComponentsInChildren<Text>(true).Any(t => t.name == "Name" && t.text == "PhoneFriend0"), Is.True);
-            At<Button>("Overlay/Panel/Buttons/Again").onClick.Invoke();
+            yield return SendRoom(0, "\"action\":\"rematch\"");
             yield return Until(() => controller.Game == null && At<RectTransform>("Lobby").gameObject.activeInHierarchy,
                 "Play again should return to the same room lobby.");
             Assert.That(controller.Session, Is.SameAs(session)); Assert.That(session.Code, Is.EqualTo(roomCode));
@@ -138,10 +157,10 @@ namespace LiarsDen.Presentation.Tests
                 "The departed phone is not a second connected friend.");
 
             yield return JoinPhone(1);
-            At<Button>("Lobby/LobbyPanel/FillEmptySeats").onClick.Invoke();
-            yield return Until(() => session.FillEmptySeats && At<Button>("Lobby/LobbyPanel/Start").interactable,
+            yield return SendRoom(0, "\"action\":\"configure\",\"fillEmptySeats\":true");
+            yield return Until(() => session.FillEmptySeats && session.CanStart,
                 "The existing room can switch back to bot fill.");
-            At<Button>("Lobby/LobbyPanel/Start").onClick.Invoke();
+            yield return SendRoom(0, "\"action\":\"start\"");
             yield return Until(() => controller.Game != null && controller.Game.Phase == Phase.Turn,
                 "The four-seat rematch should deal.");
             controller.enabled = false; // Keep bots from acting while their cosmetic deal finishes.
@@ -162,6 +181,34 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(session.Scores.Single(s => s.Name == "PhoneFriend0").Wins, Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator PhoneHostTransferDuringRules_CanContinueWithoutReturningToTheLaptop()
+        {
+            controller.HostGame(GameMode.Deck);
+            yield return JoinPhone(0); yield return JoinPhone(1);
+            var session = controller.Session;
+            Assert.That(session.PhoneHostName, Is.EqualTo("PhoneFriend0"));
+            yield return SendRoom(0, "\"action\":\"start\"");
+            yield return Until(() => session.BriefingActive, "The first phone opens the rules.");
+            var intro = ui.GetComponentInChildren<PartyQuickRules>(true);
+            session.ReconnectGraceMs = 150;
+            sockets[0].Abort();
+            yield return Until(() => session.PhoneHostName == "PhoneFriend1", "An expired host transfers control to a connected player.");
+            Assert.That(intro.IsOpen, Is.True);
+            Assert.That(controller.Game, Is.Null);
+            yield return SendRoom(1, "\"action\":\"continue\"");
+            yield return Until(() => controller.Game != null && controller.Game.Phase == Phase.Turn, "The new host starts directly from their phone.");
+            Assert.That(intro.IsOpen, Is.False);
+            Assert.That(session.HostSeat, Is.EqualTo(-1));
+            Assert.That(controller.Game.Players.Count(p => p.Human), Is.EqualTo(1));
+            Assert.That(controller.Game.Players[0].Name, Is.EqualTo("PhoneFriend1"));
+            yield return SendRoom(1, "\"action\":\"invite\"");
+            var invite = ui.Find("Room Invite").GetComponent<RoomInvitePanel>();
+            yield return Until(() => invite.IsOpen, "The phone host can show the join QR during play.");
+            yield return SendRoom(1, "\"action\":\"invite\"");
+            yield return Until(() => !invite.IsOpen, "The phone host can dismiss joining without touching the laptop.");
+        }
+
         IEnumerator JoinPhone(int index)
         {
             var socket = new ClientWebSocket(); sockets.Add(socket);
@@ -173,6 +220,13 @@ namespace LiarsDen.Presentation.Tests
                 yield return Await(socket.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(hello)), WebSocketMessageType.Text, true, timeout.Token), "phone hello");
             yield return Until(() => controller.Session.Peers.Count(p => p.Connected && p.ClientId == "party-layout-phone-" + index) == 1,
                 "The scene controller must consume the real phone hello.");
+        }
+
+        IEnumerator SendRoom(int socket, string fields)
+        {
+            using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+                yield return Await(sockets[socket].SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes("{\"op\":\"room\"," + fields + "}")),
+                    WebSocketMessageType.Text, true, timeout.Token), "phone room control");
         }
 
         static IEnumerator ReadPrivateDeal(ClientWebSocket socket, Action<GameView> received)

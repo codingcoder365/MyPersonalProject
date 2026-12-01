@@ -36,14 +36,19 @@ Fullscreen / Windowed button to switch; your deliberate choice is remembered.
 The window can be resized, and the table/UI preserve their proportions.
 
 Play solo: one player and three clearly identified bots.
-Host a table: the waiting room shows your cast. Use Invite at the top right to
-open the QR/code panel; phones join on the same Wi-Fi with the room code filled in.
+Host a table: the waiting room immediately shows a QR. Scan on the same Wi-Fi;
+the first phone becomes the room host and chooses mode, punishment and bot fill.
 Fill empty seats with bots, or turn it off for 2-4 friends with no AI opponents.
 The PC is the shared table. Everyone, including the host, joins on a phone.
 Private hands stay on phones. Two players sit opposite.
 The animated standings rank players by wins and show who moves up or down.
 Scores survive rematches until you leave the room; winners have a cast-specific line.
-Starting enters the table immediately. Invite reopens the QR without covering normal play.
+Start from the host phone. Quick rules are on for the first game: one page appears
+on the TV while phones say Look at the TV. The host taps Continue when ready.
+The host can skip the intro by unchecking Quick rules, or turn it back on next game.
+Play again is on the host phone too. The in-game Invite control reopens the TV QR.
+The phone host keeps control through the reconnect grace; after it expires,
+another connected player inherits room controls automatically.
 Phones have 10 seconds to reconnect. After that, bot-fill rooms replace the missing
 player with a bot; friends-only rooms count the departure as a forfeit.
 Play online: sign in to the Steam desktop client, then host or join a table.

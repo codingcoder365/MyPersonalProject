@@ -24,7 +24,7 @@ function imagePaths(html){return [...html.matchAll(/<img[^>]+src="([^"]+)"/g)].m
 function packPath(pack,code){return 'art/cards/'+(pack==='classic'?'':pack+'/')+code+'.png';}
 
 function setup(mode='deck',storedPack,settings={}){
-  const nodes=new Map(),counts=[],actions=[],emotes=[],muteChanges=[],storage=new Map(),listeners=new Map(),timers=new Map();
+  const nodes=new Map(),counts=[],actions=[],emotes=[],roomActions=[],muteChanges=[],storage=new Map(),listeners=new Map(),timers=new Map();
   let now=1000,timerId=0;
   if(storedPack) storage.set('liarsden-card-pack',storedPack);
   if(settings.muted) storage.set('liarsden-emotes-muted','1');
@@ -39,6 +39,7 @@ function setup(mode='deck',storedPack,settings={}){
     setTimeout:(fn,delay)=>{const id=++timerId;timers.set(id,{fn,due:now+delay});return id;},clearTimeout:id=>timers.delete(id)};
   vm.runInNewContext(source,context,{filename:'ui.js'});
   const ui=context.window.LD_UI.create(host,{role:settings.role||'player',onSelection:n=>counts.push(n),send:a=>actions.push(JSON.parse(JSON.stringify(a))),
+    onRoomAction:action=>roomActions.push(action),
     onEmote:settings.role==='host'?null:id=>emotes.push(id),onEmoteMute:muted=>muteChanges.push(muted)});
   let view={v:1,mode,me:0,turn:0,phase:'turn',over:false,myTurn:true,house:'',msg:'',bubbles:{},fx:null,scene:null,switched:false,
     players:[0,1,2,3].map(pid=>({pid,name:'Player'+pid,emoji:'x',alive:true,cards:4,shots:0,bet:1,folded:false})),
@@ -47,9 +48,49 @@ function setup(mode='deck',storedPack,settings={}){
   const click=(act,i,id)=>{const button=node('[data-act="'+act+'"]');button.disabled=false;button.dataset={act,i:String(i),emote:id};host.onclick({target:{closest:()=>button}});};
   const render=(change,metadata)=>{view={...view,...change};ui.render(view,metadata);};
   const advance=ms=>{now+=ms;for(const [id,timer] of [...timers]) if(timer.due<=now){timers.delete(id);timer.fn();}};
-  return {ui,counts,actions,emotes,muteChanges,click,render,node,host,storage,listeners,timers,advance,
+  return {ui,counts,actions,emotes,roomActions,muteChanges,click,render,node,host,storage,listeners,timers,advance,
     roomScoreHTML:context.window.LD_UI.roomScoreHTML,createRoomScore:context.window.LD_UI.createRoomScore};
 }
+
+test('room ownership transfers in place without changing selected cards or the poker picker',()=>{
+  const p=setup();p.click('sel',0);p.click('sel',2);
+  p.render({}, {roomControls:true,phoneHost:false,phoneHostName:'Friend'});
+  p.click('room-invite');assert.deepEqual(p.roomActions,[]);assert.equal(p.node('[data-act="room-invite"]').hidden,true);
+  p.render({}, {roomControls:true,phoneHost:true,phoneHostName:'Player0'});
+  assert.equal(p.node('[data-act="room-invite"]').hidden,false);p.click('room-invite');assert.deepEqual(p.roomActions,['invite']);
+  p.click('room-again');assert.deepEqual(p.roomActions,['invite'],'An active table cannot request a rematch.');
+  assert.deepEqual(p.counts,[1,2]);assert.equal((p.node('.controls').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
+  p.render({}, {roomControls:true,phoneHost:false});p.click('room-invite');assert.deepEqual(p.roomActions,['invite']);
+  p.render({}, {});assert.equal(p.node('[data-act="room-invite"]').hidden,true);
+  p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[0,2]}]);
+  const poker=setup('poker');poker.click('pick');poker.render({}, {roomControls:true,phoneHost:true});poker.click('room-invite');
+  assert.deepEqual(poker.counts,[1]);assert.equal((poker.node('.controls').innerHTML.match(/data-act="swap"/g)||[]).length,2);
+  poker.click('swap',1);assert.deepEqual(poker.actions,[{type:'switch',idx:1}]);
+});
+
+test('only the current phone host sees and sends rematch; transfer does not replay score wins',()=>{
+  const p=setup(),result={winner:1,name:'Friend',emoji:'🦊'},scores=[{id:1,name:'Friend',emoji:'🦊',wins:1,human:true}];
+  p.render({over:true,myTurn:false,result},{roomControls:true,phoneHost:false,phoneHostName:'<b>Friend</b>',scores,matches:1});
+  assert.doesNotMatch(p.node('.ovbox').innerHTML,/data-act="room-again"/);assert.match(p.node('.ovbox').innerHTML,/&lt;b&gt;Friend&lt;\/b&gt;/);
+  p.click('room-again');assert.deepEqual(p.roomActions,[]);
+  p.render({}, {roomControls:true,phoneHost:true,phoneHostName:'Player0',scores,matches:1});
+  assert.match(p.node('.ovbox').innerHTML,/data-act="room-again"/);assert.equal(p.timers.size,0);
+  p.click('room-again');assert.deepEqual(p.roomActions,['rematch']);assert.deepEqual(p.actions,[]);assert.deepEqual(p.emotes,[]);
+  p.render({}, {roomControls:true,phoneHost:false,phoneHostName:'Friend',scores,matches:1});
+  assert.doesNotMatch(p.node('.ovbox').innerHTML,/data-act="room-again"/);p.click('room-again');assert.deepEqual(p.roomActions,['rematch']);
+  const watcher=setup('deck',null,{role:'host'});watcher.render({me:-1,hand:[],over:true,myTurn:false,result},{roomControls:true,phoneHost:true});
+  watcher.click('room-again');watcher.click('room-invite');assert.deepEqual(watcher.roomActions,[],'Spectator UI never grants owner controls.');
+});
+
+test('the rules-only TV cue does not replace private gameplay or expose future pull outcomes',()=>{
+  const p=setup();p.render({phase:'busy',myTurn:false,scene:{id:88,kind:'pull',stage:'spin',pid:1,why:'called it wrong',odds:'1 in 6',dead:true,jam:true,line:'hidden future'}},
+    {roomControls:true,phoneHost:true,punishment:'moonshine'});
+  assert.doesNotMatch(p.host.innerHTML+p.node('.ovbox').innerHTML+p.node('.controls').innerHTML,/Look at the TV|hidden future|SPIKED!/);
+  assert.match(p.node('.controls').innerHTML,/data-act="sel"[^>]*disabled/,'Busy shared scenes do not invent playable actions.');
+  assert.match(p.host.innerHTML,/data-act="emotes"/);p.click('emote',null,'suspect');assert.deepEqual(p.emotes,['suspect']);
+  p.render({phase:'turn',myTurn:true,scene:null},{roomControls:true,phoneHost:true});p.click('sel',1);
+  assert.deepEqual(p.counts,[1]);assert.deepEqual(p.actions,[]);
+});
 
 test('six emotes use their own cooldown without clearing or submitting a selected hand',()=>{
   const p=setup();p.click('sel',0);p.click('sel',2);
