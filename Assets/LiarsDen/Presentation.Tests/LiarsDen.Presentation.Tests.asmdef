@@ -4,8 +4,10 @@
     "references": [
         "LiarsDen.Core",
         "LiarsDen.Net",
+        "LiarsDen.Steam",
         "LiarsDen.Presentation",
         "UnityEngine.UI",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],

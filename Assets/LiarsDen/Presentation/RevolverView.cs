@@ -33,12 +33,18 @@ namespace LiarsDen.Presentation
         Transform model, cylinder, hammer, hand;
         float axisSign = 1f; // +1 if the import kept the barrel on +X, -1 if it mirrored it
         float cylinderAngle, spinStart, prepareAge, hammerAngle, handAmount;
-        bool presented, shaking, resolved;
+        bool presented, shaking, resolved, newPresentation, returning;
         int servingSide;
         Vector3 shoulder;
+        DealerMotion.Plan plan;
+        Vector3 preparePos, returnFrom;
+        Quaternion prepareRot, returnRotation;
+        float returnAge;
+        int presentationSerial;
         // The public result arrives no sooner than 1.7 seconds. Finish the mechanism early,
         // leaving a visible, motionless beat without predicting when/how the result will arrive.
         public const float CylinderSpinSeconds = .95f;
+        const float EnterSeconds = .28f, AimSeconds = .16f, ReturnSeconds = .24f;
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
 
         public bool Shaking
@@ -53,18 +59,20 @@ namespace LiarsDen.Presentation
                     prepareAge = 0;
                     spinStart = Mathf.Round(cylinderAngle / 60f) * 60f;
                     resolved = false;
+                    newPresentation = true;
                 }
                 else FinishPull();
             }
         }
         public bool CylinderSpinning => shaking && !resolved && prepareAge < CylinderSpinSeconds;
+        public bool Aiming => presented && (resolved || prepareAge >= CylinderSpinSeconds);
         public bool HammerCocked => !resolved && Mathf.Abs(hammerAngle) > HammerCockDegrees - 1;
         public float CylinderAngle => cylinderAngle;
         public bool Presented => presented;
         public DealerPresence Presence => new DealerPresence
         {
             Active = HandVisible && handAmount > .001f, Position = shoulder, Hand = hand ? hand.position : transform.position,
-            Side = servingSide, Weight = handAmount, Variation = 0
+            Side = servingSide, Weight = handAmount, Variation = plan.Variation
         };
 
         /// <summary>True when the Blender model replaced the primitive placeholder.</summary>
@@ -90,18 +98,28 @@ namespace LiarsDen.Presentation
 
         public void Present(Vector3 head)
         {
+            // Repeated public snapshots must not recapture a moving close-up camera or restart entry.
+            if (presented && !newPresentation) return;
             if (!cam) cam = Camera.main;
             var right = cam ? cam.transform.right : Vector3.right;
             var toCam = cam ? (cam.transform.position - head).normalized : Vector3.back;
-            // Held above and to the outer side (the empty side of the table for this seat), angled down into the
-            // temple: the Devil's arm reaches in from the upper corner instead of across the next player's face.
-            float side = head.x < 0 ? -1f : 1f;
-            servingSide = (int)side;
-            shoulder = new Vector3(side * 3.15f, head.y + .15f, -.2f);
-            targetPos = head + right * (0.5f * side) + toCam * 0.22f + Vector3.up * 0.27f;
+            plan = DealerMotion.Begin(new Vector3(0, .82f, .2f), head, presentationSerial++, cam);
+            servingSide = plan.Side;
+            shoulder = plan.Source;
+            // Enter from the same low-right House position as the vial and tray. The barrel is
+            // prepared low, then aimed only after the cylinder has settled, before the public result.
+            targetPos = head + right * .50f + toCam * .22f + Vector3.up * .27f;
             var dir = (head - targetPos).normalized;
             // Align local +X (the barrel) with dir, grip pointing down.
             targetRot = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(0f, -90f, 0f);
+            preparePos = targetPos + right * .22f + toCam * .16f - Vector3.up * .38f;
+            prepareRot = targetRot * Quaternion.Euler(0, 0, 24);
+            curPos = shoulder;
+            curRot = prepareRot;
+            transform.SetPositionAndRotation(curPos, curRot);
+            handAmount = 0;
+            if (hand) hand.gameObject.SetActive(false);
+            returning = newPresentation = false;
             presented = true;
         }
 
@@ -110,10 +128,18 @@ namespace LiarsDen.Presentation
 
         public void GoHome()
         {
+            if (presented)
+            {
+                returning = true;
+                returnAge = 0;
+                returnFrom = curPos;
+                returnRotation = curRot;
+            }
+            presented = false;
+            newPresentation = false;
+            Shaking = false;
             targetPos = homePos;
             targetRot = homeRot;
-            Shaking = false;
-            presented = false;
         }
 
         public void Kick()
@@ -130,6 +156,13 @@ namespace LiarsDen.Presentation
             shake = 0;
             cylinderAngle = Mathf.Round(cylinderAngle / 60f) * 60f;
             hammerAngle = 0;
+            // An early/late public result cannot fire while the prop is still entering or preparing.
+            if (presented)
+            {
+                curPos = targetPos;
+                curRot = targetRot;
+                transform.SetPositionAndRotation(curPos, curRot);
+            }
             if (cylinder) cylinder.localRotation = Quaternion.Euler(cylinderAngle, 0, 0);
             if (hammer) hammer.localRotation = Quaternion.identity;
         }
@@ -140,9 +173,43 @@ namespace LiarsDen.Presentation
             if (shaking && !resolved) prepareAge += dt;
             shake = Mathf.MoveTowards(shake, CylinderSpinning ? .3f : 0f, dt * 5f);
             kick = Mathf.MoveTowards(kick, 0f, dt * 3f);
-            float k = 1f - Mathf.Exp(-dt * 7f);
-            curPos = Vector3.Lerp(curPos, targetPos, k);
-            curRot = Quaternion.Slerp(curRot, targetRot, k);
+            if (presented && shaking && !resolved)
+            {
+                if (prepareAge < EnterSeconds)
+                {
+                    curPos = DealerMotion.Path(plan.Source, preparePos, prepareAge / EnterSeconds, plan);
+                    curRot = prepareRot;
+                }
+                else
+                {
+                    float aiming = Mathf.Clamp01((prepareAge - CylinderSpinSeconds) / AimSeconds);
+                    curPos = DealerMotion.Path(preparePos, targetPos, aiming, plan);
+                    curRot = Quaternion.Slerp(prepareRot, targetRot, Mathf.SmoothStep(0, 1, aiming));
+                }
+            }
+            else if (presented)
+            {
+                curPos = targetPos;
+                curRot = targetRot;
+            }
+            else if (returning)
+            {
+                returnAge += dt;
+                curPos = DealerMotion.Path(returnFrom, plan.Source, returnAge / ReturnSeconds, plan);
+                curRot = returnRotation;
+                if (returnAge >= ReturnSeconds)
+                {
+                    returning = false;
+                    curPos = homePos;
+                    curRot = homeRot;
+                }
+            }
+            else
+            {
+                float k = 1f - Mathf.Exp(-dt * 7f);
+                curPos = Vector3.Lerp(curPos, targetPos, k);
+                curRot = Quaternion.Slerp(curRot, targetRot, k);
+            }
             float t = Time.time * 30f;
             var jitter = new Vector3(Mathf.PerlinNoise(t, 1f) - 0.5f, Mathf.PerlinNoise(2f, t) - 0.5f, 0f) * 0.035f * shake;
             var rot = curRot * Quaternion.Euler(0f, 0f, 35f * kick);
@@ -177,15 +244,8 @@ namespace LiarsDen.Presentation
                 handAmount = Mathf.MoveTowards(handAmount, presented ? 1f : 0f, dt * (presented ? 3.2f : 4.5f));
                 bool on = handAmount > 0.001f;
                 if (hand.gameObject.activeSelf != on) hand.gameObject.SetActive(on);
-                if (on) hand.localScale = Vector3.one * EaseOutBack(handAmount);
+                if (on) hand.localScale = Vector3.one;
             }
-        }
-
-        static float EaseOutBack(float x)
-        {
-            const float c1 = 1.70158f, c3 = c1 + 1f;
-            float u = x - 1f;
-            return 1f + c3 * u * u * u + c1 * u * u;
         }
 
         // ---------- model ----------
@@ -271,6 +331,13 @@ namespace LiarsDen.Presentation
         void OnDestroy()
         {
             foreach (var m in materials.Values) if (m) Destroy(m);
+        }
+
+        void OnDisable()
+        {
+            presented = returning = shaking = newPresentation = false;
+            handAmount = shake = kick = 0;
+            if (hand) hand.gameObject.SetActive(false);
         }
     }
 }

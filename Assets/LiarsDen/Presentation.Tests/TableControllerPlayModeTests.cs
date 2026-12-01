@@ -175,7 +175,9 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(UnityEngine.Object.FindAnyObjectByType<CasinoAtmosphere>().TryRingBell(ray), Is.True,
                 "Table geometry must not block interaction with the bell.");
             yield return null;
-            Assert.That(ComponentAt<Text>("HUD/Toast/Text").text, Does.Contain("The House:"));
+            Assert.That(ComponentAt<Text>("Room interaction hint").text, Does.Contain("The House:"));
+            Assert.That(ComponentAt<Text>("Room interaction hint").raycastTarget, Is.False,
+                "Room flavor never blocks a card or uses the rejected-action toast.");
         }
 
         [UnityTest]
@@ -339,8 +341,11 @@ namespace LiarsDen.Presentation.Tests
             reactions.Apply(view);yield return null;
             Assert.That(actors[1].Reaction,Is.EqualTo(CharacterReaction.Play));
             Assert.That(actors[1].Expression,Is.EqualTo("smug")); // No truth information was available.
-            view.Scene=new LiarsDen.Core.Scene{Id=1,Kind=SceneKind.DeckReveal,Accused=1,Caller=2,Lied=true};
+            view.Scene=new LiarsDen.Core.Scene{Id=1,Kind=SceneKind.DeckReveal,Accused=1,Caller=2,Lied=true,
+                Cards=new List<Card>{Card.Queen},Truth=new List<bool>{false}};
             reactions.Apply(view);yield return null;
+            Assert.That(actors[1].Reaction,Is.EqualTo(CharacterReaction.Idle),"The cast waits while the played card opens.");
+            yield return WaitUntil(()=>actors[1].Reaction==CharacterReaction.Caught,"public verdict reaction follows the shared card-flip delay");
             Assert.That(actors[1].Expression,Is.EqualTo("shocked"));
             Assert.That(actors[2].Reaction,Is.EqualTo(CharacterReaction.Gloat));
             view.Scene=new LiarsDen.Core.Scene{Id=2,Kind=SceneKind.Pull,Pid=1,Stage=PullStage.Spin};

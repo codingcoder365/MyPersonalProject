@@ -19,7 +19,7 @@ namespace LiarsDen.Presentation
         MaterialPropertyBlock properties;
         DealerPresence lastService;
         float age = Duration, serviceWeight, lean;
-        int dealSide = -1, dealVariation;
+        int dealSide = 1, dealVariation;
         bool armed, followingService;
 
         /// <summary>World-space source/hand pose from the public tray/spike animation; sampled in LateUpdate.</summary>
@@ -58,7 +58,7 @@ namespace LiarsDen.Presentation
             }
             if (!deal || !isActiveAndEnabled || !EnsureVisuals()) return;
             age = 0;
-            dealSide = view.Turn < 2 ? -1 : 1;
+            dealSide = 1;
             dealVariation = Variant(view.Fx.N);
             if (serviceWeight <= .001f) DrawDeal();
         }
@@ -165,7 +165,8 @@ namespace LiarsDen.Presentation
             var reach = pose.Hand - pose.Position;
             float side = pose.Side;
             float variant = pose.Variation - 1;
-            // Keep the shadow on the shoulder's latched side. Crossing the table with the hand cannot flip it.
+            // All actual gestures enter from the right. Follow their latched anchor and reach;
+            // neither a destination on the left nor a moving camera can switch the shadow's origin.
             float origin = side * (1.65f + Mathf.Clamp(Mathf.Abs(pose.Position.x) - 2.5f, 0, 1.2f) * .25f);
             float x = Mathf.Clamp(origin + Mathf.Clamp(reach.x * .05f, -.16f, .16f), -2.1f, 2.1f);
             float y = .26f + Mathf.Clamp((pose.Position.y - 1.35f) * .05f + reach.y * .035f, -.035f, .035f);

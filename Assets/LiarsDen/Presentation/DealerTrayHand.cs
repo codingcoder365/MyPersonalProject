@@ -37,14 +37,14 @@ namespace LiarsDen.Presentation
         public void SetPassPose(Vector3 trayCenter, Vector3 travelDirection, float progress)
         {
             if (!hand) return;
-            if (!planned) Begin(DealerMotion.Begin(Vector3.zero, trayCenter, 0));
+            if (!planned) Begin(DealerMotion.Begin(new Vector3(0, trayCenter.y, 0), trayCenter, 0));
             progress = Mathf.Clamp01(progress);
             float weight = DealerMotion.Weight(progress);
             if (weight < .015f) { Hide(); return; }
             var outward = DealerMotion.Outward(trayCenter, plan);
             var contact = trayCenter + outward * .29f + Vector3.up * .025f;
-            // Start at the standing dealer's side, not just next to the board. This also makes the
-            // hand's visible approach and the shadow's shoulder anchor describe the same reach.
+            // The lower-right entry was captured before any close-up or orbit. Its matching
+            // shadow uses this same anchor throughout approach, contact and withdrawal.
             var outside = plan.Source;
             Vector3 position;
             if (progress < .22f)
@@ -59,7 +59,7 @@ namespace LiarsDen.Presentation
         public void SetPose(Vector3 trayCenter, Vector3 travelDirection, float visibility)
         {
             if (!hand) return;
-            if (!planned) Begin(DealerMotion.Begin(Vector3.zero, trayCenter, 0));
+            if (!planned) Begin(DealerMotion.Begin(new Vector3(0, trayCenter.y, 0), trayCenter, 0));
             visibility = Mathf.Clamp01(visibility);
             if (visibility < .015f) { Hide(); return; }
             var reach = DealerMotion.Outward(trayCenter, plan);

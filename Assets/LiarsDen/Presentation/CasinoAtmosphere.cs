@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.UI;
 
 namespace LiarsDen.Presentation
 {
@@ -52,12 +53,35 @@ namespace LiarsDen.Presentation
         readonly Vector3[] diceHomes = new Vector3[2];
         readonly System.Random toyRandom = new System.Random(7651);
         int diceRolls;
+        bool toysAllowed = true;
+        float bellReadyAt, hintUntil = -1;
+        Text toyHint;
+        CanvasGroup toyHintGroup;
+        RectTransform hintCanvasRoot;
+        Canvas hintCanvas;
+        Vector3 hintPoint;
+        string hintMessage;
         public float Tension => danger;
+        public bool ToysAvailable => toysAllowed;
 
         public void Apply(GameView view)
         {
             dangerTarget = PublicStakes.Danger(view);
             holdingBreath = PublicStakes.HoldingBreath(view);
+            if (view == null)
+            {
+                hintUntil = -1; hintMessage = null;
+                if (toyHintGroup) toyHintGroup.alpha = 0;
+            }
+            bool allowed = view == null || (!view.Over && view.Scene == null);
+            if (toysAllowed && !allowed)
+            {
+                hintUntil = -1; hintMessage = null;
+                if (toyHintGroup) toyHintGroup.alpha = 0;
+                if (!stormSfx) stormSfx = FindAnyObjectByType<Sfx>();
+                if (stormSfx) stormSfx.StopToySounds();
+            }
+            toysAllowed = allowed;
         }
         int advice;
         readonly string[] adviceLines = {
@@ -429,6 +453,13 @@ namespace LiarsDen.Presentation
                 glow.transform.localPosition = new Vector3(0, .65f, .28f);
                 jukeboxLight = glow.GetComponent<Light>(); jukeboxLight.type = LightType.Point;
                 jukeboxLight.color = new Color(1, .58f, .26f); jukeboxLight.range = 2.3f; jukeboxLight.intensity = .40f;
+                // This material belongs only to this indicator. The imported GlowAmber is the pendant bulb.
+                jukeboxGlow = Mat("Jukebox amber indicator", "bc945a", 0, 0, true);
+                jukeboxGlowColor = jukeboxGlow.color;
+                Shape("Jukebox indicator bezel", PrimitiveType.Sphere, new Vector3(.25f, .75f, .277f),
+                    new Vector3(.063f, .063f, .022f), brass, jukebox);
+                Shape("Jukebox amber indicator", PrimitiveType.Sphere, new Vector3(.25f, .75f, .290f),
+                    new Vector3(.042f, .042f, .021f), jukeboxGlow, jukebox);
             }
             SpawnProp("FramedPortrait", new Vector3(-5.58f, 1.63f, 4.14f), new Vector3(0, 180, 8), .76f);
             SpawnProp("WoodCrate", new Vector3(-4.90f, .025f, 2.71f), new Vector3(0, 163, 0), 1);
@@ -502,7 +533,6 @@ namespace LiarsDen.Presentation
             {
                 material.SetTexture("_BaseMap", wood.GetTexture("_BaseMap")); material.SetTextureScale("_BaseMap", new Vector2(1, 2));
             }
-            if (glow) { jukeboxGlow = material; jukeboxGlowColor = material.color; }
             propMaterials[name] = material; return material;
         }
 
@@ -648,17 +678,25 @@ namespace LiarsDen.Presentation
             if (jukeboxLight) jukeboxLight.intensity = .40f * (1 - breath * .45f) * (adaptiveMusic && !adaptiveMusic.JukeboxEnabled ? .20f : 1) + jukeboxBump * .22f;
             UpdateLuckyDice(t);
             bool over = false;
+            string hoverText = null;
+            Vector3 hoverPoint = Vector3.zero;
             var mouse = Mouse.current; var cam = Camera.main;
-            if (mouse != null && cam && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
+            if (toysAllowed && mouse != null && cam && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
             {
                 var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
                 // Set dressing has coarse primitive colliders. Pick the interactive prop's own shape.
                 over = bellHit && bellHit.Raycast(ray, out var hit, 30);
+                if (jukeboxHit && jukeboxHit.Raycast(ray, out hit, 30))
+                { hoverText = adaptiveMusic && !adaptiveMusic.JukeboxEnabled ? "Click · wake the jukebox" : "Click · pause the jukebox"; hoverPoint = jukeboxHit.bounds.center; }
+                else if (diceHit && diceHit.Raycast(ray, out hit, 30))
+                { hoverText = "Click · roll the lucky dice"; hoverPoint = diceHit.bounds.center; }
+                else if (over) { hoverText = "Click · ask the House"; hoverPoint = bellHit.bounds.center; }
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
-                    if (!TryToggleJukebox(ray) && !holdingBreath && !TryRollDice(ray) && over) TryRingBell(ray);
+                    if (!TryToggleJukebox(ray) && !TryRollDice(ray) && over) TryRingBell(ray);
                 }
             }
+            UpdateToyHint(hoverText, hoverPoint, t);
             hover = Mathf.MoveTowards(hover, over ? 1 : 0, Time.unscaledDeltaTime * 5);
             bellSpring = Mathf.MoveTowards(bellSpring, 0, Time.unscaledDeltaTime * 1.8f);
             if (bell)
@@ -703,27 +741,29 @@ namespace LiarsDen.Presentation
 
         public bool TryRingBell(Ray ray)
         {
-            if (!bellHit || !bellHit.Raycast(ray, out var hit, 30)) return false;
+            if (!toysAllowed || !bellHit || !bellHit.Raycast(ray, out var hit, 30)) return false;
+            if (Time.unscaledTime < bellReadyAt) return true;
+            bellReadyAt = Time.unscaledTime + .8f;
             bellSpring = 1;
-            var hud = FindAnyObjectByType<Hud>(); if (hud) hud.Toast(adviceLines[advice++ % adviceLines.Length]);
+            ShowToyHint(adviceLines[advice++ % adviceLines.Length], bellHit.bounds.center);
             var sfx = FindAnyObjectByType<Sfx>(); if (sfx) sfx.Bell();
             return true;
         }
 
         public bool TryToggleJukebox(Ray ray)
         {
-            if (!jukeboxHit || !jukeboxHit.Raycast(ray, out var hit, 30)) return false;
+            if (!toysAllowed || !jukeboxHit || !jukeboxHit.Raycast(ray, out var hit, 30)) return false;
             var music = FindAnyObjectByType<AdaptiveMusic>();
             if (!music) return false;
             music.SetJukeboxEnabled(!music.JukeboxEnabled); jukeboxBump = 1;
-            var hud = FindAnyObjectByType<Hud>(); if (hud) hud.Toast(music.JukeboxEnabled ? "The jukebox: one more bad decision." : "The jukebox takes a smoke break.");
+            ShowToyHint(music.JukeboxEnabled ? "The jukebox: one more bad decision." : "The jukebox takes a smoke break.", jukeboxHit.bounds.center);
             var sound = FindAnyObjectByType<Sfx>(); if (sound) sound.Tap();
             return true;
         }
 
         public bool TryRollDice(Ray ray)
         {
-            if (!diceHit || !diceHit.Raycast(ray, out var hit, 30)) return false;
+            if (!toysAllowed || !diceHit || !diceHit.Raycast(ray, out var hit, 30)) return false;
             if (Time.unscaledTime - toyStarted < .85f) return true;
             toyStarted = Time.unscaledTime;
             for (int i = 0; i < 2; i++)
@@ -732,7 +772,7 @@ namespace LiarsDen.Presentation
                 diceTo[i] = Quaternion.Euler(toyRandom.Next(4) * 90, toyRandom.Next(4) * 90 + (i == 0 ? 12 : -16), toyRandom.Next(4) * 90);
             }
             string[] lines = { "Lucky dice. Unlucky owner.", "The House: purely decorative luck.", "Still better odds than the roof.", "These dice have seen things." };
-            var hud = FindAnyObjectByType<Hud>(); if (hud) hud.Toast(lines[diceRolls++ % lines.Length]);
+            ShowToyHint(lines[diceRolls++ % lines.Length], diceHit.bounds.center);
             var sound = FindAnyObjectByType<Sfx>(); if (sound) sound.Tap();
             return true;
         }
@@ -750,8 +790,50 @@ namespace LiarsDen.Presentation
             }
         }
 
+        void ShowToyHint(string text, Vector3 point)
+        {
+            hintMessage = text; hintPoint = point; hintUntil = Time.unscaledTime + 2.1f;
+            UpdateToyHint(null, point, Time.unscaledTime);
+        }
+
+        void UpdateToyHint(string hoverText, Vector3 hoverPoint, float now)
+        {
+            bool response = now < hintUntil;
+            string text = toysAllowed ? response ? hintMessage : hoverText : null;
+            if (text != null && !toyHint)
+            {
+                var ui = GameObject.Find("UI");
+                if (!ui || !ui.TryGetComponent<Canvas>(out hintCanvas)) return;
+                hintCanvasRoot = (RectTransform)ui.transform;
+                toyHint = Ui.Label(hintCanvasRoot, "Room interaction hint", "", 20, PlaceholderArt.Bone,
+                    TextAnchor.MiddleCenter, FontStyle.Normal, true);
+                toyHint.supportRichText = false;
+                toyHint.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 0), Vector2.zero, new Vector2(380, 52));
+                toyHintGroup = toyHint.gameObject.AddComponent<CanvasGroup>();
+                toyHintGroup.blocksRaycasts = toyHintGroup.interactable = false; toyHintGroup.alpha = 0;
+            }
+            if (!toyHint || !toyHintGroup) return;
+            if (text != null && toyHint.text != text) toyHint.text = text;
+            var cam = Camera.main;
+            var point = cam ? cam.WorldToScreenPoint(response ? hintPoint : hoverPoint) : Vector3.zero;
+            bool show = text != null && cam && point.z > 0;
+            toyHintGroup.alpha = Mathf.MoveTowards(toyHintGroup.alpha, show ? 1 : 0, Time.unscaledDeltaTime * 8);
+            if (!show) return;
+            var uiCamera = hintCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : hintCanvas.worldCamera;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(hintCanvasRoot, point, uiCamera, out var local))
+            {
+                var bounds = hintCanvasRoot.rect;
+                local.x = Mathf.Clamp(local.x, bounds.xMin + 200, bounds.xMax - 200);
+                local.y = Mathf.Clamp(local.y + 28, bounds.yMin + 18, bounds.yMax - 68);
+                toyHint.rectTransform.anchoredPosition = local;
+            }
+        }
+
+        void OnDisable() { if (toyHintGroup) toyHintGroup.alpha = 0; }
+
         void OnDestroy()
         {
+            if (toyHint) Destroy(toyHint.gameObject);
             RenderSettings.ambientMode = oldAmbientMode; RenderSettings.ambientLight = oldAmbient;
             foreach (var state in oldLights) if (state.Light) { state.Light.color = state.Color; state.Light.intensity = state.Intensity; state.Light.enabled = state.Enabled; }
             foreach (var pair in originalMaterials) if (pair.Key) pair.Key.sharedMaterials = pair.Value;

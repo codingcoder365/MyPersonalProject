@@ -185,6 +185,7 @@ namespace LiarsDen.Presentation
             tableReveal = TableReveal.Create(canvasRoot, cam, tableCenter + new Vector3(0, 0, -.6f));
             tableReveal.PilePoint = partyPile;
             overlay.DeckRevealReady = tableReveal.IsReadyFor;
+            castReactions.DeckRevealReady = tableReveal.IsReadyFor;
 
             ShowMenu();
             if (autoStart) StartGame(mode);
@@ -192,6 +193,7 @@ namespace LiarsDen.Presentation
 
         void ShowMenu()
         {
+            CancelRevealCues();
             tableReveal?.Clear();
             roomInvite?.Close();
             roomInvite?.SetRoom(null, null);
@@ -268,6 +270,7 @@ namespace LiarsDen.Presentation
 
         void ShowLobby()
         {
+            CancelRevealCues();
             tableReveal?.Clear();
             roomInvite?.Close();
             quickRules?.Hide();
@@ -308,6 +311,7 @@ namespace LiarsDen.Presentation
 
         void StopHosting()
         {
+            CancelRevealCues();
             // Scene teardown may destroy the UI before its controller.
             if (tableReveal) tableReveal.Clear();
             if (overlay) overlay.SetRoomScore(null, 0);
@@ -327,6 +331,7 @@ namespace LiarsDen.Presentation
 
         void BeginTable(GameView incoming = null)
         {
+            CancelRevealCues();
             tableReveal?.Clear();
             roomInvite?.Close();
             quickRules?.Hide();
@@ -398,7 +403,7 @@ namespace LiarsDen.Presentation
         {
             bool lessonVisible = tutorial && tutorial.Active;
             DisplaySettings.AvoidTutorial(lessonVisible);
-            hud.SetHouseLineVisible(!lessonVisible);
+            hud.SetHouseLineVisible(!lessonVisible && !RevealCuesPending);
             bool changed = false;
             long now = NowMs();
             UpdateComms();
@@ -459,6 +464,7 @@ namespace LiarsDen.Presentation
         void RenderView(GameView v)
         {
             bool first = lastVersion < 0;
+            TrackRevealCues(v);
 
             music.Apply(v);
             atmosphere.Apply(v);
@@ -488,7 +494,7 @@ namespace LiarsDen.Presentation
                 else if (v.Fx.N != lastFx)
                 {
                     lastFx = v.Fx.N;
-                    OnFx(v);
+                    if (!QueueRevealFx(v)) OnFx(v);
                 }
             }
             for (int i = 0; i < 4; i++)
@@ -499,7 +505,7 @@ namespace LiarsDen.Presentation
                 else if (b.N != lastBubble[i])
                 {
                     lastBubble[i] = b.N;
-                    hud.ShowBubble(i, b.Text);
+                    if (!QueueRevealBubble(i, b.Text)) hud.ShowBubble(i, b.Text);
                 }
             }
             string key = v.Scene == null ? "" : v.Scene.Id + ":" + v.Scene.Stage;

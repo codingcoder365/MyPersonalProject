@@ -156,7 +156,11 @@ namespace LiarsDen.Presentation
                 .Replace("You calls ", "You call ")
                 .Replace("You takes ", "You take ")
                 .Replace("You claims ", "You claim ")
-                .Replace("You was ", "You were ");
+                .Replace("You was ", "You were ")
+                // Moonshine wording (PunishmentSettings.PresentMessage) and drink/pull phrasings.
+                .Replace("You reaches ", "You reach ")
+                .Replace("You drinks ", "You drink ")
+                .Replace("You pulls ", "You pull ");
         }
 
         /// <summary>Escape text so player names can't inject rich-text tags.</summary>

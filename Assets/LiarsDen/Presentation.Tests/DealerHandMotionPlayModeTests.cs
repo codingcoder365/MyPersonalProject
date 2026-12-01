@@ -27,7 +27,11 @@ namespace LiarsDen.Presentation.Tests
                 shadow.Apply(new GameView { Mode = GameMode.Deck, Phase = Phase.Turn, Deck = new DeckView() });
                 foreach (int side in new[] { -1, 1 })
                 {
+                    camera.transform.SetPositionAndRotation(new Vector3(0, 2.75f, -4.9f),
+                        Quaternion.LookRotation(new Vector3(0, .9f, .3f) - new Vector3(0, 2.75f, -4.9f)));
                     var plan = DealerMotion.Begin(new Vector3(0, .82f, 0), new Vector3(side, .82f, .2f), side < 0 ? 0 : 1);
+                    var entry = camera.WorldToViewportPoint(plan.Source);
+                    Assert.That(entry.x, Is.GreaterThan(1)); Assert.That(entry.y, Is.LessThan(0));
                     hand.Begin(plan);
                     for (int sample = 0; sample <= 8; sample++)
                     {
@@ -35,7 +39,7 @@ namespace LiarsDen.Presentation.Tests
                         hand.SetPassPose(tray, Vector3.right, .5f);
                         Assert.That(hand.Visible, Is.True, "The original hand model must be available.");
                         Assert.That(hand.Presence.Active, Is.True);
-                        Assert.That(hand.Presence.Side, Is.EqualTo(side));
+                        Assert.That(hand.Presence.Side, Is.EqualTo(1));
                         Assert.That(hand.Presence.Position, Is.EqualTo(plan.Source));
                         Assert.That(hand.Presence.Variation, Is.EqualTo(plan.Variation));
                         var pose = hand.transform.position;
@@ -86,6 +90,8 @@ namespace LiarsDen.Presentation.Tests
             try
             {
                 Assert.That(spike.HasModel, Is.True);
+                camera.transform.SetPositionAndRotation(new Vector3(0, 2.75f, -4.9f),
+                    Quaternion.LookRotation(new Vector3(0, .9f, .3f) - new Vector3(0, 2.75f, -4.9f)));
                 spike.TableCenter = new Vector3(0, .82f, 0);
                 var drops = new List<int>();
                 spike.Visit(new[] { new Vector3(-1, .9f, .2f), new Vector3(1, .9f, .2f) }, drops.Add);
@@ -98,8 +104,13 @@ namespace LiarsDen.Presentation.Tests
                     yield return null;
                     var presence = spike.Presence;
                     if (!presence.Active) continue;
-                    if (!latched) { origin = presence.Position; latched = true; }
-                    Assert.That(presence.Side, Is.EqualTo(-1));
+                    if (!latched)
+                    {
+                        origin = presence.Position; latched = true;
+                        var entry = camera.WorldToViewportPoint(origin);
+                        Assert.That(entry.x, Is.GreaterThan(1)); Assert.That(entry.y, Is.LessThan(0));
+                    }
+                    Assert.That(presence.Side, Is.EqualTo(1));
                     Assert.That(presence.Position, Is.EqualTo(origin));
                     Assert.That(presence.Weight, Is.InRange(0f, 1f));
                     crossed |= presence.Hand.x > .25f;

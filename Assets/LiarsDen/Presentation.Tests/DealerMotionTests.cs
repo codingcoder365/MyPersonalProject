@@ -18,9 +18,9 @@ namespace LiarsDen.Presentation.Tests
                 var midpoints = new List<Vector3>();
                 for (int serial = 0; serial < 3; serial++)
                 {
-                    var plan = DealerMotion.Begin(center, to, serial);
-                    Assert.That(plan.Side, Is.EqualTo(side));
-                    Assert.That(Mathf.Sign(plan.Source.x - center.x), Is.EqualTo(side));
+                    var plan = DealerMotion.Begin(center, to, serial, null);
+                    Assert.That(plan.Side, Is.EqualTo(1));
+                    Assert.That(plan.Source.x, Is.GreaterThan(center.x), "Both destinations use the same right-side fallback.");
                     variants.Add(plan.Variation);
                     Assert.That(DealerMotion.Path(from, to, -.1f, plan), Is.EqualTo(from));
                     Assert.That(DealerMotion.Path(from, to, 1.1f, plan), Is.EqualTo(to));
@@ -46,6 +46,59 @@ namespace LiarsDen.Presentation.Tests
                     for (int b = a + 1; b < midpoints.Count; b++)
                         Assert.That(Vector3.Distance(midpoints[a], midpoints[b]), Is.GreaterThan(.01f), "Successive activities need distinct paths, not one repeated sweep.");
             }
+        }
+
+        [TestCase(-32f, 1.333333f)]
+        [TestCase(0f, 1.777778f)]
+        [TestCase(32f, 2.333333f)]
+        public void EntryProjectsOutsideLowerRight_AndStaysAboveFelt(float orbit, float aspect)
+        {
+            var go = new GameObject("Dealer entry projection test");
+            try
+            {
+                var cam = go.AddComponent<Camera>(); cam.aspect = aspect;
+                cam.fieldOfView = ScreenFit.VerticalFieldOfView(42, aspect);
+                var pivot = new Vector3(0, .9f, .3f);
+                var basePosition = new Vector3(0, 2.75f, -4.9f);
+                var turn = Quaternion.Euler(0, orbit, 0);
+                cam.transform.SetPositionAndRotation(pivot + turn * (basePosition - pivot),
+                    turn * Quaternion.LookRotation(pivot - basePosition));
+                var center = new Vector3(0, .82f, .2f);
+                var left = DealerMotion.Begin(center, new Vector3(-2, .82f, 1), 0, cam);
+                var right = DealerMotion.Begin(center, new Vector3(2, .82f, 1), 1, cam);
+                var viewport = cam.WorldToViewportPoint(left.Source);
+                Assert.That(viewport.x, Is.GreaterThan(1.02f));
+                Assert.That(viewport.y, Is.LessThan(-.02f));
+                Assert.That(viewport.z, Is.GreaterThan(cam.nearClipPlane));
+                Assert.That(left.Source.y, Is.EqualTo(1.04f).Within(.0001f));
+                Assert.That(Vector3.Distance(left.Source, center), Is.LessThanOrEqualTo(9));
+                Assert.That(left.Side, Is.EqualTo(1));
+                Assert.That(right.Source, Is.EqualTo(left.Source), "Target seat does not choose the dealer's entry.");
+                Vector3 source = left.Source;
+                cam.transform.SetPositionAndRotation(new Vector3(-8, 7, 4), Quaternion.Euler(40, 150, 0));
+                Assert.That(left.Source, Is.EqualTo(source), "A plan stores a world anchor, not a live camera projection.");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void InvalidOrUnsupportedProjectionUsesBoundedRightFallback()
+        {
+            var go = new GameObject("Dealer fallback camera");
+            try
+            {
+                var cam = go.AddComponent<Camera>();
+                cam.transform.SetPositionAndRotation(new Vector3(100, 100, 100), Quaternion.Euler(-80, 0, 0));
+                var center = new Vector3(0, .82f, .2f);
+                var fallback = DealerMotion.Begin(center, Vector3.left, -1, null);
+                var unsuitable = DealerMotion.Begin(center, Vector3.left, -1, cam);
+                Assert.That(unsuitable.Source, Is.EqualTo(fallback.Source));
+                Assert.That(unsuitable.Side, Is.EqualTo(1));
+                Assert.That(unsuitable.Variation, Is.EqualTo(2));
+                var invalid = DealerMotion.Begin(new Vector3(float.NaN, 0, 0), Vector3.zero, 0, null);
+                Assert.That(float.IsNaN(invalid.Source.x) || float.IsInfinity(invalid.Source.y), Is.False);
+            }
+            finally { Object.DestroyImmediate(go); }
         }
     }
 }

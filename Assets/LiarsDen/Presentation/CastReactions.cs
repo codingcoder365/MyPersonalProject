@@ -15,13 +15,38 @@ namespace LiarsDen.Presentation
         int fx = -1, sceneId = -1;
         PullStage sceneStage;
         public Action<int, string> OnWinner;
+        public Func<int, bool> DeckRevealReady;
+        bool revealOwned, pendingReveal;
+        int revealScene, revealLoser, revealWinner;
 
         public CastReactions(CharacterView[] cast) { this.cast = cast; }
         public void Reset()
         {
             initialized = over = false;
             fx = sceneId = -1;
-            foreach (var actor in cast) if (actor) { actor.SetTension(0, false); actor.ResetMannerisms(); }
+            CancelReveal();
+            foreach (var actor in cast) if (actor) { actor.SetTension(0, false); actor.ResetMannerisms(); actor.React(CharacterReaction.Idle, .15f, 0, 0); }
+        }
+
+        public void CancelReveal()
+        {
+            if (!revealOwned) return;
+            revealOwned = pendingReveal = false;
+            foreach (var actor in cast) if (actor) actor.React(CharacterReaction.Idle, .15f, 0, 0);
+        }
+
+        /// <summary>Run after UI flips update. A public scene cannot perform its verdict before its actual fan opens.</summary>
+        public void Advance()
+        {
+            if (pendingReveal && DeckRevealReady != null && DeckRevealReady(revealScene)) PresentReveal(0);
+        }
+
+        void PresentReveal(float delay)
+        {
+            pendingReveal = false;
+            React(revealLoser, CharacterReaction.Caught, 2.4f, delay);
+            React(revealWinner, CharacterReaction.Gloat, 2.1f, delay, .85f);
+            Audience(revealLoser, revealWinner, CharacterReaction.Shock, 1.0f, .35f, delay + .12f);
         }
 
         void React(int seat, CharacterReaction reaction, float duration = 1.5f, float delay = 0, float strength = 1)
@@ -40,8 +65,9 @@ namespace LiarsDen.Presentation
 
         public void Apply(GameView view)
         {
-            if (view == null || view.Players == null) return;
+            if (view == null || view.Players == null) { Reset(); return; }
             var scene = view.Scene;
+            if (revealOwned && (view.Over || scene == null || scene.Kind != SceneKind.DeckReveal || scene.Id != revealScene)) CancelReveal();
             bool newFx = view.Fx != null && view.Fx.N != fx;
             bool freshRound = newFx && view.Fx.Kind == FxKind.Deal
                 && (view.Mode == GameMode.Deck || view.Poker != null && view.Poker.Stage == 0);
@@ -49,7 +75,7 @@ namespace LiarsDen.Presentation
             bool hold = PublicStakes.HoldingBreath(view);
             int watching = view.Turn;
             if (scene != null && scene.Kind == SceneKind.Pull) watching = scene.Pid;
-            else if (scene != null && scene.Kind == SceneKind.DeckReveal) watching = scene.Lied ? scene.Accused : scene.Caller;
+            else if (scene != null && scene.Kind == SceneKind.DeckReveal) watching = scene.Accused;
             else if (scene == null && view.Fx != null && view.Fx.Kind == FxKind.Call)
                 watching = view.Mode == GameMode.Deck ? view.Deck?.Last?.Pid ?? view.Turn : view.Poker?.AllIn ?? view.Turn;
 
@@ -82,7 +108,8 @@ namespace LiarsDen.Presentation
                     if (player.Folded && !folded[i]) React(i, CharacterReaction.Fold, 1.4f, 0, .7f);
                 }
                 var bubble = view.Bubbles != null && i < view.Bubbles.Length ? view.Bubbles[i] : null;
-                if (initialized && bubble != null && bubble.N != bubbles[i]) actor.Speak();
+                // The controller releases reveal dialogue and its speaking pose together at the verdict.
+                if (initialized && bubble != null && bubble.N != bubbles[i] && (scene == null || scene.Kind != SceneKind.DeckReveal)) actor.Speak();
                 bubbles[i] = bubble?.N ?? 0;
                 cards[i] = player.Cards;
                 bets[i] = player.Bet;
@@ -110,11 +137,11 @@ namespace LiarsDen.Presentation
                 sceneStage = scene.Stage;
                 if (scene.Kind == SceneKind.DeckReveal)
                 {
-                    int loser = scene.Lied ? scene.Accused : scene.Caller;
-                    int winner = scene.Lied ? scene.Caller : scene.Accused;
-                    React(loser, CharacterReaction.Caught, 2.4f);
-                    React(winner, CharacterReaction.Gloat, 2.1f, 0, .85f);
-                    Audience(loser, winner, CharacterReaction.Shock, 1.0f, .35f, .12f);
+                    revealOwned = pendingReveal = true; revealScene = scene.Id;
+                    revealLoser = scene.Lied ? scene.Accused : scene.Caller;
+                    revealWinner = scene.Lied ? scene.Caller : scene.Accused;
+                    foreach (var actor in cast) if (actor) actor.React(CharacterReaction.Idle, .15f, 0, 0);
+                    if (DeckRevealReady == null) PresentReveal(TableReveal.VerdictDelay(scene.Cards?.Count ?? 1));
                 }
                 else if (scene.Kind == SceneKind.Showdown && scene.Rows != null)
                 {
@@ -148,6 +175,7 @@ namespace LiarsDen.Presentation
             }
             over = view.Over;
             initialized = true;
+            Advance();
         }
     }
 }

@@ -15,6 +15,9 @@ namespace LiarsDen.Steam
 {
     public sealed class LobbySummary
     {
+        public LobbySummary() { }
+        public LobbySummary(ulong id, string name, string code, GameMode mode, string punishment, int members, bool development)
+        { Id=id; Name=name; Code=code; Mode=mode; Punishment=punishment; Members=members; IsDevelopment=development; }
         public ulong Id { get; internal set; }
         public string Name { get; internal set; }
         public string Code { get; internal set; }
@@ -22,6 +25,13 @@ namespace LiarsDen.Steam
         public GameMode Mode { get; internal set; }
         public int Members { get; internal set; }
         public bool IsDevelopment { get; internal set; }
+    }
+
+    public readonly struct VoiceParticipant
+    {
+        public readonly ulong Id;
+        public readonly string Name;
+        public VoiceParticipant(ulong id, string name) { Id=id; Name=name; }
     }
 
     /// <summary>
@@ -42,6 +52,8 @@ namespace LiarsDen.Steam
         public bool IsBusy { get; private set; }
         public ulong LobbyId { get; private set; }
         public ulong LocalSteamId { get; private set; }
+        public int LobbyMemberCount { get; private set; }
+        public int LobbyMembershipVersion { get; private set; }
         public event Action<string> MessageReceived;
         public event Action<ulong, byte[]> VoiceReceived;
         public event Action<string> ErrorReceived;
@@ -56,6 +68,7 @@ namespace LiarsDen.Steam
         readonly Dictionary<uint, Peer> nativePeers = new Dictionary<uint, Peer>();
         readonly Dictionary<ulong, Lobby> listed = new Dictionary<ulong, Lobby>();
         readonly HashSet<ulong> members = new HashSet<ulong>();
+        readonly ulong[] previousMembers = new ulong[4];
         readonly HashSet<ulong> seated = new HashSet<ulong>();
         readonly Dictionary<ulong, SteamPacketPolicy.RateBudget> remoteVoice = new Dictionary<ulong, SteamPacketPolicy.RateBudget>();
         SteamPacketPolicy.RateBudget outgoingVoice = new SteamPacketPolicy.RateBudget(50, 65536);
@@ -199,11 +212,11 @@ namespace LiarsDen.Steam
                 }
                 if (result != RoomEnter.Success) { desiredLobbyId = 0; Report("Steam could not join this room (" + result + "). Refresh the room list."); return false; }
                 lobby = candidate; LobbyId = candidate.Id;
-                if (!ValidRoom(candidate) || candidate.Owner.Id == LocalSteamId)
-                    throw new InvalidOperationException("The room changed or has an incompatible protocol.");
+                if (!ValidRoom(candidate) || candidate.Owner.Id == LocalSteamId || candidate.GetData("racket_state") != "lobby")
+                    throw new InvalidOperationException("The table started or changed while you were joining. Find another open table.");
                 hostId = candidate.Owner.Id; RoomCode = candidate.GetData("racket_code");
                 RefreshMembers(); RefreshSeated();
-                connecting = new TaskCompletionSource<bool>();
+                connecting = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 var connectionReady = connecting.Task;
                 client = SteamNetworkingSockets.ConnectRelay((SteamId)hostId, VirtualPort, new ClientCallbacks(this, ticket));
                 if (await Task.WhenAny(connectionReady, Task.Delay(OperationTimeoutMs)) != connectionReady)
@@ -272,6 +285,24 @@ namespace LiarsDen.Steam
                     && p.ClientId == steamId.ToString(CultureInfo.InvariantCulture)) return true;
 #endif
             return false;
+        }
+
+        /// <summary>Only Steam-authenticated, currently seated remote participants may appear in voice controls.</summary>
+        public List<VoiceParticipant> VoiceParticipants()
+        {
+            var result = new List<VoiceParticipant>(4);
+#if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
+            if (!IsConnected || lobby == null || !Ready(false)) return result;
+            foreach (var member in lobby.Value.Members)
+            {
+                ulong id = member.Id;
+                if (id != LocalSteamId && IsSeatedPlayer(id))
+                    result.Add(new VoiceParticipant(id, Protocol.CleanName(member.Name)));
+                if (result.Count == 4) break;
+            }
+            result.Sort((a,b)=>a.Id.CompareTo(b.Id));
+#endif
+            return result;
         }
 
         void Update()
@@ -351,9 +382,15 @@ namespace LiarsDen.Steam
 
         void RefreshMembers()
         {
+            int previousCount = 0;
+            foreach (ulong id in members) if (previousCount < previousMembers.Length) previousMembers[previousCount++] = id;
             members.Clear();
+            if (lobby != null) foreach (var member in lobby.Value.Members) if (members.Count < 4) members.Add(member.Id);
+            bool changed = previousCount != members.Count;
+            for (int i = 0; i < previousCount && !changed; i++) changed = !members.Contains(previousMembers[i]);
+            LobbyMemberCount = members.Count;
+            if (changed) LobbyMembershipVersion++;
             if (lobby == null) return;
-            foreach (var member in lobby.Value.Members) if (members.Count < 4) members.Add(member.Id);
             if (IsHost)
             {
                 var removed = new List<Peer>();
@@ -505,6 +542,7 @@ namespace LiarsDen.Steam
             }
             catch (Exception ex) { Debug.LogWarning("Steam room cleanup: " + ex.Message); }
             peers.Clear(); nativePeers.Clear(); members.Clear(); seated.Clear(); remoteVoice.Clear();
+            LobbyMemberCount = 0; LobbyMembershipVersion++;
             socket = null; client = null; lobby = null; Host = null; hostId = desiredLobbyId = 0;
             IsHost = false; LobbyId = 0; RoomCode = ""; publishedLobbyVersion = -1; nextMetadataPoll = 0;
             outgoingVoice = new SteamPacketPolicy.RateBudget(50, 65536);
@@ -542,9 +580,10 @@ namespace LiarsDen.Steam
             public void OnDisconnected(ConnectionInfo i)
             {
                 if (ticket != bridge.epoch) return;
+                bool established = bridge.IsConnected;
                 bridge.connecting?.TrySetResult(false);
                 bridge.Report("The Steam connection to the host closed. Return to the room browser.");
-                bridge.ResetRoom(true);
+                bridge.ResetRoom(established); // A rejected relay attempt is a join failure, not an entered table closing.
             }
             public void OnMessage(IntPtr data, int size, long number, long time, int channel) => bridge.ReceiveFromHost(data, size, ticket);
         }

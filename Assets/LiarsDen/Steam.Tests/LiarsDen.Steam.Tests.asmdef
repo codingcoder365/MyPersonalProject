@@ -1,7 +1,7 @@
 {
   "name": "LiarsDen.Steam.Tests",
   "rootNamespace": "LiarsDen.Steam.Tests",
-  "references": ["LiarsDen.Steam", "LiarsDen.Net"],
+  "references": ["LiarsDen.Core", "LiarsDen.Steam", "LiarsDen.Net"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

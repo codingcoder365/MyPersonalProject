@@ -49,6 +49,7 @@ namespace LiarsDen.Presentation
         int mainThread, sampleRate = 48000;
         bool online, enabledByPlayer, masterMuted, recording, focused = true, externalHold, typingSuppressed;
         float captureStarted, lastCaptureData, outgoingWindow;
+        float playbackVolume = 1f;
         int outgoingPackets, outgoingBytes;
         string problem;
 
@@ -57,6 +58,18 @@ namespace LiarsDen.Presentation
         public bool IsOnline => online;
         public bool MasterMuted => masterMuted;
         public int StreamCount => peers.Count;
+        /// <summary>Local received-voice level. One preserves the existing conservative playback gain.</summary>
+        public float PlaybackVolume
+        {
+            get => playbackVolume;
+            set
+            {
+                if (float.IsNaN(value) || float.IsInfinity(value)) return;
+                playbackVolume = Mathf.Clamp01(value);
+                foreach (var peer in peers.Values)
+                    if (peer.Source) peer.Source.volume = PlaybackGain * playbackVolume;
+            }
+        }
         public string Status => !online ? "Voice available at an online table" : !enabledByPlayer ? "Voice: off"
             : masterMuted ? "Voice muted" : !string.IsNullOrEmpty(problem) ? problem : recording ? "Talking · release V to stop" : "Voice: on · hold V to talk";
 
@@ -262,7 +275,7 @@ namespace LiarsDen.Presentation
             peer.Clip = AudioClip.Create("Player voice " + id, sampleRate, 1, sampleRate, true, peer.Buffer.Read);
             peer.Source = gameObject.AddComponent<AudioSource>();
             peer.Source.playOnAwake = false; peer.Source.loop = true; peer.Source.spatialBlend = 0;
-            peer.Source.priority = 170; peer.Source.volume = PlaybackGain; peer.Source.clip = peer.Clip;
+            peer.Source.priority = 170; peer.Source.volume = PlaybackGain * playbackVolume; peer.Source.clip = peer.Clip;
             peer.Source.Play();
         }
 

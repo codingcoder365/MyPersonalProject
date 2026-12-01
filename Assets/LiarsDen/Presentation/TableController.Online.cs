@@ -1,4 +1,6 @@
 using System;
+using System.Threading.Tasks;
+using System.Collections.Generic;
 using LiarsDen.Core;
 using LiarsDen.Net;
 using LiarsDen.Steam;
@@ -15,7 +17,7 @@ namespace LiarsDen.Presentation
         PlayerVoiceChat playerVoice;
         EmotePicker emotePicker;
         TableEmotes tableEmotes;
-        bool onlineMode, leavingOnline, remoteTable;
+        bool onlineMode, leavingOnline, remoteTable, joiningOnlineRoom;
         int onlineEpoch;
 
         void BuildOnlineUi(GameObject canvasGo, RectTransform root, Camera cam)
@@ -38,11 +40,14 @@ namespace LiarsDen.Presentation
             emotePicker.OnEmote = SendEmote;
             comms.OnSendChat = SendChat;
             comms.OnVoiceEnabled = playerVoice.SetVoiceEnabled;
+            comms.OnPeerMute = (id, muted) => { if (steam && steam.IsSeatedPlayer(id)) playerVoice.SetPlayerMuted(id, muted); };
+            comms.OnVoiceVolume = value => playerVoice.PlaybackVolume = value;
             menu.OnOnline = OpenOnline;
             onlineLobby.OnRefresh = RefreshOnlineRooms;
             onlineLobby.OnCreate = CreateOnlineRoom;
+            onlineLobby.OnQuickMatch = FindOnlineTable;
             onlineLobby.OnJoin = JoinOnlineRoom;
-            onlineLobby.OnStart = () => StartHostedGame();
+            onlineLobby.OnStart = () => { CancelQuickMatch(); StartHostedGame(); };
             onlineLobby.OnBots = () => StartGame(mode);
             onlineLobby.OnLeave = Leave;
             onlineLobby.SetVisible(false);
@@ -97,46 +102,108 @@ namespace LiarsDen.Presentation
             finally { if (this && onlineMode && ticket == onlineEpoch) onlineLobby.SetBusy(false); }
         }
 
-        async void CreateOnlineRoom()
+        async void CreateOnlineRoom() => await CreateOnlineRoomAsync();
+
+        async Task<bool> CreateOnlineRoomAsync()
         {
-            if (!onlineMode || !steam || steam.IsBusy) return;
+            if (!onlineMode || !steam || steam.IsBusy) return false;
             int ticket = onlineEpoch;
             onlineLobby.SetBusy(true);
             try
             {
                 bool created = await steam.CreateLobbyAsync(onlineLobby.PlayerName, localAvatar, mode, PunishmentSettings.WireName);
-                if (!this || !onlineMode || ticket != onlineEpoch) return;
-                if (!created) { onlineLobby.SetError(steam.LastError); return; }
+                if (!this || !onlineMode || ticket != onlineEpoch) return false;
+                if (!created) { onlineLobby.SetError(steam.LastError); return false; }
                 session = steam.Host;
                 session.SocialReceived += ReceiveSocial;
                 lastLobbyVersion = -1;
                 ShowOnlineWaiting();
+                return true;
             }
-            catch (Exception ex) { if (this && onlineMode && ticket == onlineEpoch) onlineLobby.SetError(ex.Message); }
+            catch (Exception ex) { if (this && onlineMode && ticket == onlineEpoch) onlineLobby.SetError(ex.Message); return false; }
             finally { if (this && onlineMode && ticket == onlineEpoch) onlineLobby.SetBusy(false); }
         }
 
-        async void JoinOnlineRoom(ulong id)
+        async void JoinOnlineRoom(ulong id) => await JoinOnlineRoomAsync(id);
+
+        async Task<bool> JoinOnlineRoomAsync(ulong id, bool requireSeat = false)
         {
-            if (!onlineMode || !steam || steam.IsBusy) return;
+            if (!onlineMode || !steam || steam.IsBusy) return false;
             int ticket = onlineEpoch;
+            joiningOnlineRoom = true;
             onlineLobby.SetBusy(true);
             try
             {
                 bool joined = await steam.JoinLobbyAsync(id);
-                if (!this || !onlineMode || ticket != onlineEpoch) return;
-                if (!joined) { onlineLobby.SetError(steam.LastError); return; }
+                if (!this || !onlineMode || ticket != onlineEpoch) return false;
+                if (!joined) { onlineLobby.SetError(steam.LastError); return false; }
                 remote = new ClientSession(steam.SendToHost);
-                remote.StateReceived += ReceiveRemoteView;
-                remote.LobbyReceived += ShowOnlineWaiting;
-                remote.SocialReceived += ReceiveSocial;
-                remote.ErrorReceived += message => { hud.Toast(message); onlineLobby.SetError(message); };
-                remote.Disconnected += OnlineDisconnected;
+                var candidate = remote;
+                if (!requireSeat) BindRemoteSession(candidate);
                 if (!remote.SendHello(onlineLobby.PlayerName, localAvatar, steam.LocalSteamId.ToString(), steam.RoomCode))
-                    OnlineDisconnected();
+                { AbandonOnlineJoin(candidate); return false; }
+                if (requireSeat)
+                {
+                    onlineLobby.SetSearchStatus("Waiting for your seat at the table…");
+                    bool seated = await WaitForOnlineSeatAsync(candidate, ticket, 8000);
+                    if (!this || !onlineMode || ticket != onlineEpoch) return false;
+                    if (!seated)
+                    {
+                        AbandonOnlineJoin(candidate);
+                        onlineLobby.ShowBrowser("That table changed before your seat was confirmed. Trying another…");
+                        return false;
+                    }
+                    BindRemoteSession(candidate);
+                    if (candidate.LatestView != null) ReceiveRemoteView(candidate.LatestView);
+                    else ShowOnlineWaiting();
+                }
+                onlineLobby.SetError(null);
+                return true;
             }
-            catch (Exception ex) { if (this && onlineMode && ticket == onlineEpoch) onlineLobby.SetError(ex.Message); }
-            finally { if (this && onlineMode && ticket == onlineEpoch) onlineLobby.SetBusy(false); }
+            catch (Exception ex) { if (this && onlineMode && ticket == onlineEpoch) onlineLobby.SetError(ex.Message); return false; }
+            finally
+            {
+                if (this && ticket == onlineEpoch)
+                { joiningOnlineRoom = false; if (onlineMode) onlineLobby.SetBusy(false); }
+            }
+        }
+
+        void BindRemoteSession(ClientSession candidate)
+        {
+            candidate.StateReceived += ReceiveRemoteView;
+            candidate.LobbyReceived += ShowOnlineWaiting;
+            candidate.SocialReceived += ReceiveSocial;
+            candidate.ErrorReceived += message => { if (hud) hud.Toast(message); if (onlineLobby) onlineLobby.SetError(message); };
+            candidate.Disconnected += OnlineDisconnected;
+        }
+
+        async Task<bool> WaitForOnlineSeatAsync(ClientSession candidate, int ticket, int timeoutMs)
+        {
+            var admission = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Lobby() => admission.TrySetResult(candidate.Connected && candidate.Seated);
+            void State(GameView snapshot) => admission.TrySetResult(candidate.Connected && candidate.Role == "player" && snapshot.Me >= 0);
+            void Disconnected() => admission.TrySetResult(false);
+            candidate.LobbyReceived += Lobby; candidate.StateReceived += State; candidate.Disconnected += Disconnected;
+            try
+            {
+                if (candidate.LatestView != null) State(candidate.LatestView);
+                else if (candidate.Seated || candidate.LobbyNames.Count > 0) Lobby();
+                var completed = await Task.WhenAny(admission.Task, Task.Delay(Math.Max(1, timeoutMs)));
+                return this && onlineMode && ticket == onlineEpoch && ReferenceEquals(remote, candidate) &&
+                    steam && steam.IsConnected && candidate.Connected && completed == admission.Task && await admission.Task &&
+                    (candidate.LatestView != null ? candidate.Role == "player" && candidate.LatestView.Me >= 0 : candidate.Seated);
+            }
+            finally
+            { candidate.LobbyReceived -= Lobby; candidate.StateReceived -= State; candidate.Disconnected -= Disconnected; }
+        }
+
+        void AbandonOnlineJoin(ClientSession candidate)
+        {
+            if (!ReferenceEquals(remote, candidate)) return;
+            remote = null;
+            candidate.Disconnected -= OnlineDisconnected;
+            candidate.Disconnect();
+            if (steam) steam.LeaveLobby();
         }
 
         void ReceiveRemoteView(GameView view)
@@ -151,6 +218,7 @@ namespace LiarsDen.Presentation
         void ShowOnlineWaiting()
         {
             if (!onlineMode) return;
+            CancelRevealCues();
             onlineLobby.SetVisible(true);
             remoteTable = false;
             game = null;
@@ -181,6 +249,8 @@ namespace LiarsDen.Presentation
         void OnlineDisconnected()
         {
             if (leavingOnline || !onlineMode) return;
+            // Quick Match retries an admission failure. It has not entered a table to leave yet.
+            if (joiningOnlineRoom) { remote?.TransportDisconnected(); return; }
             ShowMenu();
             menu.ShowError("The online table closed. Open online play to find another table.");
         }
@@ -188,8 +258,10 @@ namespace LiarsDen.Presentation
         void StopOnline()
         {
             if (leavingOnline) return;
+            CancelQuickMatch();
             leavingOnline = true;
             onlineEpoch++;
+            joiningOnlineRoom = false;
             onlineMode = false; remoteTable = false;
             if (playerVoice) playerVoice.SetOnline(false);
             var client = remote; remote = null;
@@ -205,6 +277,7 @@ namespace LiarsDen.Presentation
 
         void UpdateComms()
         {
+            UpdateMatchmaking();
             if (!comms || !playerVoice) return;
             bool connected = onlineMode && steam && steam.IsConnected && (session != null || remote != null && remote.Connected);
             bool participant = connected && (session != null ? session.HostPlays : remote.LatestView != null ? remote.LatestView.Me >= 0 : remote.Seated);
@@ -213,6 +286,20 @@ namespace LiarsDen.Presentation
             playerVoice.SetOnline(participant);
             playerVoice.SetTyping(comms.Focused);
             comms.SetVoiceStatus(playerVoice.VoiceEnabled, playerVoice.IsRecording, playerVoice.Status);
+            UpdateVoiceRoster(connected);
+        }
+
+        float nextVoiceRoster;
+        void UpdateVoiceRoster(bool connected)
+        {
+            if (!connected) { comms.SetVoicePeers(null); nextVoiceRoster = 0; return; }
+            if (Time.unscaledTime < nextVoiceRoster) return;
+            nextVoiceRoster = Time.unscaledTime + .15f;
+            var status = new List<VoicePeerStatus>(4);
+            foreach (var peer in steam.VoiceParticipants())
+                status.Add(new VoicePeerStatus(peer.Id, peer.Name, playerVoice.Speaking(peer.Id), playerVoice.IsPlayerMuted(peer.Id)));
+            comms.SetVoicePeers(status);
+            comms.SetVoiceVolume(playerVoice.PlaybackVolume);
         }
 
         void SendChat(string text)

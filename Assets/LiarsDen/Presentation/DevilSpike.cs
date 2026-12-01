@@ -85,7 +85,7 @@ namespace LiarsDen.Presentation
             }
             if (age >= total) { Cancel(); return; }
 
-            // The source is chosen once from the intended glass, independent of camera orbit and hand crossings.
+            // The lower-right entry was latched once at Visit, before camera orbit or hand crossings.
             Vector3 lair = Outside(0);
             Vector3 exit = Outside(stops.Count - 1);
 
@@ -130,10 +130,10 @@ namespace LiarsDen.Presentation
         }
 
         Vector3 Above(int i) => stops[i] + Vector3.up * HoverHeight;
-        Vector3 Outside(int i) => plan.Source + Vector3.up * .12f;
+        Vector3 Outside(int i) => plan.Source;
 
         /// <summary>
-        /// Mouth down over the glass; the sleeve runs out sideways toward the nearer screen edge, a little toward the
+        /// Mouth down over the glass; the sleeve runs toward the latched lower-right entry, a little toward the
         /// camera (the House's side of the table) and up, so the hand and vial are seen in profile, never end-on.
         /// </summary>
         Quaternion Pose(Vector3 mouth, float pour)

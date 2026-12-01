@@ -73,8 +73,9 @@ namespace LiarsDen.Presentation.Tests
             }
             yield return null;
             var playing = channels.Where(channel => channel.isPlaying).ToArray();
-            Assert.That(playing.Length, Is.EqualTo(2), "effect bursts cannot create unlimited overlapping voices");
-            Assert.That(playing.All(channel => channel.clip.name.StartsWith("sfx_moonshine_")), Is.True);
+            Assert.That(playing.Length, Is.LessThanOrEqualTo(3), "Two gameplay voices and one independent toy voice bound bursts.");
+            Assert.That(playing.Count(channel => channel.clip.name.StartsWith("sfx_moonshine_")), Is.EqualTo(2));
+            Assert.That(playing.Count(channel => channel.clip.name == "sfx_service_bell"), Is.LessThanOrEqualTo(1));
             Assert.That(playing.All(channel => channel.volume <= .55f), Is.True);
             Assert.That(Resources.FindObjectsOfTypeAll<AudioClip>().Length, Is.EqualTo(clipsBefore), "playing cues allocates no new clips");
             sound.enabled = false;
@@ -85,6 +86,31 @@ namespace LiarsDen.Presentation.Tests
             sound.enabled = true;
             yield return null;
             Assert.That(channels.All(channel => !channel.isPlaying), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator RoomToysCannotUseGameplayVoicesOrCardCooldown_AndCanYieldIndependently()
+        {
+            sound.Bell();
+            var toy = channels.Single(channel => channel.clip && channel.clip.name == "sfx_service_bell");
+            for (int i = 0; i < 100; i++) { sound.Bell(); sound.Tap(); }
+            sound.Play(FxKind.Card);
+            sound.Play(FxKind.Truth);
+            var card = channels.Single(channel => channel.clip && channel.clip.name == "sfx_card");
+            var truth = channels.Single(channel => channel.clip && channel.clip.name == "sfx_truth");
+            Assert.That(card, Is.Not.SameAs(toy)); Assert.That(truth, Is.Not.SameAs(toy));
+            Assert.That(card.isPlaying && truth.isPlaying, Is.True, "Bell bursts cannot occupy either gameplay slot.");
+            Assert.That(toy.volume, Is.LessThanOrEqualTo(.36f));
+            sound.StopToySounds();
+            Assert.That(toy.isPlaying, Is.False);
+            Assert.That(card.isPlaying && truth.isPlaying, Is.True, "A public scene cancels toy tails only.");
+            sound.Muted = true; sound.Muted = false;
+            yield return new WaitForSecondsRealtime(.14f);
+            sound.Tap();
+            sound.Play(FxKind.Card);
+            Assert.That(channels.Count(channel => channel.isPlaying && channel.clip && channel.clip.name == "sfx_card"), Is.EqualTo(2),
+                "A cosmetic tap does not consume the real card-play cooldown.");
+            Assert.That(host.GetComponents<AudioSource>().Length, Is.EqualTo(channels.Length));
         }
 
         [UnityTest]

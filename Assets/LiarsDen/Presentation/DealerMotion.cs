@@ -13,13 +13,38 @@ namespace LiarsDen.Presentation
             { Side = side; Variation = variation; Source = source; }
         }
 
-        public static Plan Begin(Vector3 tableCenter, Vector3 destination, int serial)
+        public static Plan Begin(Vector3 tableCenter, Vector3 destination, int serial) =>
+            Begin(tableCenter, destination, serial, Camera.main);
+
+        /// <summary>Capture the lower-right entry once. Camera motion cannot move an activity already underway.</summary>
+        public static Plan Begin(Vector3 tableCenter, Vector3 destination, int serial, Camera camera)
         {
             int variation = ((serial % 3) + 3) % 3;
-            float x = destination.x - tableCenter.x;
-            int side = x < -.02f ? -1 : x > .02f ? 1 : ((serial & 1) == 0 ? -1 : 1);
-            return new Plan(side, variation, tableCenter + new Vector3(side * 3.15f, .58f, -.5f));
+            if (!Finite(tableCenter)) tableCenter = new Vector3(0, .82f, .2f);
+            var source = tableCenter + new Vector3(3.15f, .22f, -2.65f);
+            if (camera)
+            {
+                // Intersect a low-right screen ray with a plane above the felt. A fixed camera-depth
+                // projection would put the hand under the table; this keeps its whole reach above it.
+                var ray = camera.ViewportPointToRay(new Vector3(1.12f, -.14f, 0));
+                if (Finite(ray.origin) && Finite(ray.direction) && ray.direction.y < -.025f)
+                {
+                    float distance = (tableCenter.y + .22f - ray.origin.y) / ray.direction.y;
+                    if (Finite(distance) && distance > .05f && distance < 24f)
+                    {
+                        var candidate = ray.GetPoint(distance);
+                        var viewport = camera.WorldToViewportPoint(candidate);
+                        if (Finite(candidate) && Finite(viewport) && Vector3.Distance(candidate, tableCenter) <= 9f
+                            && viewport.z > camera.nearClipPlane && viewport.x >= 1.02f && viewport.y <= -.02f)
+                            source = candidate;
+                    }
+                }
+            }
+            return new Plan(1, variation, source);
         }
+
+        static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+        static bool Finite(Vector3 value) => Finite(value.x) && Finite(value.y) && Finite(value.z);
 
         public static Vector3 Path(Vector3 from, Vector3 to, float progress, Plan plan)
         {

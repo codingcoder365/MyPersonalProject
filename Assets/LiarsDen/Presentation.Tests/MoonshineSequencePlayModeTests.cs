@@ -133,8 +133,8 @@ namespace LiarsDen.Presentation.Tests
         public IEnumerator EarlyAndLateResultsSkipUnfinishedPreludeAndNeverPlayADelayedSip()
         {
             BeginSpin(0, 70);
-            yield return Until(() => trays.Serving && trays.ServingHand.Presence.Active, "first left-side pass");
-            Assert.That(trays.ServingHand.Presence.Side, Is.EqualTo(-1));
+            yield return Until(() => trays.Serving && trays.ServingHand.Presence.Active, "first pass to the left seat");
+            Assert.That(trays.ServingHand.Presence.Side, Is.EqualTo(1), "The left seat is served from the lower right too.");
             SetResult(false); // Result arrives while the hand still carries the tray.
             AssertResultSettled(false);
             yield return Until(() => !trays.Drinking && !trays.Returning, "first early result should finish");
@@ -144,7 +144,7 @@ namespace LiarsDen.Presentation.Tests
             SetResult(true); // Before this right-side pull has even chosen a serving plan.
             AssertResultSettled(true);
             yield return Until(() => trays.Returning && trays.ServingHand.Presence.Active, "right-side early result should return from its own origin");
-            Assert.That(trays.ServingHand.Presence.Side, Is.EqualTo(1), "A new seat cannot inherit the previous serving side.");
+            Assert.That(trays.ServingHand.Presence.Side, Is.EqualTo(1), "The next seat also uses a fresh lower-right entry.");
             yield return Until(() => !trays.Returning && !trays.Drinking, "right-side return should finish");
 
             view.Scene = Pull(72, 2, PullStage.Result); view.Scene.Dead = true; view.Scene.Jam = false;

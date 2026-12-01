@@ -12,8 +12,8 @@ namespace LiarsDen.Presentation
     public sealed class Sfx : MonoBehaviour
     {
         const int Rate = 44100;
-        const float EffectVolume = .55f, EffectPeak = .60f, ThunderVolume = .14f;
-        AudioSource source, atmosphere, voice;
+        const float EffectVolume = .55f, EffectPeak = .60f, ThunderVolume = .14f, ToyVolume = .36f;
+        AudioSource source, atmosphere, voice, toy;
         AudioSource[] effects;
         readonly float[] effectBusyUntil = new float[2];
         readonly float[] cueReadyAt = new float[(int)FxKind.End + 1];
@@ -23,7 +23,7 @@ namespace LiarsDen.Presentation
         AudioClip tap, bell, thunder;
         bool muted;
         int thunderVariation;
-        float thunderReadyAt = -100, bellReadyAt = -100, voiceReadyAt = -100;
+        float thunderReadyAt = -100, bellReadyAt = -100, voiceReadyAt = -100, tapReadyAt = -100, toyBusyUntil;
 
         public bool Muted
         {
@@ -34,6 +34,7 @@ namespace LiarsDen.Presentation
                 if (effects != null) foreach (var channel in effects) if (channel) channel.mute = value;
                 if (atmosphere) atmosphere.mute = value;
                 if (voice) voice.mute = value;
+                if (toy) toy.mute = value;
                 if (value) StopSounds(); // Unmuting must not resume an old thunder roll or gag.
                 var music = GetComponent<AdaptiveMusic>();
                 if (music) music.SetMuted(value);
@@ -56,6 +57,9 @@ namespace LiarsDen.Presentation
             voice = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = false; voice.spatialBlend = 0; voice.priority = 220;
             voice.mute = muted; voice.volume = .38f;
+            toy = gameObject.AddComponent<AudioSource>();
+            toy.playOnAwake = false; toy.spatialBlend = 0; toy.priority = 230;
+            toy.mute = muted; toy.volume = ToyVolume;
             var rng = new System.Random(7);
 
             clips[FxKind.Card] = Make("card", rng, m => m.Noise(.07f, .25f, 0, 3000));
@@ -109,14 +113,29 @@ namespace LiarsDen.Presentation
 
         public void Tap()
         {
-            if (Muted || !isActiveAndEnabled || Time.unscaledTime < cueReadyAt[(int)FxKind.Card]) return;
-            if (TryEffect(tap, .7f)) cueReadyAt[(int)FxKind.Card] = Time.unscaledTime + .08f;
+            if (Muted || !isActiveAndEnabled || Time.unscaledTime < tapReadyAt) return;
+            if (TryToy(tap, .7f)) tapReadyAt = Time.unscaledTime + .12f;
         }
 
         public void Bell()
         {
             if (Muted || !isActiveAndEnabled || Time.unscaledTime < bellReadyAt) return;
-            if (TryEffect(bell, .8f)) bellReadyAt = Time.unscaledTime + .4f;
+            if (TryToy(bell, .8f)) bellReadyAt = Time.unscaledTime + .8f;
+        }
+
+        bool TryToy(AudioClip clip, float gain)
+        {
+            if (!toy || !clip || toy.isPlaying || Time.unscaledTime < toyBusyUntil) return false;
+            toy.clip = clip; toy.volume = ToyVolume * Mathf.Clamp01(gain); toy.Play();
+            toyBusyUntil = Time.unscaledTime + clip.length + .025f;
+            return true;
+        }
+
+        /// <summary>Optional room sounds yield without interrupting any gameplay or voice cue.</summary>
+        public void StopToySounds()
+        {
+            if (toy) toy.Stop();
+            toyBusyUntil = 0;
         }
 
         bool TryEffect(AudioClip clip, float gain)
@@ -229,6 +248,7 @@ namespace LiarsDen.Presentation
             if (effects != null) foreach (var channel in effects) if (channel) channel.Stop();
             if (atmosphere) atmosphere.Stop();
             if (voice) voice.Stop();
+            StopToySounds();
             for (int i = 0; i < effectBusyUntil.Length; i++) effectBusyUntil[i] = 0;
         }
 
@@ -245,6 +265,7 @@ namespace LiarsDen.Presentation
             if (effects != null) foreach (var channel in effects) if (channel) Destroy(channel);
             if (atmosphere) Destroy(atmosphere);
             if (voice) Destroy(voice);
+            if (toy) Destroy(toy);
         }
 
         // ---------- tiny synth ----------

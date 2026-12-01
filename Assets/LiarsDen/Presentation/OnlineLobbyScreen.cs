@@ -19,14 +19,14 @@ namespace LiarsDen.Presentation
         InputField playerName;
         Text status, error, emptyTitle, emptyHint, roomCode, roomRules, waitingHint;
         Text eyebrow;
-        Button refresh, create, start, bots, leave;
+        Button refresh, create, quickMatch, start, bots, leave;
         readonly Text[] seatNames = new Text[4], seatRoles = new Text[4];
         readonly Image[] seatStripes = new Image[4];
         readonly List<Button> joinButtons = new List<Button>();
         ScrollRect scroll;
-        bool busy, waitingRoom, owner, startAllowed;
+        bool busy, waitingRoom, owner, startAllowed, matching;
 
-        public Action OnRefresh, OnCreate, OnStart, OnBots, OnLeave;
+        public Action OnRefresh, OnCreate, OnQuickMatch, OnStart, OnBots, OnLeave;
         public Action<ulong> OnJoin;
         public string PlayerName => CleanPlayerName(playerName != null ? playerName.text : "Player");
 
@@ -69,17 +69,21 @@ namespace LiarsDen.Presentation
             playerName.SetTextWithoutNotify(CleanPlayerName(PlayerPrefs.GetString(NamePreference, "Player")));
             playerName.onEndEdit.AddListener(_ => CommitPlayerName());
 
-            create = Ui.Button(body, "HostOnline", "Host a table", PlaceholderArt.Brass, PlaceholderArt.Ink,
+            quickMatch = Ui.Button(body, "QuickMatch", "Find me a table", PlaceholderArt.Brass, PlaceholderArt.Ink,
+                () => { CommitPlayerName(); OnQuickMatch?.Invoke(); }, 28);
+            Place(quickMatch, -465, 60, 330, 62);
+            create = Ui.Button(body, "HostOnline", "Host a table", PlaceholderArt.Hex("254c40"), PlaceholderArt.Bone,
                 () => { CommitPlayerName(); OnCreate?.Invoke(); }, 31);
-            Place(create, -465, 38, 330, 74);
+            Place(create, -465, -15, 330, 56);
             bots = Ui.Button(body, "PlayWithBots", "Play with bots", PlaceholderArt.Hex("254c40"), PlaceholderArt.Bone,
                 () => { CommitPlayerName(); OnBots?.Invoke(); }, 26);
-            Place(bots, -465, -50, 330, 60);
+            Place(bots, -465, -84, 330, 54);
             start = Ui.Button(body, "StartOnline", "Start game", PlaceholderArt.Brass, PlaceholderArt.Ink,
                 () => OnStart?.Invoke(), 31);
             Place(start, -465, 38, 330, 74);
             waitingHint = Label(body, "WaitingHint", "", 24, Quiet, -465, -90, 330, 150);
             status = Label(body, "ConnectionStatus", "", 21, Quiet, -465, -228, 330, 70);
+            status.supportRichText = false; // Search status contains authenticated players' arbitrary display names.
             leave = Ui.Button(body, "LeaveOnline", "Back", new Color(1, 1, 1, .09f), PlaceholderArt.Bone,
                 () => OnLeave?.Invoke(), 24);
             Place(leave, -465, -295, 330, 52);
@@ -140,7 +144,7 @@ namespace LiarsDen.Presentation
             waitingRoom = false; owner = startAllowed = false;
             browser.gameObject.SetActive(true); waiting.gameObject.SetActive(false);
             status.text = message ?? "Choose a table or open your own.";
-            waitingHint.text = "Invite trouble.\nBots can fill the spare seats.";
+            waitingHint.text = "Find players first.\nHouse bots fill any empty seats.";
             emptyTitle.text = "Find a table";
             emptyHint.text = "Refresh to look for other players,\nor host a table and let them come to you.";
             ClearRows(); SetError(null); RefreshControls();
@@ -188,6 +192,24 @@ namespace LiarsDen.Presentation
         }
 
         public void SetBusy(bool value) { busy = value; RefreshControls(); }
+        public void SetSearchStatus(string value) { if (status) status.text = value ?? ""; }
+        public void SetMatching(bool value, int remaining, int humans)
+        {
+            bool wasMatching = matching;
+            matching = value;
+            if (value && remaining >= 0 && waitingRoom)
+            {
+                humans = Mathf.Clamp(humans, 1, 4);
+                waitingHint.text = "Finding players · " + remaining + "s\n" + humans + (humans == 1 ? " person" : " people") +
+                    " · " + (4-humans) + " House bots";
+                status.text = humans < 4 ? "Empty seats become clearly named bots when the countdown ends." : "Full table. Getting ready…";
+            }
+            else if (value && !waitingRoom) waitingHint.text = "Searching your selected game and house rules.\nYou can cancel at any time.";
+            else if (!value && wasMatching)
+                waitingHint.text = waitingRoom ? (owner ? "Your table. Your timing.\nStart when you're ready." : "Take a seat.\nThe host will start the game.")
+                    : "Find players first.\nHouse bots fill any empty seats.";
+            RefreshControls();
+        }
         public void SetDevelopment(bool value) { if (eyebrow) eyebrow.text = value ? "THE RACKET / STEAM PLAYTEST" : "THE RACKET / ONLINE"; }
         public void SetError(string message) { if (error != null) error.text = message ?? ""; }
         public void SetVisible(bool value) { if (root != null) root.gameObject.SetActive(value); }
@@ -220,16 +242,16 @@ namespace LiarsDen.Presentation
         void RefreshControls()
         {
             if (root == null) return;
-            create.gameObject.SetActive(!waitingRoom); bots.gameObject.SetActive(!waitingRoom);
+            create.gameObject.SetActive(!waitingRoom); quickMatch.gameObject.SetActive(!waitingRoom); bots.gameObject.SetActive(!waitingRoom);
             start.gameObject.SetActive(waitingRoom && owner);
-            create.interactable = bots.interactable = refresh.interactable = !busy;
+            create.interactable = quickMatch.interactable = bots.interactable = refresh.interactable = !busy && !matching;
             start.interactable = !busy && startAllowed;
-            playerName.interactable = !busy && !waitingRoom;
-            waitingHint.rectTransform.anchoredPosition = new Vector2(-465, waitingRoom ? -90 : -135);
+            playerName.interactable = !busy && !waitingRoom && !matching;
+            waitingHint.rectTransform.anchoredPosition = new Vector2(-465, waitingRoom ? -90 : -157);
             waitingHint.rectTransform.sizeDelta = new Vector2(330, waitingRoom ? 145 : 80);
-            foreach (var button in joinButtons) if (button != null) button.interactable = !busy;
-            Ui.SetButton(leave, waitingRoom ? "Leave table" : "Back", true);
-            Ui.SetButton(refresh, busy ? "Working…" : "Refresh", !busy);
+            foreach (var button in joinButtons) if (button != null) button.interactable = !busy && !matching;
+            Ui.SetButton(leave, matching ? "Cancel search" : waitingRoom ? "Leave table" : "Back", true);
+            Ui.SetButton(refresh, busy ? "Working…" : "Refresh", !busy && !matching);
         }
         void CommitPlayerName()
         {

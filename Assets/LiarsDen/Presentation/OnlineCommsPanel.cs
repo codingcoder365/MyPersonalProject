@@ -9,15 +9,39 @@ using UnityEngine.UI;
 
 namespace LiarsDen.Presentation
 {
+    /// <summary>Display-only roster supplied by the authenticated room bridge, never by chat payloads.</summary>
+    public readonly struct VoicePeerStatus
+    {
+        public readonly ulong Id;
+        public readonly string Name;
+        public readonly bool Speaking, Muted;
+        public VoicePeerStatus(ulong id, string name, bool speaking, bool muted)
+        { Id = id; Name = name; Speaking = speaking; Muted = muted; }
+    }
+
     /// <summary>Online-room-only chat and explicit voice opt-in. It owns no transport and never captures audio.</summary>
     public sealed class OnlineCommsPanel : MonoBehaviour
     {
         public const int MaximumMessageLength = 160;
         public const int MaximumHistory = 20;
         readonly Queue<GameObject> history = new Queue<GameObject>();
-        RectTransform root, expandedPanel, content;
-        Button chatButton, voiceButton, sendButton;
-        Text voiceHint;
+        RectTransform root, expandedPanel, content, voicePanel;
+        Button chatButton, voiceButton, sendButton, voiceOptionsButton;
+        Text voiceHint, drawerVoiceHint, volumeValue, emptyVoiceRoster;
+        Slider volumeSlider;
+        bool voiceExpanded;
+        float voiceVolume = 1f;
+        sealed class VoiceRow
+        {
+            public RectTransform Root;
+            public Text Name, Status;
+            public Image Indicator;
+            public Button Mute;
+            public ulong Id;
+            public string RawName;
+            public bool Speaking, Muted;
+        }
+        readonly VoiceRow[] voiceRows = new VoiceRow[4];
         InputField input;
         ScrollRect scroll;
         Coroutine refocus;
@@ -27,8 +51,11 @@ namespace LiarsDen.Presentation
 
         public Action<string> OnSendChat;
         public Action<bool> OnVoiceEnabled;
+        public Action<ulong, bool> OnPeerMute;
+        public Action<float> OnVoiceVolume;
         public bool Focused => visible && expanded && input && input.interactable && (input.isFocused || refocusPending);
         public int MessageCount => history.Count;
+        public bool VoiceOptionsOpen => visible && voiceExpanded;
 
         public void Build(RectTransform canvasRoot)
         {
@@ -36,10 +63,13 @@ namespace LiarsDen.Presentation
             root = Ui.Rect("Online Chat and Voice", canvasRoot);
             root.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 240), new Vector2(430, 42));
             chatButton = Ui.Button(root, "Chat toggle", "Chat", PlaceholderArt.Hex("263a34"), PlaceholderArt.Bone, ToggleChat, 20);
-            ((RectTransform)chatButton.transform).Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(134, 42));
+            ((RectTransform)chatButton.transform).Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(112, 42));
             voiceButton = Ui.Button(root, "Voice opt-in", "Voice off · Hold V", PlaceholderArt.Hex("302f2c"), PlaceholderArt.Bone,
                 () => OnVoiceEnabled?.Invoke(!voiceEnabled), 18);
-            ((RectTransform)voiceButton.transform).Place(Vector2.zero, Vector2.zero, new Vector2(144, 0), new Vector2(286, 42));
+            ((RectTransform)voiceButton.transform).Place(Vector2.zero, Vector2.zero, new Vector2(120, 0), new Vector2(206, 42));
+            voiceOptionsButton = Ui.Button(root, "Voice options", "Settings", PlaceholderArt.Hex("302f2c"), PlaceholderArt.Bone,
+                () => SetVoiceExpanded(!voiceExpanded), 18);
+            ((RectTransform)voiceOptionsButton.transform).Place(Vector2.zero, Vector2.zero, new Vector2(334, 0), new Vector2(96, 42));
 
             var panel = Ui.Panel(root, "Expanded table chat", new Color(.075f, .10f, .09f, .98f));
             panel.raycastTarget = true;
@@ -93,7 +123,133 @@ namespace LiarsDen.Presentation
             voiceHint.supportRichText = false;
             voiceHint.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(14, 4), new Vector2(404, 23));
             expandedPanel.gameObject.SetActive(false);
+            BuildVoiceOptions();
             root.gameObject.SetActive(false);
+        }
+
+        void BuildVoiceOptions()
+        {
+            var panel = Ui.Panel(root, "Voice settings", new Color(.075f, .10f, .09f, .98f));
+            panel.raycastTarget = true; voicePanel = panel.rectTransform;
+            voicePanel.Place(Vector2.zero, Vector2.zero, new Vector2(0, 52), new Vector2(430, 366));
+            var edge = panel.gameObject.AddComponent<Outline>();
+            edge.effectColor = PlaceholderArt.Hex("5d6250"); edge.effectDistance = new Vector2(1, -1);
+            var heading = Ui.Label(voicePanel, "Heading", "VOICE OPTIONS", 20, PlaceholderArt.Bone, TextAnchor.MiddleLeft, FontStyle.Bold);
+            heading.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(16, -10), new Vector2(350, 28));
+            var close = Ui.Button(voicePanel, "Close voice settings", "×", Color.clear, PlaceholderArt.Bone, () => SetVoiceExpanded(false), 24);
+            ((RectTransform)close.transform).Place(Vector2.one, Vector2.one, new Vector2(-8, -6), new Vector2(32, 30));
+            drawerVoiceHint = Ui.Label(voicePanel, "Voice status", voiceStatus, 18, PlaceholderArt.Hex("aeb9a6"), TextAnchor.UpperLeft);
+            drawerVoiceHint.supportRichText = false;
+            drawerVoiceHint.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(16, -43), new Vector2(398, 41));
+            var label = Ui.Label(voicePanel, "Received volume label", "Received voices", 19, PlaceholderArt.Bone, TextAnchor.MiddleLeft);
+            label.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(16, -86), new Vector2(295, 26));
+            volumeValue = Ui.Label(voicePanel, "Received volume value", Mathf.RoundToInt(voiceVolume * 100) + "%", 19, PlaceholderArt.Bone, TextAnchor.MiddleRight);
+            volumeValue.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(330, -86), new Vector2(84, 26));
+            var track = Ui.Panel(voicePanel, "Received voice volume", Color.clear, false);
+            track.raycastTarget = true;
+            track.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(16, -118), new Vector2(398, 24));
+            var rail = Ui.Panel(track.transform, "Rail", PlaceholderArt.Hex("45534a"));
+            rail.rectTransform.anchorMin = new Vector2(0, .5f); rail.rectTransform.anchorMax = new Vector2(1, .5f);
+            rail.rectTransform.offsetMin = new Vector2(10, -3); rail.rectTransform.offsetMax = new Vector2(-10, 3);
+            var slideArea = Ui.Rect("Slide area", track.transform); slideArea.Fill();
+            slideArea.offsetMin = new Vector2(10, 0); slideArea.offsetMax = new Vector2(-10, 0);
+            var handle = Ui.Panel(slideArea, "Handle", PlaceholderArt.Bone);
+            handle.sprite = PlaceholderArt.Circle; handle.type = Image.Type.Simple; handle.raycastTarget = true;
+            handle.rectTransform.sizeDelta = new Vector2(20, 20);
+            volumeSlider = track.gameObject.AddComponent<Slider>();
+            volumeSlider.minValue = 0; volumeSlider.maxValue = 1; volumeSlider.wholeNumbers = false;
+            volumeSlider.targetGraphic = handle; volumeSlider.handleRect = handle.rectTransform;
+            volumeSlider.SetValueWithoutNotify(voiceVolume);
+            volumeSlider.onValueChanged.AddListener(value =>
+            {
+                if (!visible || !voiceExpanded) return;
+                SetVoiceVolume(value); OnVoiceVolume?.Invoke(voiceVolume);
+            });
+            var rosterHeading = Ui.Label(voicePanel, "Roster heading", "AT THIS TABLE", 16, PlaceholderArt.Hex("aeb9a6"), TextAnchor.MiddleLeft);
+            rosterHeading.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(16, -150), new Vector2(398, 22));
+            emptyVoiceRoster = Ui.Label(voicePanel, "Empty roster", "Other players appear here when they join.", 18, PlaceholderArt.Hex("aeb9a6"), TextAnchor.UpperLeft);
+            emptyVoiceRoster.rectTransform.Place(Vector2.up, Vector2.up, new Vector2(16, -184), new Vector2(398, 58));
+            for (int i = 0; i < voiceRows.Length; i++)
+            {
+                var row = new VoiceRow { Root = Ui.Rect("Voice peer " + i, voicePanel) };
+                row.Root.Place(Vector2.up, Vector2.up, new Vector2(16, -178 - i * 44), new Vector2(398, 38));
+                row.Indicator = Ui.Panel(row.Root, "Speaking indicator", PlaceholderArt.Hex("68736b"));
+                row.Indicator.sprite = PlaceholderArt.Circle; row.Indicator.type = Image.Type.Simple;
+                row.Indicator.rectTransform.Place(new Vector2(0, .5f), new Vector2(0, .5f), Vector2.zero, new Vector2(9, 9));
+                row.Name = Ui.Label(row.Root, "Name", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleLeft);
+                row.Name.supportRichText = false; row.Name.verticalOverflow = VerticalWrapMode.Truncate;
+                row.Name.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(19, 0), new Vector2(176, 38));
+                row.Status = Ui.Label(row.Root, "Status", "", 16, PlaceholderArt.Hex("aeb9a6"), TextAnchor.MiddleRight);
+                row.Status.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(198, 0), new Vector2(84, 38));
+                row.Mute = Ui.Button(row.Root, "Mute player", "Mute", PlaceholderArt.Hex("303e35"), PlaceholderArt.Bone, () => TogglePeerMute(row), 18);
+                ((RectTransform)row.Mute.transform).Place(Vector2.zero, Vector2.zero, new Vector2(292, 1), new Vector2(106, 36));
+                row.Root.gameObject.SetActive(false); voiceRows[i] = row;
+            }
+            voicePanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Silent authoritative refresh. No row, consent or mute state is inferred from incoming audio.</summary>
+        public void SetVoicePeers(IReadOnlyList<VoicePeerStatus> peers)
+        {
+            if (!root || !visible) return;
+            int count = 0;
+            if (peers != null)
+                for (int i = 0; i < peers.Count && count < voiceRows.Length; i++)
+                {
+                    var peer = peers[i]; if (peer.Id == 0) continue;
+                    bool duplicate = false;
+                    for (int n = 0; n < count; n++) if (voiceRows[n].Id == peer.Id) { duplicate = true; break; }
+                    if (duplicate) continue;
+                    var row = voiceRows[count++]; bool changed = row.Id != peer.Id || row.RawName != peer.Name;
+                    row.Id = peer.Id;
+                    if (changed)
+                    {
+                        row.RawName = peer.Name; string name = Plain(peer.Name, 32);
+                        row.Name.text = name.Length == 0 ? "Player" : name;
+                    }
+                    if (!row.Root.gameObject.activeSelf || row.Muted != peer.Muted || row.Speaking != peer.Speaking)
+                    {
+                        row.Muted = peer.Muted; row.Speaking = peer.Speaking;
+                        row.Status.text = peer.Muted ? "Muted" : peer.Speaking ? "Talking" : "Quiet";
+                        row.Indicator.color = peer.Muted ? PlaceholderArt.Hex("967868") : peer.Speaking ? PlaceholderArt.Hex("8fcf9b") : PlaceholderArt.Hex("68736b");
+                        Ui.SetButton(row.Mute, peer.Muted ? "Unmute" : "Mute", true);
+                    }
+                    row.Root.gameObject.SetActive(true);
+                }
+            for (int i = count; i < voiceRows.Length; i++) ClearVoiceRow(voiceRows[i]);
+            emptyVoiceRoster.gameObject.SetActive(count == 0);
+        }
+
+        public void SetVoiceVolume(float value)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value)) return;
+            float clamped = Mathf.Clamp01(value);
+            bool changed = voiceVolume != clamped;
+            voiceVolume = clamped;
+            if (volumeSlider && volumeSlider.value != voiceVolume) volumeSlider.SetValueWithoutNotify(voiceVolume);
+            if (changed && volumeValue) volumeValue.text = Mathf.RoundToInt(voiceVolume * 100) + "%";
+        }
+
+        void TogglePeerMute(VoiceRow row)
+        {
+            if (visible && voiceExpanded && row.Id != 0 && row.Root.gameObject.activeInHierarchy)
+                OnPeerMute?.Invoke(row.Id, !row.Muted);
+        }
+
+        static void ClearVoiceRow(VoiceRow row)
+        {
+            if (row == null) return;
+            row.Id = 0; row.RawName = null; row.Speaking = row.Muted = false;
+            row.Name.text = row.Status.text = ""; row.Root.gameObject.SetActive(false);
+        }
+
+        void SetVoiceExpanded(bool value)
+        {
+            if (!voicePanel) return;
+            voiceExpanded = value && visible;
+            if (voiceExpanded) SetExpanded(false);
+            voicePanel.gameObject.SetActive(voiceExpanded);
+            Ui.SetButton(voiceOptionsButton, voiceExpanded ? "Close" : "Settings", true);
         }
 
         public void SetVisible(bool value)
@@ -103,6 +259,9 @@ namespace LiarsDen.Presentation
             if (!value)
             {
                 SetExpanded(false);
+                SetVoiceExpanded(false);
+                foreach (var row in voiceRows) ClearVoiceRow(row);
+                if (emptyVoiceRoster) emptyVoiceRoster.gameObject.SetActive(true);
                 ClearHistory();
                 SetVoiceStatus(false, false, "Voice: off");
             }
@@ -128,6 +287,7 @@ namespace LiarsDen.Presentation
             Ui.SetButton(voiceButton, isTalking ? "Talking · release V" : enabled ? "Voice on · Hold V" : "Voice off · Hold V", true);
             voiceButton.targetGraphic.color = isTalking ? PlaceholderArt.Hex("466e42") : enabled ? PlaceholderArt.Hex("315747") : PlaceholderArt.Hex("302f2c");
             voiceHint.text = clean;
+            if (drawerVoiceHint) drawerVoiceHint.text = clean;
         }
 
         public void AddMessage(string sender, string text)
@@ -167,6 +327,7 @@ namespace LiarsDen.Presentation
         {
             if (!expandedPanel) return;
             expanded = value && visible;
+            if (expanded) SetVoiceExpanded(false);
             closing = true;
             if (!expanded)
             {
@@ -240,7 +401,8 @@ namespace LiarsDen.Presentation
 
         void Update()
         {
-            if (visible && expanded && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) SetExpanded(false);
+            if (visible && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            { SetExpanded(false); SetVoiceExpanded(false); }
         }
 
         void OnDisable()
