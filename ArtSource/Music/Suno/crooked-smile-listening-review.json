@@ -1,0 +1,108 @@
+{
+  "method": "Suno model listening, not a human listening claim; offline audition not a captured Unity output.",
+  "take_review": {
+    "existing": [
+      {
+        "role": "AfterHours",
+        "id": "cf5ffc0a-331a-4743-b99e-b07226153eca",
+        "audio_id": "455551e7-5340-4338-8940-8020c218c78d",
+        "status": "complete",
+        "created_at": "2026-12-02T09:36:13Z",
+        "answer": "For the AfterHours role, this is a promising conversational bed: there\u00e2\u20ac\u2122s no speech, singing, humming, or whistling, and no near-silent dropout or startling accent in the excerpt. Its light swing and plucked, lounge-like motion feel playful, with a sly minor/blues edge for mild tension rather than menace. The restrained motifs are unlikely to demand attention quickly, though the fairly even arrangement could grow monotonous over several minutes. The excerpt\u00e2\u20ac\u2122s ending resolves and relaxes while its start is already moving, so the exact loop point may feel like a small rhythmic seam; revise the boundary or use a short crossfade. Recommendation: keep the musical character, but revise the loop transition before using this exact span.\n\n```json\n{\"role\":\"AfterHours conversational background\",\"voices_in_excerpt\":false,\"audible_gaps\":false,\"abrupt_accents\":false,\"tension_1_to_5\":2,\"repetition_risk\":\"moderate\",\"recommendation\":\"Keep the musical character; revise the loop boundary or add a short crossfade.\",\"reason\":\"No vocal elements, near-silent gaps, or startling accents; playful lounge swing with mild sly tension and restrained motifs, but sustained uniformity may become monotonous and the ending-to-start phrasing has a slight seam.\"}\n```"
+      },
+      {
+        "role": "HeldBreath",
+        "id": "b89face1-2772-426a-acc1-08d3cd5a4655",
+        "audio_id": "3b55ecbf-3f0f-408c-83f8-ab3e1960c4be",
+        "status": "complete",
+        "created_at": "2026-12-02T09:36:12Z",
+        "answer": "Keep it for the HeldBreath role. In 9.206\u00e2\u20ac\u201c33.299 seconds, it is instrumental, with no speech, singing, humming, or whistling; the guitar and accompaniment continue steadily without near-silent gaps or sudden loud accents. The repeated vamp and nimble guitar flourishes feel sly and lightly tense, while the jaunty swing keeps it playful rather than oppressive. The melody is not strongly hook-driven, so repetition risk seems low, and the ending appears to return naturally to the opening groove. This is an audio-only judgment; I can\u00e2\u20ac\u2122t assess your Unity mix or claim playtesting.\n\n```json\n{\"role\":\"HeldBreath\",\"voices_in_excerpt\":\"none; instrumental only\",\"audible_gaps\":\"none apparent; accompaniment continues steadily\",\"abrupt_accents\":\"none apparent\",\"tension_1_to_5\":3,\"repetition_risk\":\"low\",\"recommendation\":\"keep\",\"reason\":\"Sly, lightly tense minor-key color balanced by a jaunty swing; steady dynamics and a non-hook-heavy guitar vamp should sit behind conversation, and the ending seems to return naturally to the opening groove.\"}\n```"
+      },
+      {
+        "role": "LastCall",
+        "id": "196a9dec-8a07-4055-b6c8-b2ed31b47c1a",
+        "audio_id": "4b426ad0-629e-49c9-aa95-9932e71d89c4",
+        "status": "complete",
+        "created_at": "2026-12-02T09:36:11Z",
+        "answer": "For the LastCall role, I\u00e2\u20ac\u2122d **keep it**, with the caveat that the bright, repetitive banjo may become noticeable over several minutes. The excerpt has no speech, singing, humming, or whistling, no near-silent gaps, and no sudden loud accents; its steady, moderate-level pulse should stay out of the way of conversation. It feels more mischievously playful than tense\u00e2\u20ac\u201dan effective dark-comic rustic bluffing cue, though not especially ominous. The compact, recurring banjo figure could grow mildly tiring on a long loop, but the ending settles without a conspicuous flourish and the next start returns to the same steady groove, so the phrasing supports repetition. Keep the role; if it proves too attention-grabbing in context, the first revision to consider is reducing the banjo\u00e2\u20ac\u2122s prominence. This is an audio-only judgment, not a claim about playtesting or your Unity mix.\n\n```json\n{\"role\":\"LastCall conversational background\",\"voices_in_excerpt\":\"none\",\"audible_gaps\":\"none; continuous backing\",\"abrupt_accents\":\"none\",\"tension_1_to_5\":2,\"repetition_risk\":\"low to moderate; recurring bright banjo figure may become noticeable over several minutes\",\"recommendation\":\"keep\",\"reason\":\"Steady, even-level groove with no vocal distractions, dropouts, or jarring hits; playful dark-comic character and a settled ending that returns naturally to the opening groove.\"}\n```"
+      }
+    ],
+    "takes": [
+      {
+        "id": "b4fd74df-9ef1-42f7-956e-a54ae0a2ee3a",
+        "audio_id": "ed7e0f2a-d7b6-411c-8768-c1bd58691858",
+        "status": "complete",
+        "created_at": "2026-12-02T09:44:34Z",
+        "answer": "There\u00e2\u20ac\u2122s no human voice or whistling. The acoustic swing is on-theme, but its bright, prominent melodic licks and stop-time accents may compete with conversation; the groove also breaks down dramatically around 1:30\u00e2\u20ac\u201c1:43, so avoid that passage and the ending. A promising repeat candidate is approximately 0:15\u00e2\u20ac\u201c1:14: it sits in the steadier groove, though its cheeky repeated accents could become tiring over long or repeated play. I\u00e2\u20ac\u2122d use it only as an additional calm-table variation, not as the default low-distraction bed. The loop boundary is approximate, so check it in context before committing.\n\n```json\n{\n  \"vocals\": false,\n  \"whistles\": false,\n  \"gaps\": \"Pronounced dynamic breakdown around 90\u00e2\u20ac\u201c103 seconds; slowed ending and full stop afterward.\",\n  \"dynamics\": \"Lively acoustic swing with bright high-register licks and stop-time accents; abrupt drop in energy near 90 seconds.\",\n  \"melody_fatigue\": \"Moderate risk: repeated, cheeky accents may become distracting when looped.\",\n  \"recommended_excerpt\": {\"start_s\": 15, \"end_s\": 74},\n  \"suitability_1_to_5\": 3,\n  \"verdict\": \"Use as an additional calm-table variation, not the default background; verify the loop boundary in context.\"\n}\n```"
+      },
+      {
+        "id": "e7342cfb-2c41-4532-a83b-f07f0285408d",
+        "audio_id": "eb23eef9-1aaf-4691-9698-8ffa3a7fa28a",
+        "status": "complete",
+        "created_at": "2026-12-02T09:44:45Z",
+        "answer": "This is a promising calm-table variation: playful acoustic swing with plucked bass, light brushed percussion, and guitar, though it lacks the piano-led sound you envisioned. I hear no human voice or whistling, silent breaks, or startling accents. The lead guitar is active enough to draw some attention, but the overall dynamics remain fairly even. Try **0:15\u00e2\u20ac\u201c1:19** (about 64 seconds) as a repeat candidate; the boundaries are approximate, so check the join in-game. Recommend it as an additional variation rather than the most unobtrusive bed.\n\n```json\n{\"vocals\":false,\"whistles\":false,\"gaps\":false,\"dynamics\":\"Fairly even, low-to-moderate; no startling accents.\",\"melody_fatigue\":\"Moderate risk: active recurring lead guitar may attract attention.\",\"recommended_excerpt\":{\"start\":\"0:15\",\"end\":\"1:19\",\"duration_seconds\":64},\"suitability_1_to_5\":4,\"verdict\":\"Use as an additional calm-table variation, not the most unobtrusive bed.\"}```"
+      }
+    ]
+  },
+  "loop_wrap": {
+    "audio_id": "18305b62-dd43-41cc-99fa-fda886628996",
+    "listen_id": "c1677778-464c-4959-8c65-4cc6e72fb99c",
+    "summary": "Model rated seam0/3: no audible click, gap, rhythmic or harmonic jump at wrap."
+  },
+  "transition_review": {
+    "id": "485827cf-2d51-48fe-b210-aa6de140a2aa",
+    "audio_id": "7e308dc6-db65-45fa-b924-c6471a7a7d73",
+    "status": "complete",
+    "created_at": "2026-12-02T10:08:47Z",
+    "answer": "The crossfades sound clean overall: no clear clicks, gaps, or distracting rhythm clashes. Severity by transition: 8s\u00e2\u20ac\u201d0, 18s\u00e2\u20ac\u201d0, 28s\u00e2\u20ac\u201d0, 38s\u00e2\u20ac\u201d0, 46s\u00e2\u20ac\u201d0, 54s\u00e2\u20ac\u201d0, 62s\u00e2\u20ac\u201d0, 70s\u00e2\u20ac\u201d0. The suspense underscore remains perceptibly present in both ducked passages (21\u00e2\u20ac\u201c25s and 49\u00e2\u20ac\u201c53s), and the 1.8-second hype entry builds naturally for its intended dramatic role. I don\u00e2\u20ac\u2122t hear a transition issue that clearly needs fixing; any preference for more or less contrast is taste. A separate technical check flags peaks at 0 dB/clipping, which is worth checking in the mix, though it doesn\u00e2\u20ac\u2122t present as a crossfade defect here."
+  },
+  "transition_measurements": {
+    "method": "Offline representative mix; candidate fade durations/common convex gains and60Hz duck equations; not native Unity output",
+    "events": [
+      {
+        "at": 8,
+        "theme": "CrookedSmile",
+        "fade": 1.15
+      },
+      {
+        "at": 18,
+        "theme": "HeldBreath",
+        "fade": 1.05
+      },
+      {
+        "at": 28,
+        "theme": "CrookedSmile",
+        "fade": 0.65
+      },
+      {
+        "at": 38,
+        "theme": "LastCall",
+        "fade": 1.8
+      },
+      {
+        "at": 46,
+        "theme": "HeldBreath",
+        "fade": 1.05
+      },
+      {
+        "at": 54,
+        "theme": "LastCall",
+        "fade": 1.15
+      },
+      {
+        "at": 62,
+        "theme": "HouseWins",
+        "fade": 0.65
+      },
+      {
+        "at": 70,
+        "theme": "CheapSuits",
+        "fade": 1.1
+      }
+    ],
+    "max_abs": 0.1682098388671875,
+    "peak_dbfs": -15.482972104084498,
+    "seconds": 78
+  },
+  "measurement_note": "Review model suggested0dB clipping; raw PCM measurement disproves it: peak -15.483dBFS, no clipped samples. Model commentary is not a substitute for measurement."
+}

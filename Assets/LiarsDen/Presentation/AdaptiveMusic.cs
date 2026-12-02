@@ -13,9 +13,13 @@ namespace LiarsDen.Presentation
     {
         const string ResourceRoot = "Audio/Music/";
         // Leave room for the cork/click without making the sparse arrangement disappear.
-        const float SpinBed = .34f, ResultBed = .46f;
+        const float SpinBed = .50f, ResultBed = .62f;
         const double PlaybackGrace = .30, RecoveryFade = .12;
         readonly MusicReactionState reactions = new MusicReactionState();
+        readonly MusicTableRotation tableRotation = new MusicTableRotation();
+        readonly System.Collections.Generic.Dictionary<AudioClip, int> phraseBookmarks = new System.Collections.Generic.Dictionary<AudioClip, int>();
+        readonly int[] deckGenerations = new int[2];
+        int phraseGeneration, currentPhraseGeneration;
         sealed class LoopWatch
         {
             public AudioSource Source;
@@ -50,6 +54,7 @@ namespace LiarsDen.Presentation
         public MusicTheme RequestedTheme => wantedTheme;
         public MusicContext Context => reactions.Context;
         public int PlaybackRecoveries { get; private set; }
+        public int ObservedHands => tableRotation.HandsObserved;
         public bool IsReady => generated ? Loaded(Resolve(wantedTheme)) : Loaded(room) && Loaded(pulse) && Loaded(edge);
 
         void Awake()
@@ -57,8 +62,8 @@ namespace LiarsDen.Presentation
             var sfx = GetComponent<Sfx>();
             muted = sfx && sfx.Muted;
             jukeboxEnabled = PlayerPrefs.GetInt("racket.jukebox", 1) != 0;
-            themes = new[] { Load("Suno/Racket_CheapSuits"), Load("Suno/Racket_AfterHours"), Load("Suno/Racket_HeldBreath"), Load("Suno/Racket_LastCall"), Load("Suno/Racket_HouseWins") };
-            generated = themes[0] || themes[1] || themes[2] || themes[3] || themes[4];
+            themes = new[] { Load("Suno/Racket_CheapSuits"), Load("Suno/Racket_AfterHours"), Load("Suno/Racket_HeldBreath"), Load("Suno/Racket_LastCall"), Load("Suno/Racket_HouseWins"), Load("Suno/Racket_CrookedSmile") };
+            generated = themes[0] || themes[1] || themes[2] || themes[3] || themes[4] || themes[5];
             if (generated)
                 decks = new[] { MakeSource(null, true), MakeSource(null, true) };
             else
@@ -106,17 +111,28 @@ namespace LiarsDen.Presentation
             if (themes[(int)MusicTheme.AfterHours]) return themes[(int)MusicTheme.AfterHours];
             if (themes[(int)MusicTheme.Menu]) return themes[(int)MusicTheme.Menu];
             if (themes[(int)MusicTheme.HeldBreath]) return themes[(int)MusicTheme.HeldBreath];
-            return themes[(int)MusicTheme.LastCall] ? themes[(int)MusicTheme.LastCall] : themes[(int)MusicTheme.Resolution];
+            if (themes[(int)MusicTheme.LastCall]) return themes[(int)MusicTheme.LastCall];
+            return themes[(int)MusicTheme.Resolution] ? themes[(int)MusicTheme.Resolution] : themes[(int)MusicTheme.CrookedSmile];
         }
+
+        MusicTheme SelectTableTheme(MusicTheme theme) => theme == MusicTheme.AfterHours && tableRotation.Alternate &&
+            themes != null && themes[(int)MusicTheme.CrookedSmile] ? MusicTheme.CrookedSmile : theme;
 
         /// <summary>Null is menu/lobby. Only public stakes and scenes are read; no view/hand reference is retained.</summary>
         public void Apply(GameView view)
         {
+            if (tableRotation.Observe(view))
+            {
+                phraseBookmarks.Clear(); phraseGeneration++;
+                reactions.Observe(null, 0, Time.unscaledTimeAsDouble);
+                hasView = false; lastScene = -1; pendingAnswer = null; duckUntil = 0;
+                if (answer) answer.Stop();
+            }
             quiet = view == null || view.Over;
             Tension = PublicStakes.Danger(view);
             Suspense = PublicStakes.HoldingBreath(view);
             reactions.Observe(view, Tension, Time.unscaledTimeAsDouble);
-            wantedTheme = reactions.Theme;
+            wantedTheme = SelectTableTheme(reactions.Theme);
 
             if (view == null)
             {
@@ -206,7 +222,8 @@ namespace LiarsDen.Presentation
                 incomingDeck = -1;
                 transitioning = false;
                 currentClip = Resolve(wantedTheme);
-                PlayPhrase(decks[activeDeck], currentClip);
+                PlayPhrase(decks[activeDeck], currentClip, false);
+                currentPhraseGeneration = phraseGeneration;
                 generatedLevel = 0;
                 incomingStartWeight = 0; finishingEarly = false;
             }
@@ -222,14 +239,43 @@ namespace LiarsDen.Presentation
             started = true;
         }
 
-        void PlayPhrase(AudioSource source, AudioClip clip)
+        bool Bookmarkable(AudioClip clip) => clip && themes != null &&
+            (clip == themes[(int)MusicTheme.AfterHours] || clip == themes[(int)MusicTheme.CrookedSmile] || clip == themes[(int)MusicTheme.LastCall]);
+
+        void PlayPhrase(AudioSource source, AudioClip clip, bool resume = true)
         {
             source.Stop();
             source.volume = 0;
             source.clip = clip;
-            source.timeSamples = 0;
+            int sample = 0;
+            if (resume && Bookmarkable(clip)) phraseBookmarks.TryGetValue(clip, out sample);
+            source.timeSamples = Mathf.Clamp(sample, 0, Mathf.Max(0, clip.samples - 1));
+            if (decks != null) for (int i = 0; i < decks.Length; i++) if (decks[i] == source) deckGenerations[i] = phraseGeneration;
             source.PlayScheduled(AudioSettings.dspTime + .04);
-            ArmLoop(source);
+            ArmLoop(source, sample);
+        }
+
+        void RememberPhrase(int deck)
+        {
+            var source = decks[deck];
+            if (deckGenerations[deck] != phraseGeneration || !source || !Bookmarkable(source.clip)) return;
+            int sample = source.timeSamples;
+            if (!source.isPlaying) foreach (var watch in loopWatches)
+                if (watch.Source == source && watch.Clip == source.clip) sample = watch.Sample;
+            phraseBookmarks[source.clip] = Mathf.Clamp(sample, 0, Mathf.Max(0, source.clip.samples - 1));
+        }
+
+        float PhraseTransitionSeconds(MusicTheme theme, AudioClip clip)
+        {
+            bool returning = Bookmarkable(clip) && phraseBookmarks.ContainsKey(clip);
+            switch (theme)
+            {
+                case MusicTheme.Menu: return 1.1f;
+                case MusicTheme.Resolution: return .65f;
+                case MusicTheme.HeldBreath: return 1.05f;
+                case MusicTheme.LastCall: return returning ? 1.15f : 1.8f;
+                default: return returning ? .65f : 1.15f;
+            }
         }
 
         void Update()
@@ -237,7 +283,7 @@ namespace LiarsDen.Presentation
             StartPlayback(); // Background asset loading can finish after OnEnable.
             if (!started) return;
             reactions.Advance(Time.unscaledTimeAsDouble);
-            wantedTheme = reactions.Theme;
+            wantedTheme = SelectTableTheme(reactions.Theme);
             bool resultBeat = Time.unscaledTime < duckUntil;
             float breath = Suspense ? SpinBed : resultBeat ? ResultBed : 1f;
             MaintainPlayback();
@@ -268,7 +314,10 @@ namespace LiarsDen.Presentation
             generatedLevel = Mathf.Lerp(generatedLevel, targetLevel, 1 - Mathf.Exp(-2.5f * dt));
 
             var next = Resolve(wantedTheme);
-            if (transitioning && next != currentClip && !finishingEarly)
+            // An old-match fade may still be playing when a new table starts. It cannot restore
+            // or repopulate the new match's bookmarks, even when the requested recording is the same.
+            bool freshPhrase = Bookmarkable(next) && currentPhraseGeneration != phraseGeneration;
+            if (transitioning && (next != currentClip || freshPhrase) && !finishingEarly)
             {
                 // A public accusation may arrive during the menu fade. Finish that overlap smoothly
                 // in 160ms, then enter the tense phrase; never wait eight seconds or allocate a third deck.
@@ -279,13 +328,14 @@ namespace LiarsDen.Presentation
             }
             if (!transitioning)
             {
-                if (next != currentClip && Loaded(next))
+                if ((next != currentClip || freshPhrase) && Loaded(next))
                 {
                     incomingDeck = 1 - activeDeck;
                     PlayPhrase(decks[incomingDeck], next);
                     currentClip = next;
+                    currentPhraseGeneration = phraseGeneration;
                     transitionStartedAt = Time.unscaledTime;
-                    transitionDuration = quiet ? .65f : wantedTheme == MusicTheme.HeldBreath ? .72f : 1.15f;
+                    transitionDuration = PhraseTransitionSeconds(wantedTheme, next);
                     incomingStartWeight = 0;
                     transitioning = true;
                     finishingEarly = false;
@@ -306,6 +356,7 @@ namespace LiarsDen.Presentation
             decks[incomingDeck].volume = gain * blend;
             if (progress >= 1)
             {
+                RememberPhrase(activeDeck);
                 Stop(decks[activeDeck]);
                 decks[activeDeck].clip = null;
                 activeDeck = incomingDeck;
@@ -328,11 +379,11 @@ namespace LiarsDen.Presentation
             source.volume = Mathf.Lerp(source.volume, target, 1 - Mathf.Exp(-rate * Time.unscaledDeltaTime));
         }
 
-        void ArmLoop(AudioSource source)
+        void ArmLoop(AudioSource source, int sample = 0)
         {
             foreach (var watch in loopWatches) if (watch.Source == source)
             {
-                watch.Clip = source.clip; watch.Sample = 0;
+                watch.Clip = source.clip; watch.Sample = sample;
                 watch.RetryAt = Time.unscaledTimeAsDouble + PlaybackGrace;
                 watch.RecoveredAt = -100;
                 return;

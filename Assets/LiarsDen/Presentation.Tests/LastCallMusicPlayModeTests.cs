@@ -44,7 +44,7 @@ namespace LiarsDen.Presentation.Tests
             yield return Settled("Racket_AfterHours", 3);
             view.Players[2].Alive = view.Players[3].Alive = false; music.Apply(view);
             Assert.That(music.RequestedTheme, Is.EqualTo(MusicTheme.LastCall));
-            yield return Settled("Racket_LastCall", 1.8f);
+            yield return Settled("Racket_LastCall", 2.2f);
             var active = decks.Single(s => s.isPlaying);
             Assert.That(active.clip, Is.SameAs(Resources.Load<AudioClip>("Audio/Music/Suno/Racket_LastCall")));
             Assert.That(decks.Sum(s => s.volume), Is.LessThanOrEqualTo(.3801f));
@@ -55,7 +55,8 @@ namespace LiarsDen.Presentation.Tests
             music.Apply(view);
             Assert.That(music.RequestedTheme, Is.EqualTo(MusicTheme.HeldBreath));
             yield return Settled("Racket_HeldBreath", 1.5f);
-            Assert.That(decks.Sum(s => s.volume), Is.InRange(.095f, .15f), "Public suspense retains a quieter but audible held-breath bed.");
+            Assert.That(decks.Sum(s => s.volume), Is.EqualTo(Mathf.Lerp(.38f, .32f, music.Tension) * .50f).Within(.006f),
+                "Public suspense retains the same audible half-level bed after the finale.");
             view.Scene = null; music.Apply(view);
             yield return Settled("Racket_LastCall", 4);
             music.SetMuted(true);
@@ -72,7 +73,7 @@ namespace LiarsDen.Presentation.Tests
             music.Apply(view); yield return Settled("Racket_AfterHours", 3);
             Assert.That(music.RequestedTheme, Is.EqualTo(MusicTheme.AfterHours));
             view.Players[0].Shots = 3; music.Apply(view);
-            yield return Settled("Racket_LastCall", 1.8f);
+            yield return Settled("Racket_LastCall", 2.2f);
             music.Apply(null); yield return Settled("Racket_CheapSuits", 1.5f);
             music.Apply(LastCallMusicTests.View(2)); yield return Settled("Racket_AfterHours", 1.8f);
         }

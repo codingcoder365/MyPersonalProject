@@ -84,11 +84,11 @@ namespace LiarsDen.Presentation.Tests
                 decks.Select(source => source.clip.name));
             Assert.That(decks.Sum(source => source.volume), Is.LessThanOrEqualTo(.38f),
                 "crossfading two complete mixes must not double their combined gain");
-            float normal = decks.Sum(source => source.volume);
             view.Scene = Pull(1, PullStage.Spin);
             music.Apply(view);
-            yield return Until(() => decks.Sum(source => source.volume) < normal * .50f, "spin makes room for the public effect without silencing the score");
-            Assert.That(decks.All(source => source.volume < normal * .50f), Is.True);
+            float spinBed = Mathf.Lerp(.38f, .32f, music.Tension) * .50f;
+            yield return Until(() => Mathf.Abs(decks.Sum(source => source.volume) - spinBed) < .008f,
+                "spin settles at half the public-stakes bed rather than comparing against an unfinished menu fade");
             yield return Settled("Racket_HeldBreath");
             yield return Observe(.3f, () =>
             {
@@ -97,7 +97,8 @@ namespace LiarsDen.Presentation.Tests
                 Assert.That(music.CurrentTheme, Is.EqualTo("Racket_HeldBreath"));
                 Assert.That(music.IsTransitioning, Is.False);
                 Assert.That(answer.isPlaying, Is.False);
-                Assert.That(decks.Sum(source => source.volume), Is.InRange(.095f, .15f), "Suspense retains an audible bounded bed.");
+                Assert.That(decks.Sum(source => source.volume), Is.EqualTo(spinBed).Within(.006f),
+                    "The shared 50% spin envelope remains audible without doubling gain during a crossfade.");
             });
 
             view.Scene.Stage = PullStage.Result;
@@ -105,6 +106,10 @@ namespace LiarsDen.Presentation.Tests
             yield return Until(() => answer.isPlaying, "one public survival result produces its delayed cue");
             Assert.That(music.Suspense, Is.False);
             Assert.That(music.CurrentTheme, Is.EqualTo("Racket_HeldBreath"));
+            float resultBed = Mathf.Lerp(.38f, .32f, music.Tension) * .62f;
+            yield return Until(() => Mathf.Abs(decks.Sum(source => source.volume) - resultBed) < .010f,
+                "the result envelope recovers toward 62% while leaving room for the public cue", 1.25f);
+            Assert.That(decks.Sum(source => source.volume), Is.LessThan(resultBed + .006f));
             yield return Until(() => !answer.isPlaying, "the result cue ends", 8);
             view.Scene = null; music.Apply(view);
             view.Scene = Pull(1, PullStage.Result); music.Apply(view);

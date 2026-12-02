@@ -61,8 +61,11 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(music.IsTransitioning, Is.False);
             view.Scene = new LiarsDen.Core.Scene { Id = 2, Kind = SceneKind.Pull, Stage = PullStage.Spin };
             music.Apply(view);
-            yield return Until(() => decks.Sum(source => source.volume) < .15f, 1, "The public spin ducks to a restrained, audible tense bed");
-            Assert.That(decks.Sum(source => source.volume), Is.GreaterThan(.095f), "Suspense must not make the music disappear.");
+            float spinBed = Mathf.Lerp(.38f, .32f, music.Tension) * .50f;
+            yield return Until(() => Mathf.Abs(decks.Sum(source => source.volume) - spinBed) < .006f, 1,
+                "The public spin reaches its bounded 50% bed");
+            Assert.That(decks.Sum(source => source.volume), Is.EqualTo(spinBed).Within(.006f),
+                "The sparse recording remains present under suspense.");
             Assert.That(music.CurrentTheme, Is.EqualTo("Racket_HeldBreath"));
             Assert.That(tense.isPlaying, Is.True);
             Assert.That(tense.timeSamples, Is.GreaterThan(phraseAt));

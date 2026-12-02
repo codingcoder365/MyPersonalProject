@@ -212,10 +212,11 @@ namespace LiarsDen.Presentation.Tests
             yield return WaitUntil(() => room.Tension > .7f && music.Tension > .7f, "room and score should rise together from the public pull");
             Assert.That(roomLight.intensity, Is.LessThan(normalLight * .90f), "the room falls back while the table stays readable");
             Assert.That(GameObject.Find("Warm salvage lamp").GetComponent<Light>().intensity, Is.GreaterThan(8.5f));
-            // The HouseLights mix keeps a stronger bed so suspense does not sound like music stopped.
-            yield return WaitUntil(() => decks.Sum(s => s.volume) < normalMusic * .40f &&
-                decks.Sum(s => s.volume) > normalMusic * .25f,
-                "both music decks duck for the cylinder while keeping an audible suspense bed");
+            // Both decks share the same settled half-volume envelope, including during overlap.
+            float spinTarget = Mathf.Lerp(.38f, .32f, music.Tension) * .50f;
+            yield return WaitUntil(() => Mathf.Abs(decks.Sum(s => s.volume) - spinTarget) < .006f,
+                "both music decks settle to the shared 50% suspense bed");
+            Assert.That(decks.Sum(s => s.volume), Is.LessThan(normalMusic), "Suspense still leaves room for the public cue.");
             yield return WaitUntil(() => music.CurrentTheme == "Racket_HeldBreath", "the public pull selects a restrained tense arrangement");
             sound.Muted = true;
             Assert.That(sound.GetComponents<AudioSource>().All(s => s.mute), Is.True, "one sound control must cover music, effects and weather");

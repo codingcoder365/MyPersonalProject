@@ -61,6 +61,8 @@ another connected player inherits room controls automatically.
 Phones have 10 seconds to reconnect. After that, bot-fill rooms replace the missing
 player with a bot; friends-only rooms count the departure as a forfeit.
 Keep phones awake. Wi-Fi return and restored pages reconnect automatically.
+Phone play keeps the private hand and main actions visible on compact screens.
+Options holds card packs, sound, Invite and Leave; Emotes stays beside it.
 Use the same home network, not a guest network with device isolation. If Windows
 asks, allow this executable on Private networks; a new folder may prompt again.
 Try one real phone join before everyone sits down; physical phones/router behavior
@@ -97,6 +99,8 @@ The larger hand and table cards include clear rank/suit indices.
 Waiting cards stay readable; only your turn enables picking them.
 Music: separate menu, table and tension arrangements; accusations, reveals,
 punishment and late-game risk change the score. The jukebox toggles music alone.
+Crooked Smile joins the original table music in two-hand blocks. Returning from
+suspense resumes the table/finale phrase instead of replaying its opening.
 Last Call adds a finale groove after half the starting table is eliminated, or
 when a player survives three shots in a two-player Deck game.
 House Wins celebrates the completed match. Suspense keeps an audible music bed;
@@ -116,7 +120,7 @@ Host migration is not implemented; if the host leaves, return to online play.
 This is a development build. A production Steam App ID is required for release.
 
 Credits and licenses are in Licenses and the source repository's docs/CONTENT_SOURCES.md.
-Music: five Suno instrumental loop edits, with source provenance in the repository.
+Music: six Suno instrumental loop edits, with source provenance in the repository.
 """, encoding="utf-8")
 
 args.output.parent.mkdir(parents=True, exist_ok=True)

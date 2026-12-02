@@ -3,7 +3,7 @@ using LiarsDen.Core;
 
 namespace LiarsDen.Presentation
 {
-    public enum MusicTheme { Menu, AfterHours, HeldBreath, LastCall, Resolution }
+    public enum MusicTheme { Menu, AfterHours, HeldBreath, LastCall, Resolution, CrookedSmile }
     public enum MusicContext { Menu, Table, RisingStakes, Accusation, Reveal, Showdown, Pull, Aftermath, Recovery, Finale, Resolution }
 
     /// <summary>

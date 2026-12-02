@@ -1,0 +1,46 @@
+{
+  "project": "The Racket",
+  "provider": "Suno",
+  "generated_and_downloaded_utc": "2026-12-02",
+  "plan": "Pro Plan",
+  "authorization": "User explicitly authorized music downloads and additional tracks; one new pair and one selected WAV.",
+  "generated_take_ids": [
+    "ed7e0f2a-d7b6-411c-8768-c1bd58691858",
+    "eb23eef9-1aaf-4691-9698-8ffa3a7fa28a"
+  ],
+  "generation_credits_used": 10,
+  "generation_credits_remaining_after": 2470,
+  "download_credits_used": 1,
+  "download_credits_remaining_after": 14,
+  "selection": "Take 2: model review found steadier dynamics and fewer disruptive breaks; a complementary normal-table variation. All five original runtime tracks are unchanged.",
+  "review_method": "Suno audio-listen/beat-analysis models plus local PCM measurements; not a human listening claim.",
+  "source_file": "ArtSource/Music/Suno/CrookedSmile.source.wav",
+  "source_sha256": "dd3979f20183f5ba20afcc57a349b08445f6b95ced58739188a28e8f46dc5186",
+  "output_file": "Assets/LiarsDen/Resources/Audio/Music/Suno/Racket_CrookedSmile.wav",
+  "output_sha256": "432f578d94b24a596c36a278243c15b29ddef8174fdeef21955f0f26031de181",
+  "clip_id": "eb23eef9-1aaf-4691-9698-8ffa3a7fa28a",
+  "song_url": "https://suno.com/song/eb23eef9-1aaf-4691-9698-8ffa3a7fa28a",
+  "title": "The Racket \u2014 Crooked Smile",
+  "role": "alternate normal-table background",
+  "start": 15.673208333333333,
+  "end": 76.39616666666667,
+  "blend": 0.18,
+  "gain_db": -5.18509025121705,
+  "editing": "32 model-tracked bars; 180ms raised-cosine lead-in wrap; PCM16 stereo at48kHz and -21LUFS. No pitch/speed change.",
+  "rights_references": [
+    "https://suno.com/terms",
+    "https://help.suno.com/en/articles/13614785"
+  ],
+  "measurements": {
+    "sample_rate": 48000,
+    "frames": 2914702,
+    "channels": 2,
+    "duration_seconds": 60.722958,
+    "integrated_lufs": -21.0,
+    "peak_dbfs": -8.079,
+    "true_peak_dbtp": -8.074,
+    "boundary_jump": 0.00045776,
+    "nonfinite_samples": 0,
+    "silent_100ms_blocks_below_minus70_dbfs": 0
+  }
+}
