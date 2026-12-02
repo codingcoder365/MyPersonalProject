@@ -158,3 +158,9 @@ The family's expectation of Indian Bluff is treated as a teaching issue, not an 
 A visible Music control follows the saved jukebox state in every screen, including a distinct master-muted label. The physical jukebox and toolbar remain synchronized; no silent preference reset. The first name/count/risk readability pass was rejected as too crowded. Claude owns the replacement table layout; those pending changes are separate from the reliability checkpoint.
 
 The family freezes have no confirmed cause. Standalone diagnostics record only public scalar stage/heartbeat context on a bounded background writer, with no main-thread file writes. Healthy vsync remains unchanged. An exact observed Unity broken-vsync warning enables a60fps software cap once, with explicit logging and an A/B opt-out. This is a mitigation and evidence collection, not a claim that native freezes are solved. See PLAYTEST_FIXES_2026-12-01.md for evidence and validation.
+
+
+### Ruby silhouette and fitted clothing (2026-12-01)
+The user requested fuller, lifted rounded forms and a fresher clearly adult look, then supplied a fashion photograph as a shape reference. Ruby's chest is sculpted into the connected torso and her dress follows that surface. The previous narrow center shading stripe is removed; depth and shading follow actual geometry. Early proofs with a flat or pointed projecting shelf were rejected. The approved form keeps the volume below the collar, smooths the upper transition and uses one flush continuous neckline. No other character is changed.
+
+The original/v3 models remain available. Only Ruby's 40 direction/expression images and matching phone portrait are replaced; camera framing, runtime pivots/scale and all existing texture metadata remain. Existing facial reactions are rendered from their saved model poses, with no new reaction timing or gameplay changes. Blender geometry stays in ArtSource; the game continues using the existing 2D sprite renderer.

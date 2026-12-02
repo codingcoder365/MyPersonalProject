@@ -31,8 +31,8 @@ for name, relative in sources.items():
 
 Extract the entire folder, then run TheRacket.exe. Keep its Data and DLL files beside it.
 
-Display: native-resolution fullscreen by default. Press F11 or click the top-right
-Fullscreen / Windowed button to switch; your deliberate choice is remembered.
+Display: native-resolution fullscreen by default. Press F11 or use the top-right
+display control to switch; your deliberate choice is remembered.
 The window can be resized, and the table/UI preserve their proportions.
 
 Play solo: one player and three clearly identified bots.
@@ -104,9 +104,14 @@ interrupted loops recover automatically while respecting pause and sound setting
 Hover the bell, dice or jukebox for a small interaction hint. Optional toy sounds
 stay quieter than game cues, and room toys pause during reveals and punishments.
 
-Validation includes rules/network/UI tests, synthetic voice tests, real Steam
-host/search/start/leave, QR decoding, and Windows Direct3D 11 launch checks.
-Two-account Internet play and real voice listening still require a human playtest.
+Validation includes rules/network/UI tests and local phone-browser match checks.
+Earlier checkpoints also checked Steam host/search/start/leave and QR decoding.
+The latest Windows package has not completed a native playthrough: Windows App
+Control rejected the previous new build before launch. No policy override was used.
+The family-playtest freeze has not been reproduced or confirmed fixed. Automatic
+shots require no tap; a stalled PC can make phones report that the host disconnected.
+Two-account Internet play, physical iPhone/Safari and real voice listening still
+require a human playtest.
 Host migration is not implemented; if the host leaves, return to online play.
 This is a development build. A production Steam App ID is required for release.
 

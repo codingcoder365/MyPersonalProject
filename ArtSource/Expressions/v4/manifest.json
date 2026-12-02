@@ -1,0 +1,367 @@
+{
+  "revision": 4,
+  "character": "Ruby",
+  "size": [
+    768,
+    768
+  ],
+  "poses": {
+    "angle": 1,
+    "blink": 40,
+    "worried": 10,
+    "smug": 20,
+    "shocked": 30
+  },
+  "framing": {
+    "ortho": 3.25,
+    "target": [
+      0,
+      0,
+      1.48
+    ],
+    "radius": 6,
+    "camera_z": 2.15,
+    "front": "-Y",
+    "positive_azimuth": "+X"
+  },
+  "source": {
+    "path": "ArtSource/Expressions/v4/Ruby.blend",
+    "sha256": "b803f3171c4968840ccad947acdfbf698fa2e7705b74e4cb52fb778c238c95a0",
+    "recommended_destination": "ArtSource/Expressions/v4/Ruby.blend"
+  },
+  "historical_source_hashes_preserved": {
+    "ArtSource/Bear.blend": "127b94508ab566f3071bbe76a332b6d9dd7fb2f0e1bdfe4265d72f2b435f801f",
+    "ArtSource/BigTony.blend": "d70e193e3dad2b073e8e964244fbb7f0bd5fbba211b46ab3891f4f7d55fa7f20",
+    "ArtSource/Bodies/v3/BigTony.blend": "b14f7ba94156a96aeeea2b12527a85354db3ecddc5393d8bc0e48ba02ac62419",
+    "ArtSource/Bodies/v3/Dorian.blend": "523df2b8493790b6aa8b0ff2a2c342bc785378b04852355b3bf1e4e20fac4cf5",
+    "ArtSource/Bodies/v3/Fox.blend": "3596f56718f786e01e9e1721adcc1ff55e8a859f12a0cb00fa61ef2c5b6e039d",
+    "ArtSource/Bodies/v3/Frog.blend": "ce05cfe5cbf72d467e51a059d4f35be5d9635256607cbd06dc43e6c7aed492bb",
+    "ArtSource/Bodies/v3/LuckyLou.blend": "0fc1d1f62dfb096c7a25d228a81f835d08cd247f5ca7ded9d6e902c88a7bad6b",
+    "ArtSource/Bodies/v3/MadameVex.blend": "63a83a7189c2af00272323e8953220e55e7444755198e7c4d1a10672e41ad564",
+    "ArtSource/Bodies/v3/Octopus.blend": "2e8ef42ae27cccfbd3aae116e7657dc1361f7ce7636fc127347df617afd00c25",
+    "ArtSource/Bodies/v3/Owl.blend": "eab8eb9dfff1ab4cf9aae267079cb1c3cd8afb597bbcde08b49576d2e3db77b8",
+    "ArtSource/Bodies/v3/Rook.blend": "f076b27b925fee022c57070dd6d10764229c3a1efff54a9b664e37efaf1e3d32",
+    "ArtSource/Bodies/v3/Rooster.blend": "a6eaaa61986e1ff91d0a116182d1f7ab45dcc536249f5b5647e827328123b747",
+    "ArtSource/Bodies/v3/Ruby.blend": "3f3ba37cc8873e367665727fdcc1e89e24a57db55010e8ec2b717ccbf2c04a6d",
+    "ArtSource/CasinoProps.blend": "14a4705aa2a5888dd68ec52d72e11775c702a44e4a04135ad2cd2c7bd81e4562",
+    "ArtSource/Devil.blend": "94531b3ea9bfcf79f3763ad95272a5675cecb5deed8facba618e2e00646e2b3d",
+    "ArtSource/DevilVial.blend": "945a9ceddab3d433447f97665ee3e6db474352df780ceced7b6067b8aa327688",
+    "ArtSource/Dorian.blend": "fd5a4dd57e733e948430cc01862bc4618d9dc44603228ea342a1dd09c62f29cd",
+    "ArtSource/Expressions/v1/Ruby-first-draft.blend": "cbb6f1fb90f9cd0d582320f057f2a6a357c4cc69038b1f95aec2de5f3bbbdd88",
+    "ArtSource/Expressions/v2/BigTony.blend": "3a50470a8a53096053c5056844bf9f48d83f33643b5ff69c402c9676bb419bd0",
+    "ArtSource/Expressions/v2/Dorian.blend": "0c17e4c884017a3c1b2734754829f3d63f7de1fd3994be186becedc36a5ffce4",
+    "ArtSource/Expressions/v2/Fox.blend": "3820a0892b7b21ab520b89b3ff5b38fa25b39fa03d3942158f5ddfd42aac94ee",
+    "ArtSource/Expressions/v2/Frog.blend": "480e3510ba367da458e7fb1628c89db4746270628cc30495e0dc67f6b81ce6cd",
+    "ArtSource/Expressions/v2/LuckyLou.blend": "660c1fee91725cf12c2aeaef4013588e90f3f76c7aa8bd04871cc680fd761071",
+    "ArtSource/Expressions/v2/MadameVex.blend": "09fae3e439d87c7fda107eef9a72876e26430dacb92b8d6674597c5a34b036e3",
+    "ArtSource/Expressions/v2/Octopus.blend": "d9bf177c35166303fef12a3c94e42c19d8c550d40fcb6aa53b94d9129c82fce3",
+    "ArtSource/Expressions/v2/Owl.blend": "4067ae24a6fb7a4b1a74c76077d80bd5b1237f6f036613771dfc12a3026da7d3",
+    "ArtSource/Expressions/v2/Rook.blend": "e0b4f29c38f92f906f6370ecb96a7695e7eb968c736c28eb522831944901d1c2",
+    "ArtSource/Expressions/v2/Rooster.blend": "e7df177b5ca6808b846268a1e7737b01641b39fd1889fddbe170ae63d0f3c5f9",
+    "ArtSource/Expressions/v2/Ruby.blend": "351d7a9b2f1b7ea990cff37a13750acb438b155070becf57be9bd232dc2f7ba8",
+    "ArtSource/Expressions/v3/BigTony.blend": "d3ba317f949f58dda80f1a51fd3119520bb0fed4556aad377b32cae6885aab21",
+    "ArtSource/Expressions/v3/Dorian.blend": "a9d7c6bb36ef834ba59e0d59327fb5c1d778b4e9505389f5f44c0fe8a5c3500f",
+    "ArtSource/Expressions/v3/Fox.blend": "1ea59e2e1fbbb4c26bc192562a91f6ad13e42cd3d2b7ce8ae7400c064ff661ff",
+    "ArtSource/Expressions/v3/Frog.blend": "41a7831f711b8d29abbe5e8ca122d95ae4d9da154cfa9d134fcb3e599f71c1c8",
+    "ArtSource/Expressions/v3/LuckyLou.blend": "83f09180433f12b275302a789db2a87609886cdb1445bed2e0af807994a11ddc",
+    "ArtSource/Expressions/v3/MadameVex.blend": "7695df33c2f6bc69eac34c5fe55b32854a9f25e3b1feaa40ed78d018159ce943",
+    "ArtSource/Expressions/v3/Octopus.blend": "3ee46231906603fd3204d23205ee9a8a7d1064466ada6d522f121139425af0a8",
+    "ArtSource/Expressions/v3/Owl.blend": "a0665389edb1a53e84227c1408099a44f953d5cfe4cbde9ee79fe94ad51ff78c",
+    "ArtSource/Expressions/v3/Rook.blend": "b5e66530b653dabc737ff73b4158bef2577598b37b8f32b7794ae2482a9b1f88",
+    "ArtSource/Expressions/v3/Rooster.blend": "acb30d56a011b71b7c98ac0138c1878355ae2ff2fa6d8280c16e9a19e02c6e9b",
+    "ArtSource/Expressions/v3/Ruby.blend": "afd9b89756b4365ddfae8a121e5ccc08825af3c59a04928779f3041f5894339f",
+    "ArtSource/Fox.blend": "d77c09ab1d35049dedf63490bbe4dbc504a0eac8b0027aa3c10665a55318e9b1",
+    "ArtSource/Frog.blend": "d5b583b8903641ddf10178e7f8f360a276d2871735ae8f0928dd863ce68c2d41",
+    "ArtSource/LuckyLou.blend": "064210075dec00b3b563bb0fd5098ea1159cca996738a17c412aea36c59840e3",
+    "ArtSource/MadameVex.blend": "e9ffb7b7841ab00c448f3899dbd75c1a9369aa9e3dbea46799a3a954effefcc5",
+    "ArtSource/Monkey.blend": "f6974bb4fcc29b4400189e51a6ba1b9adc8464d6b19e1f8de7eeb12d490c169c",
+    "ArtSource/MoonshineJug.blend": "cabf307e060f138e34f46e4109628e77d046fd78797b355c3fb51bd965fdf6f8",
+    "ArtSource/Octopus.blend": "bfda7e26239d2c5c55647e16a44f9be9ac2904b2eed2da86603c89c531af1903",
+    "ArtSource/Owl.blend": "ac64ed10bc043c540f50f3255cd306c07d2335a791530f3dc7f5c0a55f32b6f3",
+    "ArtSource/Props/v1/ShotGlass-v1.blend": "65e5da2fde1e3159df7475d99e6e20c83316bba0d11c52900569f129cb0c843e",
+    "ArtSource/Revolver.blend": "e85f61b2ca4f5f4d720a67f003294e6f473530aa62a5bfd00a058e18c0e46e6f",
+    "ArtSource/Rook.blend": "6b36944ef0d4000ad14777759db23fa31af5bdb66e6f03b03b0cfc8364bf44e9",
+    "ArtSource/Rooster.blend": "c757db7ab4cf37dab675c9347753fd7416a014f843566529fe6227da72ffdf18",
+    "ArtSource/Ruby.blend": "2edae97944040ac56049eb3c10090ffcaefaedab4a21201a2c33ac9fc03d0afb",
+    "ArtSource/Unicorn.blend": "f8314fce28e649126be48f5cab4d317abfee1661adaa7a02a58163a5c7f8933f",
+    "ArtSource/Wolf.blend": "c143a0ff11e8d3045fcdb1fc5a4757a24628a08e2a75f62968e6e670a9d59fde"
+  },
+  "files": [
+    {
+      "source": "Ruby/angle0.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/angle0.png",
+      "sha256": "700e48898f2470c2c3cfc9d7d031bdfc14b68304d8173d744c55aca89bf99604"
+    },
+    {
+      "source": "Ruby/angle1.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/angle1.png",
+      "sha256": "ba68263a75d1232f765bdd8cc56f42c87ff7189d2d03ba5d48dac7a223b71be2"
+    },
+    {
+      "source": "Ruby/angle2.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/angle2.png",
+      "sha256": "c4f5c02436c648391bc0f99c888b550e54f3c361420db94adeaba9a6316589a3"
+    },
+    {
+      "source": "Ruby/angle3.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/angle3.png",
+      "sha256": "876a81551c17d44c669638de4cf9cca3e57ee8ff190d3932a3768f62358a4086"
+    },
+    {
+      "source": "Ruby/angle4.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/angle4.png",
+      "sha256": "9fe29d6d350024589598a3de17afcf46134be91c27ed9a025b0d1d7cdfa034e3"
+    },
+    {
+      "source": "Ruby/angle5.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/angle5.png",
+      "sha256": "5a584dae2a5c25ca6895805decdc6f53a7eadef691d5ab4cccfe7b4100f440a8"
+    },
+    {
+      "source": "Ruby/angle6.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/angle6.png",
+      "sha256": "0979c2855ec88d4666b9b8a1ba21d21daa9a90ec3ca4278259f179bdf461aa24"
+    },
+    {
+      "source": "Ruby/angle7.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/angle7.png",
+      "sha256": "1e4eb4fe49b15ab3b6681fef32637e0bc5e68a8c4d43af9e61f2c0569629f09b"
+    },
+    {
+      "source": "Ruby/blink0.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/blink0.png",
+      "sha256": "aacf9b5657a35bf7eadbac350e689a5dfbde5f3014838adaffb2daa83310352f"
+    },
+    {
+      "source": "Ruby/blink1.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/blink1.png",
+      "sha256": "e4d257381d137c0e5bf7890b3107b57bf155598139fcb8d28f9df74e024492d8"
+    },
+    {
+      "source": "Ruby/blink2.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/blink2.png",
+      "sha256": "83dc0218830ccbad3272c30c192095c6bd16fa4eb3ec6d5d3f829eb730def4c9"
+    },
+    {
+      "source": "Ruby/blink3.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/blink3.png",
+      "sha256": "404826947cd63647f9d4593e409fdc735dda57f74149490e1f2f72a344aa7b3c"
+    },
+    {
+      "source": "Ruby/blink4.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/blink4.png",
+      "sha256": "93adaa202d6b3c96c45da36bb0e24e34f683df4862b8dab737ad233a4deffb0e"
+    },
+    {
+      "source": "Ruby/blink5.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/blink5.png",
+      "sha256": "dba32579e8361b5afe7abd2fda7402c643f12e4ecbf628d69dca30839536672b"
+    },
+    {
+      "source": "Ruby/blink6.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/blink6.png",
+      "sha256": "c26097b6298731ed6dafb1f587b6d4780484680c057f4f453461da09ff30855e"
+    },
+    {
+      "source": "Ruby/blink7.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/blink7.png",
+      "sha256": "b8b3d2018932d2f32337dcd4713aa39b8d3c75b57a8b59564264b9cb893a6cc4"
+    },
+    {
+      "source": "Ruby/worried0.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/worried0.png",
+      "sha256": "786cc93972af27f5ea6e7004391f56d5e3e4682333bcb09f32f78442c333f670"
+    },
+    {
+      "source": "Ruby/worried1.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/worried1.png",
+      "sha256": "2d5a4d36e83b84964f32aed8d2d7388c4772d05f6003e21e20e775d8f569e483"
+    },
+    {
+      "source": "Ruby/worried2.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/worried2.png",
+      "sha256": "cd8bd72d50d61566431457ac50c5245dbb351c6d8f2ff42fe7193048be7eeb64"
+    },
+    {
+      "source": "Ruby/worried3.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/worried3.png",
+      "sha256": "9641b5c1fdce83fd1895794b74fe17ac59a1b10d5e4f2d21c9388d9b40a7b089"
+    },
+    {
+      "source": "Ruby/worried4.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/worried4.png",
+      "sha256": "bbcee85d025622e46b99f81a8cd006ac2c870566e0a7e369597e226154c051c4"
+    },
+    {
+      "source": "Ruby/worried5.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/worried5.png",
+      "sha256": "c889327270021ba13f78a9ea4db9ccec3b4af14a0aed8bbfdb793fb473d597bf"
+    },
+    {
+      "source": "Ruby/worried6.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/worried6.png",
+      "sha256": "90c533fc81be088078bd3a6b5f7442d811459a287648a28221f81bcbfa4cb38f"
+    },
+    {
+      "source": "Ruby/worried7.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/worried7.png",
+      "sha256": "e24aa5f15cf5172ca6643afbeaf1bc727d96c7a837b18363cc9ec22fae78d169"
+    },
+    {
+      "source": "Ruby/smug0.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/smug0.png",
+      "sha256": "746f2d750c77ba8ac52276aeb75cd1940baed804d5cc1169ce5fce91def8f85f"
+    },
+    {
+      "source": "Ruby/smug1.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/smug1.png",
+      "sha256": "6eb6e5d85216c02d00d7dba00a7f16938e97607e8a53720132674191a7f8e0d0"
+    },
+    {
+      "source": "Ruby/smug2.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/smug2.png",
+      "sha256": "ca36ccbfbfd18e4c003785cd68f9cfbb8619e65b37d970966042b362b85f4e8e"
+    },
+    {
+      "source": "Ruby/smug3.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/smug3.png",
+      "sha256": "2f97cad0076569b794cd5763095c16d2b10032765e8d00014a1458e989a06da1"
+    },
+    {
+      "source": "Ruby/smug4.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/smug4.png",
+      "sha256": "f3f3d6e85ff018c28c88c4e65d06123e31a1a3fe9665ec788a46da24b7bc3024"
+    },
+    {
+      "source": "Ruby/smug5.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/smug5.png",
+      "sha256": "c0870b494e6a0e0ab8719c83d4abd9a34d10c23f2b8baa7bf5f49655a458cd98"
+    },
+    {
+      "source": "Ruby/smug6.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/smug6.png",
+      "sha256": "dc50bbc596a01086923c7461fa44344ae2d33a70e6d736884116a8cd5d4b2aee"
+    },
+    {
+      "source": "Ruby/smug7.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/smug7.png",
+      "sha256": "52548cf8936bdddf09ad8c6e519a0a6dfdeebd5c87b93604e5f1c8c1c5cba5a4"
+    },
+    {
+      "source": "Ruby/shocked0.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/shocked0.png",
+      "sha256": "1f01ea2ffb59c6beda66fa5453503c2b93df36e37f1e4e0c8450a7d1eef7aad7"
+    },
+    {
+      "source": "Ruby/shocked1.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/shocked1.png",
+      "sha256": "cceb619f347bd88257dacea3927f8facf1c6feedcfcbcffec5bd36319cab7484"
+    },
+    {
+      "source": "Ruby/shocked2.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/shocked2.png",
+      "sha256": "273ea2046b6c8085c041982a23f753c643554945ca56302ff6f38bd489d16344"
+    },
+    {
+      "source": "Ruby/shocked3.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/shocked3.png",
+      "sha256": "229f2cd1dc53b08ddfb2b4ae2361e1d0492d6588d102b1c69c1cc83ecd586815"
+    },
+    {
+      "source": "Ruby/shocked4.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/shocked4.png",
+      "sha256": "7a0d0ea5afdd066720cc84f07571f3c3ee32310dbb012ea387dfd6d5b5e2d047"
+    },
+    {
+      "source": "Ruby/shocked5.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/shocked5.png",
+      "sha256": "40d1b8de8457d63962eee5add0f2c2dc16aa55b5dc24ec9edc169818664ee327"
+    },
+    {
+      "source": "Ruby/shocked6.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/shocked6.png",
+      "sha256": "f6efeec59224c1e89f027fc96ac3838b2cbba4be1462a094122332d21c8a8ebe"
+    },
+    {
+      "source": "Ruby/shocked7.png",
+      "destination": "Assets/LiarsDen/Resources/Characters/Ruby/shocked7.png",
+      "sha256": "152b06f359fde3c05df7220ac60144b77d399c4e721cfcf19ed394e5e4a6bf2c"
+    },
+    {
+      "source": "phone/Ruby.png",
+      "destination": "Assets/StreamingAssets/phone/art/portraits/Ruby.png",
+      "sha256": "700e48898f2470c2c3cfc9d7d031bdfc14b68304d8173d744c55aca89bf99604"
+    }
+  ],
+  "existing_png_metas": "Preserve all existing GUIDs/import settings; do not replace metas.",
+  "body_source": {
+    "path": "ArtSource/Bodies/v4/Ruby.blend",
+    "sha256": "e8dd1acc45a27305e8c86cbbe2c78d39298c7b9312d6c3c5746b5b5940b8143a"
+  },
+  "authorship": "Original AI-assisted Blender mesh refinement for this project. User-supplied adult fashion photograph was shape reference only; no source photograph pixels, identity, clothing or third-party model are included.",
+  "changes": [
+    "Rounded paired upper-bust forms joined into the torso, localized below the collar",
+    "Fitted continuous sweetheart gown neckline and smooth fabric surface",
+    "Lighter brows and more open neutral lids; original adult head, eye and muzzle proportions retained",
+    "All original species-specific reaction keys and camera framing retained"
+  ],
+  "checks": {
+    "png_count": 41,
+    "rgba_size": [
+      768,
+      768
+    ],
+    "phone_matches_neutral": true,
+    "historical_sources_preserved": true,
+    "metadata_preserved": {
+      "Assets/LiarsDen/Resources/Characters/Ruby/angle5.png.meta": "2a1b8017e31ac55f33c742a959b33b2e42737f25b85464a9511dddcf10817d25",
+      "Assets/LiarsDen/Resources/Characters/Ruby/smug3.png.meta": "094507dfbbabdcaac82595d30d7b326a6d5dc4fb4aefba7f7766511da18e6a69",
+      "Assets/LiarsDen/Resources/Characters/Ruby/angle1.png.meta": "574804223c51cb4017978eb3bc5e0b23b42ad539570b8740ae086d47089b2b96",
+      "Assets/LiarsDen/Resources/Characters/Ruby/shocked5.png.meta": "91ddd8d84b1e50c72aaa43b3776c133e455cc4c37ec9048e1258d8e8a020eed8",
+      "Assets/LiarsDen/Resources/Characters/Ruby/smug1.png.meta": "75f23a3fcd57292583caf3dd9e1b96681f77a0f9e8be7232dd7fdb16baa68b75",
+      "Assets/LiarsDen/Resources/Characters/Ruby/worried3.png.meta": "997a145069c14e508436c41793bb72ef4c32fc3c908209ee3ead94ccf16df147",
+      "Assets/LiarsDen/Resources/Characters/Ruby/shocked6.png.meta": "7cb357facb6eac63b20e84c8d8b52d2956c73a7e67eeba33c5cd64b9a49bc93b",
+      "Assets/LiarsDen/Resources/Characters/Ruby/smug2.png.meta": "0cbf6decedd4f644e78307bb4572c2b802d48956f60f40d683caf5745e987591",
+      "Assets/LiarsDen/Resources/Characters/Ruby/angle3.png.meta": "2eaa75f7e62f88bd4e0a02cfd03be1d2de98581096b2814d4c660bad20daff42",
+      "Assets/LiarsDen/Resources/Characters/Ruby/blink0.png.meta": "ec8f6f55cd06fb3bf57f3389f4dfe8fb55a95db4d3e24e43dcad00d399cf343a",
+      "Assets/LiarsDen/Resources/Characters/Ruby/worried1.png.meta": "162745a7879c5ae58875c8278931fc97b9998412f44ef11c44598de916396aef",
+      "Assets/LiarsDen/Resources/Characters/Ruby/blink5.png.meta": "403a90238e18b4ee3cf70c771b9c3e26b266afd42a62fb1de180006d75d66798",
+      "Assets/LiarsDen/Resources/Characters/Ruby/worried7.png.meta": "e4064eca5572b2a8d1c6554bc15aa7e244b8e9c1273872b7fe86b344c725f805",
+      "Assets/LiarsDen/Resources/Characters/Ruby/shocked2.png.meta": "a0ff2926b2e786df861dc1576d106839a84e2d82d5da424de8908032bce8cfc8",
+      "Assets/LiarsDen/Resources/Characters/Ruby/worried0.png.meta": "5624147d4afa3b2f4bdb2dab4a817ebbbf0f9d6ef2bca5c58aaed6689e4f07a2",
+      "Assets/LiarsDen/Resources/Characters/Ruby/shocked0.png.meta": "3eb7800b0fb0dd7684f874ed2f350ab5e558d5f252031d2b84c4a93aeb9375ed",
+      "Assets/LiarsDen/Resources/Characters/Ruby/blink2.png.meta": "e53c517a8bc8230608bffed8a98d17d942494669f6755952dfb4a2da549638b3",
+      "Assets/LiarsDen/Resources/Characters/Ruby/worried6.png.meta": "b30f8e7674f60ca875143e69c685b0b58bc8cf13285cff25e0bf63b59c97ead7",
+      "Assets/LiarsDen/Resources/Characters/Ruby/blink7.png.meta": "3fe8e25479b376ee6be3a855ac0296387b82d292b3994087fa7e22547e4e44b7",
+      "Assets/LiarsDen/Resources/Characters/Ruby/angle6.png.meta": "0c2995ee2993143a697cc0608e99c39be6c2ed70a58fc2e384d2a56f53a326c7",
+      "Assets/LiarsDen/Resources/Characters/Ruby/blink1.png.meta": "6d229cdc789e8bb56e4735cbaf6234f917f7e8811427859049711b36df4d4e29",
+      "Assets/StreamingAssets/phone/art/portraits/Ruby.png.meta": "98594d8637c757ca3abfccea9766a95df6f4e9e8af1b2994db3527b328d2a8f7",
+      "Assets/LiarsDen/Resources/Characters/Ruby/angle2.png.meta": "1957749e549139375f261cacf15ab9b785eeba4bb1c34e3392de80f5598252b7",
+      "Assets/LiarsDen/Resources/Characters/Ruby/worried4.png.meta": "65c879b6414ec42129721390db7c6e0ce102fb535d1a0d1c2931c7bb3b27f5c6",
+      "Assets/LiarsDen/Resources/Characters/Ruby/blink6.png.meta": "a4407a580f5fd398c1fe1f99a59d9df896f6c5380fddfc3ab0c5c0733c8a34b5",
+      "Assets/LiarsDen/Resources/Characters/Ruby/blink3.png.meta": "d71e12122dcc28b84f072fb87d9dd4ba3486400d541761d44e1d64e96b7005b2",
+      "Assets/LiarsDen/Resources/Characters/Ruby/shocked7.png.meta": "7cd4b81cea2de74265cacc610edbd9dde9d66f8d19233040efd5a5cdc2efe77f",
+      "Assets/LiarsDen/Resources/Characters/Ruby/blink4.png.meta": "b3b5537da5196111a4cfd12d66051603aa99cff9ae0afd7e0270a27148eec483",
+      "Assets/LiarsDen/Resources/Characters/Ruby/smug4.png.meta": "e55fe8cc0b2f24348b3a2375a5130bbb7b862a6506027c88fa303c9dcdb45a1e",
+      "Assets/LiarsDen/Resources/Characters/Ruby/worried2.png.meta": "e95d22beda01a9e14905578cb347da0eda7955073214c91f0868e98186e24434",
+      "Assets/LiarsDen/Resources/Characters/Ruby/angle0.png.meta": "6f93b819cb782c7e9782478839adbb7acb681db11f32143fdf4a586ba6c0b6a8",
+      "Assets/LiarsDen/Resources/Characters/Ruby/shocked4.png.meta": "12710f86f21fedb3d90f01ca9734e3ecf4790d916258b6c19503f783888cfddb",
+      "Assets/LiarsDen/Resources/Characters/Ruby/shocked3.png.meta": "395c5dd06cb7386e8e3103d8deb0f79ae7e540b9ca0e680c1742fa8cbbe71e68",
+      "Assets/LiarsDen/Resources/Characters/Ruby/angle4.png.meta": "d0e70a360247ed1348e93832cf44676f2a8effaebd87d9e594b603fdbdf7796c",
+      "Assets/LiarsDen/Resources/Characters/Ruby/smug0.png.meta": "497e8cac8d948937361db65cdbb934d903e6c92594c99c85964f605a0bd05e2b",
+      "Assets/LiarsDen/Resources/Characters/Ruby/smug7.png.meta": "37fff9bf61411f31022b0eecb87b9bcdc173850b87dab1a70b13059a00ccad48",
+      "Assets/LiarsDen/Resources/Characters/Ruby/worried5.png.meta": "1cbc3553ada6df05198a979d3b0c2113c1b840edb17ddd4c929d51fd67dd2d93",
+      "Assets/LiarsDen/Resources/Characters/Ruby/angle7.png.meta": "965ff0a8adcf9d338f5e347e2eb83b25500e06431d5d24f7449d7c06ece465f4",
+      "Assets/LiarsDen/Resources/Characters/Ruby/shocked1.png.meta": "e70da4277aac5cdb628c24eb0728baf7ed5edca1d3a5de8078d4165fd89bb987",
+      "Assets/LiarsDen/Resources/Characters/Ruby/smug5.png.meta": "4180b27c41c81921014b24efb9dacdf1f65ee16e059972ecaf8c8e1374c6ef15",
+      "Assets/LiarsDen/Resources/Characters/Ruby/smug6.png.meta": "c90a9a7f61428fc0d056ba9ab2f3ec22f660e37ab731ea0a52ef32f4ed7b6258"
+    },
+    "all_historical_blends_unchanged": 55
+  },
+  "reproduction_scripts": {
+    "tools/art/refine_ruby_v4.py": "35dd3cced18a395c0a6c27d3f47193171a92b29bcbbbffd104497f1ce7e31fd6",
+    "tools/art/ruby_body_volume.py": "65bca18b8f443dabda474082af0e3156553c30fa8714d16d4455b68c7f3a6d13",
+    "tools/art/render_ruby_v4.py": "a330c99cc9714f157ffd29408c2d020ab58473b998d0dea40d3ee7ae76399b69"
+  },
+  "script_hash_format": "SHA256 of UTF-8 text with LF newlines"
+}
