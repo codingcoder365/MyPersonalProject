@@ -1,0 +1,25 @@
+{
+  "savedDate": "2026-12-02",
+  "game": "The Racket",
+  "sourceCommit": "f3961b7d610165778c08e11029246c174595f329",
+  "tag": "playtest/pre-mode-experiments-2026-12-02",
+  "branch": "racket/development",
+  "windowsExecutable": "C:/Users/ghosh/Downloads/TheRacket-SmoothMusic/TheRacket.exe",
+  "archive": "C:/Users/ghosh/Downloads/TheRacket-SmoothMusic.zip",
+  "archiveBytes": 365145302,
+  "archiveSha256": "175acbea86d3450f4049f61dc2cfa0b70b2764dae70a91877e6c76592ef6394d",
+  "sourceFileSha256": {
+    "Assets/LiarsDen/Core/GameEngine.Deck.cs": "48514fd19aa9d118682ff1a7fcca42a723fbce936393c2490b0c3d365dbb8b7e",
+    "Assets/LiarsDen/Core/GameEngine.Poker.cs": "e0a720e900b364ffbe8b1a1cf0e271a1328e01c65d31270797cf065b4e4bcc57",
+    "Assets/LiarsDen/Presentation/AdaptiveMusic.cs": "c41b0344ce507eea05b1e9cadf4f07162e256b2b46bbefa9fa44d040cd4b7655",
+    "Assets/StreamingAssets/phone/engine.js": "d1c0b51876f9f6e0abae0276c319da2c13431df5e45fadf8b6ed26b2fb3f83f4",
+    "Assets/StreamingAssets/phone/ui.js": "6e047772b7056abad63e1b47914257876b08cb6255d68e7b9353f7cc10ab70ea",
+    "Assets/StreamingAssets/phone/style.css": "efad861fb5c20fb87182247c1e70e7e7cbafacab3fd97b9a98cbfd0e5af5f02e"
+  },
+  "notes": [
+    "Existing Windows archive is the preserved playable baseline; experiments do not replace it.",
+    "Tag preserves committed gameplay and presentation source. Uncommitted external package/project configuration existed at export, so the tag alone is not claimed to reproduce the export byte-for-byte.",
+    "Build completed with D3D11, zero build errors and warnings; archive CRC and phone file hashes verified.",
+    "The reported native freeze remains unconfirmed. This export has not completed a standalone soak or mixed physical iPhone/Android test. Earlier Windows App Control block was not bypassed."
+  ]
+}

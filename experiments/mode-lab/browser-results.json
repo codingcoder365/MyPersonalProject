@@ -1,0 +1,1958 @@
+{
+  "kind": "Automated browser QA; no human preference data",
+  "browser": "Edge/Chromium isolated context",
+  "checks": [
+    {
+      "name": "straight hand 1365x900",
+      "detail": {
+        "tableTop": 167.96875,
+        "tableFirstTop": 276.53125,
+        "seatBottom": 157.96875,
+        "width": 1365,
+        "height": 900,
+        "scrollHeight": 900,
+        "scrollWidth": 1365,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 960.859375,
+            "y": 11,
+            "right": 1021.125,
+            "bottom": 55,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 1026.125,
+            "y": 11,
+            "right": 1133.359375,
+            "bottom": 55,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 1138.359375,
+            "y": 11,
+            "right": 1212.5,
+            "bottom": 55,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "hide",
+            "x": 1008.28125,
+            "y": 584.78125,
+            "right": 1062.5,
+            "bottom": 628.78125,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 454.5,
+            "y": 675.25,
+            "right": 538.5,
+            "bottom": 792.0625,
+            "width": 84,
+            "height": 116.8125
+          },
+          {
+            "name": "pick",
+            "x": 547.5,
+            "y": 675.25,
+            "right": 631.5,
+            "bottom": 792.0625,
+            "width": 84,
+            "height": 116.8125
+          },
+          {
+            "name": "pick",
+            "x": 640.5,
+            "y": 675.25,
+            "right": 724.5,
+            "bottom": 792.0625,
+            "width": 84,
+            "height": 116.8125
+          },
+          {
+            "name": "pick",
+            "x": 733.5,
+            "y": 675.25,
+            "right": 817.5,
+            "bottom": 792.0625,
+            "width": 84,
+            "height": 116.8125
+          },
+          {
+            "name": "pick",
+            "x": 826.5,
+            "y": 675.25,
+            "right": 910.5,
+            "bottom": 792.0625,
+            "width": 84,
+            "height": 116.8125
+          },
+          {
+            "name": "play",
+            "x": 502.5,
+            "y": 805.0625,
+            "right": 862.5,
+            "bottom": 870,
+            "width": 360,
+            "height": 64.9375
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight hand 390x844",
+      "detail": {
+        "tableTop": 182.21875,
+        "tableFirstTop": 310.46875,
+        "seatBottom": 175.21875,
+        "width": 390,
+        "height": 844,
+        "scrollHeight": 844,
+        "scrollWidth": 390,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 165.265625,
+            "y": 3.984375,
+            "right": 217.390625,
+            "bottom": 58.359375,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 222.390625,
+            "y": 3.984375,
+            "right": 309.875,
+            "bottom": 58.359375,
+            "width": 87.484375,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 314.875,
+            "y": 3.984375,
+            "right": 380,
+            "bottom": 58.359375,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "hide",
+            "x": 325.78125,
+            "y": 592.5,
+            "right": 380,
+            "bottom": 636.5,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 26,
+            "y": 676.40625,
+            "right": 88,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 95,
+            "y": 676.40625,
+            "right": 157,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 164,
+            "y": 676.40625,
+            "right": 226,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 233,
+            "y": 676.40625,
+            "right": 295,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 302,
+            "y": 676.40625,
+            "right": 364,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "play",
+            "x": 15,
+            "y": 773.625,
+            "right": 375,
+            "bottom": 834,
+            "width": 360,
+            "height": 60.375
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight hand 375x667",
+      "detail": {
+        "tableTop": 189.015625,
+        "tableFirstTop": 237.546875,
+        "seatBottom": 182.015625,
+        "width": 375,
+        "height": 667,
+        "scrollHeight": 667,
+        "scrollWidth": 375,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 159.265625,
+            "y": 11.03125,
+            "right": 211.390625,
+            "bottom": 65.40625,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 216.390625,
+            "y": 11.03125,
+            "right": 294.875,
+            "bottom": 65.40625,
+            "width": 78.484375,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 299.875,
+            "y": 11.03125,
+            "right": 365,
+            "bottom": 65.40625,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "hide",
+            "x": 310.78125,
+            "y": 424.453125,
+            "right": 365,
+            "bottom": 468.453125,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 31,
+            "y": 506.359375,
+            "right": 88,
+            "bottom": 585.625,
+            "width": 57,
+            "height": 79.265625
+          },
+          {
+            "name": "pick",
+            "x": 95,
+            "y": 506.359375,
+            "right": 152,
+            "bottom": 585.625,
+            "width": 57,
+            "height": 79.265625
+          },
+          {
+            "name": "pick",
+            "x": 159,
+            "y": 506.359375,
+            "right": 216,
+            "bottom": 585.625,
+            "width": 57,
+            "height": 79.265625
+          },
+          {
+            "name": "pick",
+            "x": 223,
+            "y": 506.359375,
+            "right": 280,
+            "bottom": 585.625,
+            "width": 57,
+            "height": 79.265625
+          },
+          {
+            "name": "pick",
+            "x": 287,
+            "y": 506.359375,
+            "right": 344,
+            "bottom": 585.625,
+            "width": 57,
+            "height": 79.265625
+          },
+          {
+            "name": "play",
+            "x": 10,
+            "y": 596.625,
+            "right": 365,
+            "bottom": 657,
+            "width": 355,
+            "height": 60.375
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight hand 320x568",
+      "detail": {
+        "tableTop": 181.859375,
+        "tableFirstTop": 192.859375,
+        "seatBottom": 174.859375,
+        "width": 320,
+        "height": 568,
+        "scrollHeight": 568,
+        "scrollWidth": 320,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 138.96875,
+            "y": 8.734375,
+            "right": 184.953125,
+            "bottom": 60.546875,
+            "width": 45.984375,
+            "height": 51.8125
+          },
+          {
+            "name": "pause",
+            "x": 187.953125,
+            "y": 8.734375,
+            "right": 248.875,
+            "bottom": 60.546875,
+            "width": 60.921875,
+            "height": 51.8125
+          },
+          {
+            "name": "options",
+            "x": 251.875,
+            "y": 8.734375,
+            "right": 310,
+            "bottom": 60.546875,
+            "width": 58.125,
+            "height": 51.8125
+          },
+          {
+            "name": "hide",
+            "x": 255.78125,
+            "y": 330.765625,
+            "right": 310,
+            "bottom": 374.765625,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 13.03125,
+            "y": 412.671875,
+            "right": 66.21875,
+            "bottom": 486.625,
+            "width": 53.1875,
+            "height": 73.953125
+          },
+          {
+            "name": "pick",
+            "x": 73.21875,
+            "y": 412.671875,
+            "right": 126.40625,
+            "bottom": 486.625,
+            "width": 53.1875,
+            "height": 73.953125
+          },
+          {
+            "name": "pick",
+            "x": 133.40625,
+            "y": 412.671875,
+            "right": 186.59375,
+            "bottom": 486.625,
+            "width": 53.1875,
+            "height": 73.953125
+          },
+          {
+            "name": "pick",
+            "x": 193.59375,
+            "y": 412.671875,
+            "right": 246.78125,
+            "bottom": 486.625,
+            "width": 53.1875,
+            "height": 73.953125
+          },
+          {
+            "name": "pick",
+            "x": 253.78125,
+            "y": 412.671875,
+            "right": 306.96875,
+            "bottom": 486.625,
+            "width": 53.1875,
+            "height": 73.953125
+          },
+          {
+            "name": "play",
+            "x": 10,
+            "y": 497.625,
+            "right": 310,
+            "bottom": 558,
+            "width": 300,
+            "height": 60.375
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight hand 844x390",
+      "detail": {
+        "tableTop": 134,
+        "tableFirstTop": 200.234375,
+        "seatBottom": 128,
+        "width": 844,
+        "height": 390,
+        "scrollHeight": 390,
+        "scrollWidth": 844,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 578.359375,
+            "y": 2,
+            "right": 638.625,
+            "bottom": 46,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 643.625,
+            "y": 2,
+            "right": 750.859375,
+            "bottom": 46,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 755.859375,
+            "y": 2,
+            "right": 830,
+            "bottom": 46,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "hide",
+            "x": 449.625,
+            "y": 117.234375,
+            "right": 503.84375,
+            "bottom": 161.234375,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 492.8125,
+            "y": 207.140625,
+            "right": 546.8125,
+            "bottom": 282.234375,
+            "width": 54,
+            "height": 75.09375
+          },
+          {
+            "name": "pick",
+            "x": 552.8125,
+            "y": 207.140625,
+            "right": 606.8125,
+            "bottom": 282.234375,
+            "width": 54,
+            "height": 75.09375
+          },
+          {
+            "name": "pick",
+            "x": 612.8125,
+            "y": 207.140625,
+            "right": 666.8125,
+            "bottom": 282.234375,
+            "width": 54,
+            "height": 75.09375
+          },
+          {
+            "name": "pick",
+            "x": 672.8125,
+            "y": 207.140625,
+            "right": 726.8125,
+            "bottom": 282.234375,
+            "width": 54,
+            "height": 75.09375
+          },
+          {
+            "name": "pick",
+            "x": 732.8125,
+            "y": 207.140625,
+            "right": 786.8125,
+            "bottom": 282.234375,
+            "width": 54,
+            "height": 75.09375
+          },
+          {
+            "name": "play",
+            "x": 459.8125,
+            "y": 296.234375,
+            "right": 819.8125,
+            "bottom": 352.0625,
+            "width": 360,
+            "height": 55.828125
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight 1 humans complete",
+      "detail": {
+        "tableTop": 167.96875,
+        "tableFirstTop": 234.453125,
+        "seatBottom": 157.96875,
+        "width": 1365,
+        "height": 900,
+        "scrollHeight": 900,
+        "scrollWidth": 1365,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 960.859375,
+            "y": 11,
+            "right": 1021.125,
+            "bottom": 55,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 1026.125,
+            "y": 11,
+            "right": 1133.359375,
+            "bottom": 55,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 1138.359375,
+            "y": 11,
+            "right": 1212.5,
+            "bottom": 55,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "feedback",
+            "x": 499.59375,
+            "y": 743,
+            "right": 709.59375,
+            "bottom": 788.03125,
+            "width": 210,
+            "height": 45.03125
+          },
+          {
+            "name": "replay",
+            "x": 718.59375,
+            "y": 743,
+            "right": 865.390625,
+            "bottom": 788.03125,
+            "width": 146.796875,
+            "height": 45.03125
+          },
+          {
+            "name": "export",
+            "x": 536.359375,
+            "y": 797.03125,
+            "right": 681.890625,
+            "bottom": 841.03125,
+            "width": 145.53125,
+            "height": 44
+          },
+          {
+            "name": "setup",
+            "x": 691.890625,
+            "y": 797.03125,
+            "right": 828.640625,
+            "bottom": 841.03125,
+            "width": 136.75,
+            "height": 44
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight complete interaction",
+      "detail": {
+        "humans": 1,
+        "steps": 68,
+        "handoffs": 0,
+        "holds": 10,
+        "phases": [
+          "play",
+          "result"
+        ],
+        "scores": [
+          -4,
+          2,
+          3,
+          1
+        ],
+        "winners": [
+          2
+        ]
+      }
+    },
+    {
+      "name": "straight result 320x568",
+      "detail": {
+        "tableTop": 181.859375,
+        "tableFirstTop": 217.0625,
+        "seatBottom": 174.859375,
+        "width": 320,
+        "height": 568,
+        "scrollHeight": 568,
+        "scrollWidth": 320,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 138.96875,
+            "y": 8.734375,
+            "right": 184.953125,
+            "bottom": 60.546875,
+            "width": 45.984375,
+            "height": 51.8125
+          },
+          {
+            "name": "pause",
+            "x": 187.953125,
+            "y": 8.734375,
+            "right": 248.875,
+            "bottom": 60.546875,
+            "width": 60.921875,
+            "height": 51.8125
+          },
+          {
+            "name": "options",
+            "x": 251.875,
+            "y": 8.734375,
+            "right": 310,
+            "bottom": 60.546875,
+            "width": 58.125,
+            "height": 51.8125
+          },
+          {
+            "name": "continue",
+            "x": 55,
+            "y": 477.71875,
+            "right": 265,
+            "bottom": 522.75,
+            "width": 210,
+            "height": 45.03125
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight result 375x667",
+      "detail": {
+        "tableTop": 189.015625,
+        "tableFirstTop": 280.375,
+        "seatBottom": 182.015625,
+        "width": 375,
+        "height": 667,
+        "scrollHeight": 667,
+        "scrollWidth": 375,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 159.265625,
+            "y": 11.03125,
+            "right": 211.390625,
+            "bottom": 65.40625,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 216.390625,
+            "y": 11.03125,
+            "right": 294.875,
+            "bottom": 65.40625,
+            "width": 78.484375,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 299.875,
+            "y": 11.03125,
+            "right": 365,
+            "bottom": 65.40625,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "continue",
+            "x": 82.5,
+            "y": 576.71875,
+            "right": 292.5,
+            "bottom": 621.75,
+            "width": 210,
+            "height": 45.03125
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight result 390x844",
+      "detail": {
+        "tableTop": 182.21875,
+        "tableFirstTop": 347.84375,
+        "seatBottom": 175.21875,
+        "width": 390,
+        "height": 844,
+        "scrollHeight": 844,
+        "scrollWidth": 390,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 165.265625,
+            "y": 3.984375,
+            "right": 217.390625,
+            "bottom": 58.359375,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 222.390625,
+            "y": 3.984375,
+            "right": 309.875,
+            "bottom": 58.359375,
+            "width": 87.484375,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 314.875,
+            "y": 3.984375,
+            "right": 380,
+            "bottom": 58.359375,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "continue",
+            "x": 90,
+            "y": 744.21875,
+            "right": 300,
+            "bottom": 789.25,
+            "width": 210,
+            "height": 45.03125
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight result 844x390",
+      "detail": {
+        "tableTop": 134,
+        "tableFirstTop": 197.640625,
+        "seatBottom": 128,
+        "width": 844,
+        "height": 390,
+        "scrollHeight": 390,
+        "scrollWidth": 844,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 578.359375,
+            "y": 2,
+            "right": 638.625,
+            "bottom": 46,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 643.625,
+            "y": 2,
+            "right": 750.859375,
+            "bottom": 46,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 755.859375,
+            "y": 2,
+            "right": 830,
+            "bottom": 46,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "continue",
+            "x": 534.8125,
+            "y": 215.5,
+            "right": 744.8125,
+            "bottom": 260.53125,
+            "width": 210,
+            "height": 45.03125
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight 4 humans complete",
+      "detail": {
+        "tableTop": 167.96875,
+        "tableFirstTop": 234.453125,
+        "seatBottom": 157.96875,
+        "width": 1365,
+        "height": 900,
+        "scrollHeight": 900,
+        "scrollWidth": 1365,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 960.859375,
+            "y": 11,
+            "right": 1021.125,
+            "bottom": 55,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 1026.125,
+            "y": 11,
+            "right": 1133.359375,
+            "bottom": 55,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 1138.359375,
+            "y": 11,
+            "right": 1212.5,
+            "bottom": 55,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "feedback",
+            "x": 499.59375,
+            "y": 743,
+            "right": 709.59375,
+            "bottom": 788.03125,
+            "width": 210,
+            "height": 45.03125
+          },
+          {
+            "name": "replay",
+            "x": 718.59375,
+            "y": 743,
+            "right": 865.390625,
+            "bottom": 788.03125,
+            "width": 146.796875,
+            "height": 45.03125
+          },
+          {
+            "name": "export",
+            "x": 536.359375,
+            "y": 797.03125,
+            "right": 681.890625,
+            "bottom": 841.03125,
+            "width": 145.53125,
+            "height": 44
+          },
+          {
+            "name": "setup",
+            "x": 691.890625,
+            "y": 797.03125,
+            "right": 828.640625,
+            "bottom": 841.03125,
+            "width": 136.75,
+            "height": 44
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight complete interaction",
+      "detail": {
+        "humans": 4,
+        "steps": 59,
+        "handoffs": 47,
+        "holds": 8,
+        "phases": [
+          "play",
+          "result"
+        ],
+        "scores": [
+          3,
+          4,
+          -2,
+          -1
+        ],
+        "winners": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "open hand 1365x900",
+      "detail": {
+        "tableTop": 167.96875,
+        "tableFirstTop": 270.828125,
+        "seatBottom": 157.96875,
+        "width": 1365,
+        "height": 900,
+        "scrollHeight": 900,
+        "scrollWidth": 1365,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 960.859375,
+            "y": 11,
+            "right": 1021.125,
+            "bottom": 55,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 1026.125,
+            "y": 11,
+            "right": 1133.359375,
+            "bottom": 55,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 1138.359375,
+            "y": 11,
+            "right": 1212.5,
+            "bottom": 55,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "hide",
+            "x": 1008.28125,
+            "y": 584.78125,
+            "right": 1062.5,
+            "bottom": 628.78125,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 594,
+            "y": 675.25,
+            "right": 678,
+            "bottom": 792.0625,
+            "width": 84,
+            "height": 116.8125
+          },
+          {
+            "name": "pick",
+            "x": 687,
+            "y": 675.25,
+            "right": 771,
+            "bottom": 792.0625,
+            "width": 84,
+            "height": 116.8125
+          },
+          {
+            "name": "expose",
+            "x": 502.5,
+            "y": 805.0625,
+            "right": 862.5,
+            "bottom": 870,
+            "width": 360,
+            "height": 64.9375
+          }
+        ]
+      }
+    },
+    {
+      "name": "open hand 390x844",
+      "detail": {
+        "tableTop": 179.859375,
+        "tableFirstTop": 297.34375,
+        "seatBottom": 172.859375,
+        "width": 390,
+        "height": 844,
+        "scrollHeight": 844,
+        "scrollWidth": 390,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 158.328125,
+            "y": 2.8125,
+            "right": 210.453125,
+            "bottom": 57.1875,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 215.453125,
+            "y": 2.8125,
+            "right": 309.875,
+            "bottom": 57.1875,
+            "width": 94.421875,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 314.875,
+            "y": 2.8125,
+            "right": 380,
+            "bottom": 57.1875,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "hide",
+            "x": 325.78125,
+            "y": 592.5,
+            "right": 380,
+            "bottom": 636.5,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 129.5,
+            "y": 676.40625,
+            "right": 191.5,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 198.5,
+            "y": 676.40625,
+            "right": 260.5,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "expose",
+            "x": 15,
+            "y": 773.625,
+            "right": 375,
+            "bottom": 834,
+            "width": 360,
+            "height": 60.375
+          }
+        ]
+      }
+    },
+    {
+      "name": "open hand 375x667",
+      "detail": {
+        "tableTop": 166.953125,
+        "tableFirstTop": 218.15625,
+        "seatBottom": 159.953125,
+        "width": 375,
+        "height": 667,
+        "scrollHeight": 667,
+        "scrollWidth": 375,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 152.625,
+            "y": 0,
+            "right": 204.75,
+            "bottom": 54.375,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 209.75,
+            "y": 0,
+            "right": 294.875,
+            "bottom": 54.375,
+            "width": 85.125,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 299.875,
+            "y": 0,
+            "right": 365,
+            "bottom": 54.375,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "hide",
+            "x": 310.78125,
+            "y": 424.453125,
+            "right": 365,
+            "bottom": 468.453125,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 127,
+            "y": 506.359375,
+            "right": 184,
+            "bottom": 585.625,
+            "width": 57,
+            "height": 79.265625
+          },
+          {
+            "name": "pick",
+            "x": 191,
+            "y": 506.359375,
+            "right": 248,
+            "bottom": 585.625,
+            "width": 57,
+            "height": 79.265625
+          },
+          {
+            "name": "expose",
+            "x": 10,
+            "y": 596.625,
+            "right": 365,
+            "bottom": 657,
+            "width": 355,
+            "height": 60.375
+          }
+        ]
+      }
+    },
+    {
+      "name": "open hand 320x568",
+      "detail": {
+        "tableTop": 165.578125,
+        "tableFirstTop": 176.578125,
+        "seatBottom": 158.578125,
+        "width": 320,
+        "height": 568,
+        "scrollHeight": 568,
+        "scrollWidth": 320,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 133.6875,
+            "y": 0.59375,
+            "right": 179.671875,
+            "bottom": 52.40625,
+            "width": 45.984375,
+            "height": 51.8125
+          },
+          {
+            "name": "pause",
+            "x": 182.671875,
+            "y": 0.59375,
+            "right": 248.875,
+            "bottom": 52.40625,
+            "width": 66.203125,
+            "height": 51.8125
+          },
+          {
+            "name": "options",
+            "x": 251.875,
+            "y": 0.59375,
+            "right": 310,
+            "bottom": 52.40625,
+            "width": 58.125,
+            "height": 51.8125
+          },
+          {
+            "name": "hide",
+            "x": 255.78125,
+            "y": 330.765625,
+            "right": 310,
+            "bottom": 374.765625,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 103.3125,
+            "y": 412.671875,
+            "right": 156.5,
+            "bottom": 486.625,
+            "width": 53.1875,
+            "height": 73.953125
+          },
+          {
+            "name": "pick",
+            "x": 163.5,
+            "y": 412.671875,
+            "right": 216.6875,
+            "bottom": 486.625,
+            "width": 53.1875,
+            "height": 73.953125
+          },
+          {
+            "name": "expose",
+            "x": 10,
+            "y": 497.625,
+            "right": 310,
+            "bottom": 558,
+            "width": 300,
+            "height": 60.375
+          }
+        ]
+      }
+    },
+    {
+      "name": "open hand 844x390",
+      "detail": {
+        "tableTop": 134,
+        "tableFirstTop": 190.25,
+        "seatBottom": 128,
+        "width": 844,
+        "height": 390,
+        "scrollHeight": 390,
+        "scrollWidth": 844,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 578.359375,
+            "y": 2,
+            "right": 638.625,
+            "bottom": 46,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 643.625,
+            "y": 2,
+            "right": 750.859375,
+            "bottom": 46,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 755.859375,
+            "y": 2,
+            "right": 830,
+            "bottom": 46,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "hide",
+            "x": 449.625,
+            "y": 117.234375,
+            "right": 503.84375,
+            "bottom": 161.234375,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 582.8125,
+            "y": 207.140625,
+            "right": 636.8125,
+            "bottom": 282.234375,
+            "width": 54,
+            "height": 75.09375
+          },
+          {
+            "name": "pick",
+            "x": 642.8125,
+            "y": 207.140625,
+            "right": 696.8125,
+            "bottom": 282.234375,
+            "width": 54,
+            "height": 75.09375
+          },
+          {
+            "name": "expose",
+            "x": 459.8125,
+            "y": 296.234375,
+            "right": 819.8125,
+            "bottom": 352.0625,
+            "width": 360,
+            "height": 55.828125
+          }
+        ]
+      }
+    },
+    {
+      "name": "open 1 humans complete",
+      "detail": {
+        "tableTop": 167.96875,
+        "tableFirstTop": 234.453125,
+        "seatBottom": 157.96875,
+        "width": 1365,
+        "height": 900,
+        "scrollHeight": 900,
+        "scrollWidth": 1365,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 960.859375,
+            "y": 11,
+            "right": 1021.125,
+            "bottom": 55,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 1026.125,
+            "y": 11,
+            "right": 1133.359375,
+            "bottom": 55,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 1138.359375,
+            "y": 11,
+            "right": 1212.5,
+            "bottom": 55,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "feedback",
+            "x": 499.59375,
+            "y": 743,
+            "right": 709.59375,
+            "bottom": 788.03125,
+            "width": 210,
+            "height": 45.03125
+          },
+          {
+            "name": "replay",
+            "x": 718.59375,
+            "y": 743,
+            "right": 865.390625,
+            "bottom": 788.03125,
+            "width": 146.796875,
+            "height": 45.03125
+          },
+          {
+            "name": "export",
+            "x": 536.359375,
+            "y": 797.03125,
+            "right": 681.890625,
+            "bottom": 841.03125,
+            "width": 145.53125,
+            "height": 44
+          },
+          {
+            "name": "setup",
+            "x": 691.890625,
+            "y": 797.03125,
+            "right": 828.640625,
+            "bottom": 841.03125,
+            "width": 136.75,
+            "height": 44
+          }
+        ]
+      }
+    },
+    {
+      "name": "open complete interaction",
+      "detail": {
+        "humans": 1,
+        "steps": 43,
+        "handoffs": 0,
+        "holds": 0,
+        "phases": [
+          "expose",
+          "bet",
+          "result"
+        ],
+        "scores": [
+          -7,
+          1,
+          1,
+          5
+        ],
+        "winners": [
+          3
+        ]
+      }
+    },
+    {
+      "name": "open result 320x568",
+      "detail": {
+        "tableTop": 179.65625,
+        "tableFirstTop": 190.65625,
+        "seatBottom": 172.65625,
+        "width": 320,
+        "height": 568,
+        "scrollHeight": 568,
+        "scrollWidth": 320,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 133.6875,
+            "y": 0.59375,
+            "right": 179.671875,
+            "bottom": 52.40625,
+            "width": 45.984375,
+            "height": 51.8125
+          },
+          {
+            "name": "pause",
+            "x": 182.671875,
+            "y": 0.59375,
+            "right": 248.875,
+            "bottom": 52.40625,
+            "width": 66.203125,
+            "height": 51.8125
+          },
+          {
+            "name": "options",
+            "x": 251.875,
+            "y": 0.59375,
+            "right": 310,
+            "bottom": 52.40625,
+            "width": 58.125,
+            "height": 51.8125
+          },
+          {
+            "name": "continue",
+            "x": 55,
+            "y": 477.71875,
+            "right": 265,
+            "bottom": 522.75,
+            "width": 210,
+            "height": 45.03125
+          }
+        ]
+      }
+    },
+    {
+      "name": "open result 375x667",
+      "detail": {
+        "tableTop": 166.953125,
+        "tableFirstTop": 219.515625,
+        "seatBottom": 159.953125,
+        "width": 375,
+        "height": 667,
+        "scrollHeight": 667,
+        "scrollWidth": 375,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 152.625,
+            "y": 0,
+            "right": 204.75,
+            "bottom": 54.375,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 209.75,
+            "y": 0,
+            "right": 294.875,
+            "bottom": 54.375,
+            "width": 85.125,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 299.875,
+            "y": 0,
+            "right": 365,
+            "bottom": 54.375,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "continue",
+            "x": 82.5,
+            "y": 576.71875,
+            "right": 292.5,
+            "bottom": 621.75,
+            "width": 210,
+            "height": 45.03125
+          }
+        ]
+      }
+    },
+    {
+      "name": "open result 390x844",
+      "detail": {
+        "tableTop": 179.859375,
+        "tableFirstTop": 287.03125,
+        "seatBottom": 172.859375,
+        "width": 390,
+        "height": 844,
+        "scrollHeight": 844,
+        "scrollWidth": 390,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 158.328125,
+            "y": 2.8125,
+            "right": 210.453125,
+            "bottom": 57.1875,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 215.453125,
+            "y": 2.8125,
+            "right": 309.875,
+            "bottom": 57.1875,
+            "width": 94.421875,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 314.875,
+            "y": 2.8125,
+            "right": 380,
+            "bottom": 57.1875,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "continue",
+            "x": 90,
+            "y": 744.21875,
+            "right": 300,
+            "bottom": 789.25,
+            "width": 210,
+            "height": 45.03125
+          }
+        ]
+      }
+    },
+    {
+      "name": "open result 844x390",
+      "detail": {
+        "tableTop": 134,
+        "tableFirstTop": 148.34375,
+        "seatBottom": 128,
+        "width": 844,
+        "height": 390,
+        "scrollHeight": 390,
+        "scrollWidth": 844,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 578.359375,
+            "y": 2,
+            "right": 638.625,
+            "bottom": 46,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 643.625,
+            "y": 2,
+            "right": 750.859375,
+            "bottom": 46,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 755.859375,
+            "y": 2,
+            "right": 830,
+            "bottom": 46,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "continue",
+            "x": 534.8125,
+            "y": 215.5,
+            "right": 744.8125,
+            "bottom": 260.53125,
+            "width": 210,
+            "height": 45.03125
+          }
+        ]
+      }
+    },
+    {
+      "name": "open 4 humans complete",
+      "detail": {
+        "tableTop": 167.96875,
+        "tableFirstTop": 234.453125,
+        "seatBottom": 157.96875,
+        "width": 1365,
+        "height": 900,
+        "scrollHeight": 900,
+        "scrollWidth": 1365,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 960.859375,
+            "y": 11,
+            "right": 1021.125,
+            "bottom": 55,
+            "width": 60.265625,
+            "height": 44
+          },
+          {
+            "name": "pause",
+            "x": 1026.125,
+            "y": 11,
+            "right": 1133.359375,
+            "bottom": 55,
+            "width": 107.234375,
+            "height": 44
+          },
+          {
+            "name": "options",
+            "x": 1138.359375,
+            "y": 11,
+            "right": 1212.5,
+            "bottom": 55,
+            "width": 74.140625,
+            "height": 44
+          },
+          {
+            "name": "feedback",
+            "x": 499.59375,
+            "y": 743,
+            "right": 709.59375,
+            "bottom": 788.03125,
+            "width": 210,
+            "height": 45.03125
+          },
+          {
+            "name": "replay",
+            "x": 718.59375,
+            "y": 743,
+            "right": 865.390625,
+            "bottom": 788.03125,
+            "width": 146.796875,
+            "height": 45.03125
+          },
+          {
+            "name": "export",
+            "x": 536.359375,
+            "y": 797.03125,
+            "right": 681.890625,
+            "bottom": 841.03125,
+            "width": 145.53125,
+            "height": 44
+          },
+          {
+            "name": "setup",
+            "x": 691.890625,
+            "y": 797.03125,
+            "right": 828.640625,
+            "bottom": 841.03125,
+            "width": 136.75,
+            "height": 44
+          }
+        ]
+      }
+    },
+    {
+      "name": "open complete interaction",
+      "detail": {
+        "humans": 4,
+        "steps": 38,
+        "handoffs": 34,
+        "holds": 0,
+        "phases": [
+          "expose",
+          "bet",
+          "result"
+        ],
+        "scores": [
+          -8,
+          -1,
+          -4,
+          13
+        ],
+        "winners": [
+          3
+        ]
+      }
+    },
+    {
+      "name": "Local feedback/export",
+      "detail": {
+        "feedbackFormSaved": true,
+        "explicitlyAutomatedTest": true,
+        "publicViewOnly": true
+      }
+    },
+    {
+      "name": "straight touch before action",
+      "detail": {
+        "tableTop": 182.21875,
+        "tableFirstTop": 310.46875,
+        "seatBottom": 175.21875,
+        "width": 390,
+        "height": 844,
+        "scrollHeight": 844,
+        "scrollWidth": 390,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 165.265625,
+            "y": 3.984375,
+            "right": 217.390625,
+            "bottom": 58.359375,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 222.390625,
+            "y": 3.984375,
+            "right": 309.875,
+            "bottom": 58.359375,
+            "width": 87.484375,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 314.875,
+            "y": 3.984375,
+            "right": 380,
+            "bottom": 58.359375,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "hide",
+            "x": 325.78125,
+            "y": 592.5,
+            "right": 380,
+            "bottom": 636.5,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 26,
+            "y": 676.40625,
+            "right": 88,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 95,
+            "y": 676.40625,
+            "right": 157,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 164,
+            "y": 676.40625,
+            "right": 226,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 233,
+            "y": 676.40625,
+            "right": 295,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 302,
+            "y": 676.40625,
+            "right": 364,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "play",
+            "x": 15,
+            "y": 773.625,
+            "right": 375,
+            "bottom": 834,
+            "width": 360,
+            "height": 60.375
+          }
+        ]
+      }
+    },
+    {
+      "name": "straight real touch actions",
+      "detail": {
+        "cardTap": true,
+        "primaryActionTap": true,
+        "botStepTap": true
+      }
+    },
+    {
+      "name": "open touch before action",
+      "detail": {
+        "tableTop": 179.859375,
+        "tableFirstTop": 297.34375,
+        "seatBottom": 172.859375,
+        "width": 390,
+        "height": 844,
+        "scrollHeight": 844,
+        "scrollWidth": 390,
+        "scrollY": 0,
+        "controls": [
+          {
+            "name": "rules",
+            "x": 158.328125,
+            "y": 2.8125,
+            "right": 210.453125,
+            "bottom": 57.1875,
+            "width": 52.125,
+            "height": 54.375
+          },
+          {
+            "name": "pause",
+            "x": 215.453125,
+            "y": 2.8125,
+            "right": 309.875,
+            "bottom": 57.1875,
+            "width": 94.421875,
+            "height": 54.375
+          },
+          {
+            "name": "options",
+            "x": 314.875,
+            "y": 2.8125,
+            "right": 380,
+            "bottom": 57.1875,
+            "width": 65.125,
+            "height": 54.375
+          },
+          {
+            "name": "hide",
+            "x": 325.78125,
+            "y": 592.5,
+            "right": 380,
+            "bottom": 636.5,
+            "width": 54.21875,
+            "height": 44
+          },
+          {
+            "name": "pick",
+            "x": 129.5,
+            "y": 676.40625,
+            "right": 191.5,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "pick",
+            "x": 198.5,
+            "y": 676.40625,
+            "right": 260.5,
+            "bottom": 762.625,
+            "width": 62,
+            "height": 86.21875
+          },
+          {
+            "name": "expose",
+            "x": 15,
+            "y": 773.625,
+            "right": 375,
+            "bottom": 834,
+            "width": 360,
+            "height": 60.375
+          }
+        ]
+      }
+    },
+    {
+      "name": "open real touch actions",
+      "detail": {
+        "cardTap": true,
+        "primaryActionTap": true,
+        "botStepTap": true
+      }
+    },
+    {
+      "name": "Offline file entry",
+      "detail": {
+        "opened": true,
+        "engineLoaded": true,
+        "assetsLoaded": true
+      }
+    }
+  ],
+  "errors": [],
+  "startedAt": "2026-12-02T12:55:23.819Z",
+  "completedAt": "2026-12-02T12:55:39.913Z",
+  "ok": true,
+  "note": "Automated mouse/touch and local-file checks. Four configured human seats were driven by automation, not actual people. Feedback export tested only with explicitly labeled QA data.",
+  "sourceSha256": {
+    "engine.js": "9aebe86b9ae5e4124ea5ba6614554541e4a78bf8f232b95a3d2051bf58082213",
+    "index.html": "a89b5b5249e229a62100c29fb16461aad21c8ea963357f9494c010e92dec0099",
+    "style.css": "492942276e594671a2cb8df3912fe2cfcd7bd7997df30ecd04ec2fc60f1fc08f",
+    "app.js": "2db0a0a4005baf39093286987070043e2d01490cc9c56249e60073bf5a42b196"
+  },
+  "postSuiteChange": "Default selected candidate changed to Open Tab; both candidate flows tested explicitly. Packaged default entry verified separately."
+}

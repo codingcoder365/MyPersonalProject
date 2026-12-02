@@ -1,0 +1,3730 @@
+{
+  "schema": 1,
+  "kind": "synthetic deterministic policy simulation; not human feedback",
+  "generatedAt": "2026-12-02T12:43:54.611Z",
+  "engineSha256": "9aebe86b9ae5e4124ea5ba6614554541e4a78bf8f232b95a3d2051bf58082213",
+  "seedCount": 500,
+  "policyDefinitions": {
+    "balanced": "Straight: prefer pure honest plays, bluff only when out of target/wild cards, probabilistic public-only challenges. Open: expose stronger card70%, compare own sum with public strongest card plus coarse hidden prior, check/raise/match/fold.",
+    "truth": "Straight: truthful available cards first, otherwise forced pure bluff; never challenge, accepts final claims. Open: same check/match behavior as call.",
+    "aggressive": "Straight: higher challenge rate and35% pure bluff when available. Open: always expose stronger card, more bluff raises/calls.",
+    "random": "Uniform/coin-based legal action and card choices, with separate RNG.",
+    "always-call": "Straight: challenge every available claim. Open: check/match alias.",
+    "fold": "Open: check while free, always fold facing the only raise; pre-raise fold removed as dominated. This policy does not fold at an all-check table.",
+    "call": "Open: always check before a raise, always match after; never raises.",
+    "check": "Alias of check/match call policy: a check is not legal when facing a raise. Not counted as an independent strategy."
+  },
+  "methodology": {
+    "seeds": "integer seeds0 through499",
+    "rotations": "All UNIQUE lineup permutations for each identical deal seed: four distinct policies24,3+1 policies4, homogeneous1. This controls both physical seat and neighbor order. First player also rotates every round by rule. Repeated seeds across lineups are paired comparisons, not independent new deals.",
+    "randomness": "One private engine deal stream; one independent policy stream per seat. Bots receive a detached view with no replay seed, stock or hidden opponents. Simulation alone inspects internal state for invariants and outcome metrics.",
+    "wins": "Tied match winners receive fractional credit1/tie-size. anyWinRate also reports inclusive tied wins. Per-policy rate divides by seat appearances, not group count.",
+    "actionCounts": "Decision counts include exposure and final response, exclude explicit between-round Continue. There are exactly4 completed hands per match.",
+    "downtime": "No match elimination by rule. Open Tab folds wait until the current hand ends; action-distance metrics are not seconds or human engagement.",
+    "limits": "Finite naive policies, not equilibrium search or proof of dominance. Unique permutations average adjacency but do not make the underlying neighbor sensitivity disappear. No measured fun, teaching success, human pacing or market demand."
+  },
+  "scenarios": [
+    {
+      "mode": "straight",
+      "name": "balanced-table",
+      "lineup": [
+        "balanced",
+        "balanced",
+        "balanced",
+        "balanced"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 1,
+      "matches": 500,
+      "hands": 2000,
+      "completedMatches": 500,
+      "ties": 44,
+      "roundReasons": {
+        "accepted-finish": 1993,
+        "cap": 5,
+        "proven-finish": 2
+      },
+      "capHands": 5,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 24632,
+      "actionTypes": {
+        "play": 17772,
+        "call": 4867,
+        "accept": 1993
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 1157,
+          "matchWinCredit": 499.9999999999999,
+          "matchWinnerAppearances": 548,
+          "roundWinCredit": 2000,
+          "decisions": 24632,
+          "actionTypes": {
+            "play": 17772,
+            "call": 4867,
+            "accept": 1993
+          },
+          "plays": 17772,
+          "cardsPlayed": 30793,
+          "falsePlays": 8448,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.5785,
+          "fractionalWinShare": 0.24999999999999994,
+          "anyWinRate": 0.274,
+          "falsePlayRate": 0.475354490209318,
+          "meanCardsPerPlay": 1.732669367544452
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 500,
+          "scoreTotal": 339,
+          "matchWinCredit": 114.5,
+          "matchWinnerAppearances": 126,
+          "roundWinCredit": 0,
+          "decisions": 6163,
+          "actionTypes": {
+            "play": 4495,
+            "call": 1180,
+            "accept": 488
+          },
+          "plays": 4495,
+          "cardsPlayed": 7807,
+          "falsePlays": 2163,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.678,
+          "fractionalWinShare": 0.229,
+          "anyWinRate": 0.252,
+          "falsePlayRate": 0.4812013348164627,
+          "meanCardsPerPlay": 1.7368186874304783
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 302,
+          "matchWinCredit": 135.5,
+          "matchWinnerAppearances": 148,
+          "roundWinCredit": 0,
+          "decisions": 6171,
+          "actionTypes": {
+            "play": 4411,
+            "call": 1242,
+            "accept": 518
+          },
+          "plays": 4411,
+          "cardsPlayed": 7619,
+          "falsePlays": 2102,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.604,
+          "fractionalWinShare": 0.271,
+          "anyWinRate": 0.296,
+          "falsePlayRate": 0.47653593289503515,
+          "meanCardsPerPlay": 1.7272727272727273
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 249,
+          "matchWinCredit": 122.49999999999999,
+          "matchWinnerAppearances": 135,
+          "roundWinCredit": 0,
+          "decisions": 6152,
+          "actionTypes": {
+            "play": 4458,
+            "call": 1189,
+            "accept": 505
+          },
+          "plays": 4458,
+          "cardsPlayed": 7731,
+          "falsePlays": 2106,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.498,
+          "fractionalWinShare": 0.24499999999999997,
+          "anyWinRate": 0.27,
+          "falsePlayRate": 0.47240915208613726,
+          "meanCardsPerPlay": 1.734185733512786
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 267,
+          "matchWinCredit": 127.49999999999999,
+          "matchWinnerAppearances": 139,
+          "roundWinCredit": 0,
+          "decisions": 6146,
+          "actionTypes": {
+            "play": 4408,
+            "accept": 482,
+            "call": 1256
+          },
+          "plays": 4408,
+          "cardsPlayed": 7636,
+          "falsePlays": 2077,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.534,
+          "fractionalWinShare": 0.25499999999999995,
+          "anyWinRate": 0.278,
+          "falsePlayRate": 0.47118874773139746,
+          "meanCardsPerPlay": 1.7323049001814883
+        }
+      ],
+      "adjacency": {
+        "balanced -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 1157,
+          "matchWinCredit": 499.9999999999999,
+          "meanScore": 0.5785,
+          "fractionalWinShare": 0.24999999999999994
+        }
+      },
+      "capRate": 0.0025,
+      "tieRate": 0.088,
+      "actionsPerMatch": {
+        "mean": 49.264,
+        "median": 49,
+        "p95": 60,
+        "max": 72
+      },
+      "actionsPerHand": {
+        "mean": 12.316,
+        "median": 12,
+        "p95": 18,
+        "max": 24
+      }
+    },
+    {
+      "mode": "straight",
+      "name": "truth-first-table",
+      "lineup": [
+        "truth",
+        "truth",
+        "truth",
+        "truth"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 1,
+      "matches": 500,
+      "hands": 2000,
+      "completedMatches": 500,
+      "ties": 500,
+      "roundReasons": {
+        "accepted-finish": 2000
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 20000,
+      "actionTypes": {
+        "play": 18000,
+        "accept": 2000
+      },
+      "maxActionsBetweenOwnDecisions": 4,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 6000,
+          "matchWinCredit": 500,
+          "matchWinnerAppearances": 2000,
+          "roundWinCredit": 2000,
+          "decisions": 20000,
+          "actionTypes": {
+            "play": 18000,
+            "accept": 2000
+          },
+          "plays": 18000,
+          "cardsPlayed": 31120,
+          "falsePlays": 8070,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 3,
+          "fractionalWinShare": 0.25,
+          "anyWinRate": 1,
+          "falsePlayRate": 0.4483333333333333,
+          "meanCardsPerPlay": 1.728888888888889
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 500,
+          "scoreTotal": 1500,
+          "matchWinCredit": 125,
+          "matchWinnerAppearances": 500,
+          "roundWinCredit": 0,
+          "decisions": 5000,
+          "actionTypes": {
+            "play": 4500,
+            "accept": 500
+          },
+          "plays": 4500,
+          "cardsPlayed": 7786,
+          "falsePlays": 2016,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 3,
+          "fractionalWinShare": 0.25,
+          "anyWinRate": 1,
+          "falsePlayRate": 0.448,
+          "meanCardsPerPlay": 1.7302222222222223
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 1500,
+          "matchWinCredit": 125,
+          "matchWinnerAppearances": 500,
+          "roundWinCredit": 0,
+          "decisions": 5000,
+          "actionTypes": {
+            "play": 4500,
+            "accept": 500
+          },
+          "plays": 4500,
+          "cardsPlayed": 7758,
+          "falsePlays": 2043,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 3,
+          "fractionalWinShare": 0.25,
+          "anyWinRate": 1,
+          "falsePlayRate": 0.454,
+          "meanCardsPerPlay": 1.724
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 1500,
+          "matchWinCredit": 125,
+          "matchWinnerAppearances": 500,
+          "roundWinCredit": 0,
+          "decisions": 5000,
+          "actionTypes": {
+            "play": 4500,
+            "accept": 500
+          },
+          "plays": 4500,
+          "cardsPlayed": 7776,
+          "falsePlays": 1987,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 3,
+          "fractionalWinShare": 0.25,
+          "anyWinRate": 1,
+          "falsePlayRate": 0.44155555555555553,
+          "meanCardsPerPlay": 1.728
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 1500,
+          "matchWinCredit": 125,
+          "matchWinnerAppearances": 500,
+          "roundWinCredit": 0,
+          "decisions": 5000,
+          "actionTypes": {
+            "play": 4500,
+            "accept": 500
+          },
+          "plays": 4500,
+          "cardsPlayed": 7800,
+          "falsePlays": 2024,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 3,
+          "fractionalWinShare": 0.25,
+          "anyWinRate": 1,
+          "falsePlayRate": 0.4497777777777778,
+          "meanCardsPerPlay": 1.7333333333333334
+        }
+      ],
+      "adjacency": {
+        "truth -> truth -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 6000,
+          "matchWinCredit": 500,
+          "meanScore": 3,
+          "fractionalWinShare": 0.25
+        }
+      },
+      "capRate": 0,
+      "tieRate": 1,
+      "actionsPerMatch": {
+        "mean": 40,
+        "median": 40,
+        "p95": 40,
+        "max": 40
+      },
+      "actionsPerHand": {
+        "mean": 10,
+        "median": 10,
+        "p95": 10,
+        "max": 10
+      }
+    },
+    {
+      "mode": "straight",
+      "name": "challenge-every-claim-table",
+      "lineup": [
+        "always-call",
+        "always-call",
+        "always-call",
+        "always-call"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 1,
+      "matches": 500,
+      "hands": 2000,
+      "completedMatches": 500,
+      "ties": 69,
+      "roundReasons": {
+        "cap": 1986,
+        "proven-finish": 14
+      },
+      "capHands": 1986,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 47816,
+      "actionTypes": {
+        "play": 23908,
+        "call": 23908
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -16369,
+          "matchWinCredit": 499.9999999999999,
+          "matchWinnerAppearances": 586,
+          "roundWinCredit": 2000,
+          "decisions": 47816,
+          "actionTypes": {
+            "play": 23908,
+            "call": 23908
+          },
+          "plays": 23908,
+          "cardsPlayed": 45016,
+          "falsePlays": 18932,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -8.1845,
+          "fractionalWinShare": 0.24999999999999994,
+          "anyWinRate": 0.293,
+          "falsePlayRate": 0.7918688305169818,
+          "meanCardsPerPlay": 1.8828843901622887
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 500,
+          "scoreTotal": -4029,
+          "matchWinCredit": 139.83333333333331,
+          "matchWinnerAppearances": 160,
+          "roundWinCredit": 0,
+          "decisions": 11953,
+          "actionTypes": {
+            "play": 5977,
+            "call": 5976
+          },
+          "plays": 5977,
+          "cardsPlayed": 11265,
+          "falsePlays": 4723,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -8.058,
+          "fractionalWinShare": 0.2796666666666666,
+          "anyWinRate": 0.32,
+          "falsePlayRate": 0.7901957503764431,
+          "meanCardsPerPlay": 1.8847247783168815
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": -4093,
+          "matchWinCredit": 119.83333333333333,
+          "matchWinnerAppearances": 143,
+          "roundWinCredit": 0,
+          "decisions": 11955,
+          "actionTypes": {
+            "call": 5977,
+            "play": 5978
+          },
+          "plays": 5978,
+          "cardsPlayed": 11261,
+          "falsePlays": 4738,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -8.186,
+          "fractionalWinShare": 0.23966666666666667,
+          "anyWinRate": 0.286,
+          "falsePlayRate": 0.7925727668116427,
+          "meanCardsPerPlay": 1.883740381398461
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": -4104,
+          "matchWinCredit": 123.83333333333331,
+          "matchWinnerAppearances": 145,
+          "roundWinCredit": 0,
+          "decisions": 11955,
+          "actionTypes": {
+            "play": 5977,
+            "call": 5978
+          },
+          "plays": 5977,
+          "cardsPlayed": 11218,
+          "falsePlays": 4724,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -8.208,
+          "fractionalWinShare": 0.24766666666666662,
+          "anyWinRate": 0.29,
+          "falsePlayRate": 0.7903630583904969,
+          "meanCardsPerPlay": 1.8768613016563493
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": -4143,
+          "matchWinCredit": 116.5,
+          "matchWinnerAppearances": 138,
+          "roundWinCredit": 0,
+          "decisions": 11953,
+          "actionTypes": {
+            "call": 5977,
+            "play": 5976
+          },
+          "plays": 5976,
+          "cardsPlayed": 11272,
+          "falsePlays": 4747,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -8.286,
+          "fractionalWinShare": 0.233,
+          "anyWinRate": 0.276,
+          "falsePlayRate": 0.7943440428380187,
+          "meanCardsPerPlay": 1.8862115127175367
+        }
+      ],
+      "adjacency": {
+        "always-call -> always-call -> always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -16369,
+          "matchWinCredit": 499.9999999999999,
+          "meanScore": -8.1845,
+          "fractionalWinShare": 0.24999999999999994
+        }
+      },
+      "capRate": 0.993,
+      "tieRate": 0.138,
+      "actionsPerMatch": {
+        "mean": 95.632,
+        "median": 96,
+        "p95": 96,
+        "max": 96
+      },
+      "actionsPerHand": {
+        "mean": 23.908,
+        "median": 24,
+        "p95": 24,
+        "max": 24
+      }
+    },
+    {
+      "mode": "straight",
+      "name": "mixed-personalities",
+      "lineup": [
+        "balanced",
+        "truth",
+        "aggressive",
+        "random"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 24,
+      "matches": 12000,
+      "hands": 48000,
+      "completedMatches": 12000,
+      "ties": 967,
+      "roundReasons": {
+        "accepted-finish": 46817,
+        "proven-finish": 516,
+        "cap": 667
+      },
+      "capHands": 667,
+      "finalClaimResponsesPastCap": 322,
+      "caughtFinalAtCap": 156,
+      "caughtFinalAtCapStillWins": 110,
+      "decisions": 633346,
+      "actionTypes": {
+        "play": 437427,
+        "call": 149102,
+        "accept": 46817
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "balanced": {
+          "seatMatches": 12000,
+          "scoreTotal": 14484,
+          "matchWinCredit": 4525.416666666668,
+          "matchWinnerAppearances": 4813,
+          "roundWinCredit": 15445.666666666693,
+          "decisions": 160066,
+          "actionTypes": {
+            "play": 117674,
+            "call": 29107,
+            "accept": 13285
+          },
+          "plays": 117674,
+          "cardsPlayed": 203182,
+          "falsePlays": 60786,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.207,
+          "fractionalWinShare": 0.37711805555555566,
+          "anyWinRate": 0.40108333333333335,
+          "falsePlayRate": 0.5165627071400649,
+          "meanCardsPerPlay": 1.7266515967843363
+        },
+        "truth": {
+          "seatMatches": 12000,
+          "scoreTotal": 23572,
+          "matchWinCredit": 4945.250000000001,
+          "matchWinnerAppearances": 5290,
+          "roundWinCredit": 20666.833333333336,
+          "decisions": 162754,
+          "actionTypes": {
+            "play": 147254,
+            "accept": 15500
+          },
+          "plays": 147254,
+          "cardsPlayed": 254824,
+          "falsePlays": 87600,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.9643333333333333,
+          "fractionalWinShare": 0.4121041666666667,
+          "anyWinRate": 0.44083333333333335,
+          "falsePlayRate": 0.594890461379657,
+          "meanCardsPerPlay": 1.730506471810613
+        },
+        "aggressive": {
+          "seatMatches": 12000,
+          "scoreTotal": -12592,
+          "matchWinCredit": 1734.249999999999,
+          "matchWinnerAppearances": 1965,
+          "roundWinCredit": 7677.166666666658,
+          "decisions": 155058,
+          "actionTypes": {
+            "call": 63191,
+            "play": 83733,
+            "accept": 8134
+          },
+          "plays": 83733,
+          "cardsPlayed": 148252,
+          "falsePlays": 43725,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.0493333333333332,
+          "fractionalWinShare": 0.14452083333333327,
+          "anyWinRate": 0.16375,
+          "falsePlayRate": 0.5221955501415213,
+          "meanCardsPerPlay": 1.7705325260052787
+        },
+        "random": {
+          "seatMatches": 12000,
+          "scoreTotal": -29090,
+          "matchWinCredit": 795.0833333333339,
+          "matchWinnerAppearances": 946,
+          "roundWinCredit": 4210.3333333333385,
+          "decisions": 155468,
+          "actionTypes": {
+            "play": 88766,
+            "call": 56804,
+            "accept": 9898
+          },
+          "plays": 88766,
+          "cardsPlayed": 131670,
+          "falsePlays": 64890,
+          "mixedTruthAndLiePlays": 21948,
+          "meanScore": -2.424166666666667,
+          "fractionalWinShare": 0.0662569444444445,
+          "anyWinRate": 0.07883333333333334,
+          "falsePlayRate": 0.7310231394903454,
+          "meanCardsPerPlay": 1.4833382150823513
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -569,
+          "matchWinCredit": 3031.9166666666683,
+          "matchWinnerAppearances": 3277,
+          "roundWinCredit": 0,
+          "decisions": 158304,
+          "actionTypes": {
+            "play": 109441,
+            "call": 37223,
+            "accept": 11640
+          },
+          "plays": 109441,
+          "cardsPlayed": 184748,
+          "falsePlays": 64162,
+          "mixedTruthAndLiePlays": 5421,
+          "meanScore": -0.04741666666666667,
+          "fractionalWinShare": 0.2526597222222224,
+          "anyWinRate": 0.27308333333333334,
+          "falsePlayRate": 0.5862702277939712,
+          "meanCardsPerPlay": 1.6881059200847945
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -963,
+          "matchWinCredit": 3032.416666666669,
+          "matchWinnerAppearances": 3281,
+          "roundWinCredit": 0,
+          "decisions": 158357,
+          "actionTypes": {
+            "play": 109124,
+            "accept": 11711,
+            "call": 37522
+          },
+          "plays": 109124,
+          "cardsPlayed": 184090,
+          "falsePlays": 64679,
+          "mixedTruthAndLiePlays": 5472,
+          "meanScore": -0.08025,
+          "fractionalWinShare": 0.25270138888888904,
+          "anyWinRate": 0.27341666666666664,
+          "falsePlayRate": 0.5927110443165573,
+          "meanCardsPerPlay": 1.686979949415344
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -662,
+          "matchWinCredit": 3005.2500000000014,
+          "matchWinnerAppearances": 3266,
+          "roundWinCredit": 0,
+          "decisions": 158323,
+          "actionTypes": {
+            "call": 36915,
+            "play": 109712,
+            "accept": 11696
+          },
+          "plays": 109712,
+          "cardsPlayed": 184991,
+          "falsePlays": 63884,
+          "mixedTruthAndLiePlays": 5545,
+          "meanScore": -0.05516666666666667,
+          "fractionalWinShare": 0.2504375000000001,
+          "anyWinRate": 0.27216666666666667,
+          "falsePlayRate": 0.582288172670264,
+          "meanCardsPerPlay": 1.6861510135627826
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -1432,
+          "matchWinCredit": 2930.416666666668,
+          "matchWinnerAppearances": 3190,
+          "roundWinCredit": 0,
+          "decisions": 158362,
+          "actionTypes": {
+            "play": 109150,
+            "call": 37442,
+            "accept": 11770
+          },
+          "plays": 109150,
+          "cardsPlayed": 184099,
+          "falsePlays": 64276,
+          "mixedTruthAndLiePlays": 5510,
+          "meanScore": -0.11933333333333333,
+          "fractionalWinShare": 0.24420138888888898,
+          "anyWinRate": 0.2658333333333333,
+          "falsePlayRate": 0.5888776912505727,
+          "meanCardsPerPlay": 1.6866605588639487
+        }
+      ],
+      "adjacency": {
+        "random -> balanced -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 14070,
+          "matchWinCredit": 1772.3333333333333,
+          "meanScore": 7.035,
+          "fractionalWinShare": 0.8861666666666667
+        },
+        "balanced -> truth -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -1641,
+          "matchWinCredit": 141.33333333333334,
+          "meanScore": -0.8205,
+          "fractionalWinShare": 0.07066666666666667
+        },
+        "truth -> aggressive -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": -7421,
+          "matchWinCredit": 3.5,
+          "meanScore": -3.7105,
+          "fractionalWinShare": 0.00175
+        },
+        "aggressive -> random -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -3034,
+          "matchWinCredit": 82.83333333333333,
+          "meanScore": -1.517,
+          "fractionalWinShare": 0.041416666666666664
+        },
+        "aggressive -> balanced -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 9700,
+          "matchWinCredit": 1307.1666666666667,
+          "meanScore": 4.85,
+          "fractionalWinShare": 0.6535833333333334
+        },
+        "balanced -> truth -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": -168,
+          "matchWinCredit": 292.83333333333337,
+          "meanScore": -0.084,
+          "fractionalWinShare": 0.1464166666666667
+        },
+        "truth -> random -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -9198,
+          "matchWinCredit": 1.3333333333333333,
+          "meanScore": -4.599,
+          "fractionalWinShare": 0.0006666666666666666
+        },
+        "random -> aggressive -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 1851,
+          "matchWinCredit": 398.6666666666667,
+          "meanScore": 0.9255,
+          "fractionalWinShare": 0.19933333333333333
+        },
+        "random -> balanced -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -884,
+          "matchWinCredit": 580.7499999999999,
+          "meanScore": -0.442,
+          "fractionalWinShare": 0.29037499999999994
+        },
+        "balanced -> aggressive -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": -642,
+          "matchWinCredit": 419.5833333333333,
+          "meanScore": -0.321,
+          "fractionalWinShare": 0.20979166666666665
+        },
+        "aggressive -> truth -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": 2906,
+          "matchWinCredit": 955.2500000000001,
+          "meanScore": 1.453,
+          "fractionalWinShare": 0.4776250000000001
+        },
+        "truth -> random -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -6584,
+          "matchWinCredit": 44.41666666666668,
+          "meanScore": -3.292,
+          "fractionalWinShare": 0.02220833333333334
+        },
+        "truth -> balanced -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -4840,
+          "matchWinCredit": 29.333333333333332,
+          "meanScore": -2.42,
+          "fractionalWinShare": 0.014666666666666666
+        },
+        "balanced -> aggressive -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": -6415,
+          "matchWinCredit": 85.33333333333333,
+          "meanScore": -3.2075,
+          "fractionalWinShare": 0.042666666666666665
+        },
+        "aggressive -> random -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 1379,
+          "matchWinCredit": 330.16666666666663,
+          "meanScore": 0.6895,
+          "fractionalWinShare": 0.1650833333333333
+        },
+        "random -> truth -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 11539,
+          "matchWinCredit": 1555.1666666666663,
+          "meanScore": 5.7695,
+          "fractionalWinShare": 0.7775833333333332
+        },
+        "aggressive -> balanced -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": 675,
+          "matchWinCredit": 823.3333333333336,
+          "meanScore": 0.3375,
+          "fractionalWinShare": 0.4116666666666668
+        },
+        "balanced -> random -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": -1761,
+          "matchWinCredit": 330,
+          "meanScore": -0.8805,
+          "fractionalWinShare": 0.165
+        },
+        "random -> truth -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": 1000,
+          "matchWinCredit": 767.0000000000001,
+          "meanScore": 0.5,
+          "fractionalWinShare": 0.38350000000000006
+        },
+        "truth -> aggressive -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -5742,
+          "matchWinCredit": 79.66666666666666,
+          "meanScore": -2.871,
+          "fractionalWinShare": 0.03983333333333333
+        },
+        "truth -> balanced -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": -4237,
+          "matchWinCredit": 12.5,
+          "meanScore": -2.1185,
+          "fractionalWinShare": 0.00625
+        },
+        "balanced -> random -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -9892,
+          "matchWinCredit": 6.333333333333333,
+          "meanScore": -4.946,
+          "fractionalWinShare": 0.0031666666666666666
+        },
+        "random -> aggressive -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 5777,
+          "matchWinCredit": 747.5,
+          "meanScore": 2.8885,
+          "fractionalWinShare": 0.37375
+        },
+        "aggressive -> truth -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 9936,
+          "matchWinCredit": 1233.6666666666667,
+          "meanScore": 4.968,
+          "fractionalWinShare": 0.6168333333333333
+        }
+      },
+      "capRate": 0.013895833333333333,
+      "tieRate": 0.08058333333333334,
+      "actionsPerMatch": {
+        "mean": 52.77883333333333,
+        "median": 51,
+        "p95": 67,
+        "max": 91
+      },
+      "actionsPerHand": {
+        "mean": 13.194708333333333,
+        "median": 12,
+        "p95": 20,
+        "max": 25
+      }
+    },
+    {
+      "mode": "straight",
+      "name": "challenge-heavy-mixed",
+      "lineup": [
+        "balanced",
+        "truth",
+        "aggressive",
+        "always-call"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 24,
+      "matches": 12000,
+      "hands": 48000,
+      "completedMatches": 12000,
+      "ties": 615,
+      "roundReasons": {
+        "accepted-finish": 43989,
+        "cap": 3634,
+        "proven-finish": 377
+      },
+      "capHands": 3634,
+      "finalClaimResponsesPastCap": 1062,
+      "caughtFinalAtCap": 703,
+      "caughtFinalAtCapStillWins": 491,
+      "decisions": 692774,
+      "actionTypes": {
+        "play": 431759,
+        "call": 217026,
+        "accept": 43989
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "balanced": {
+          "seatMatches": 12000,
+          "scoreTotal": -7403,
+          "matchWinCredit": 3857,
+          "matchWinnerAppearances": 3985,
+          "roundWinCredit": 14806.166666666733,
+          "decisions": 176651,
+          "actionTypes": {
+            "play": 131468,
+            "call": 28279,
+            "accept": 16904
+          },
+          "plays": 131468,
+          "cardsPlayed": 230419,
+          "falsePlays": 74140,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.6169166666666667,
+          "fractionalWinShare": 0.3214166666666667,
+          "anyWinRate": 0.33208333333333334,
+          "falsePlayRate": 0.5639395137980345,
+          "meanCardsPerPlay": 1.7526622448048195
+        },
+        "truth": {
+          "seatMatches": 12000,
+          "scoreTotal": -5972,
+          "matchWinCredit": 4528.333333333334,
+          "matchWinnerAppearances": 4736,
+          "roundWinCredit": 18613.000000000007,
+          "decisions": 175688,
+          "actionTypes": {
+            "play": 161631,
+            "accept": 14057
+          },
+          "plays": 161631,
+          "cardsPlayed": 285041,
+          "falsePlays": 101981,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.49766666666666665,
+          "fractionalWinShare": 0.37736111111111115,
+          "anyWinRate": 0.39466666666666667,
+          "falsePlayRate": 0.6309495084482556,
+          "meanCardsPerPlay": 1.7635292734685797
+        },
+        "aggressive": {
+          "seatMatches": 12000,
+          "scoreTotal": -7370,
+          "matchWinCredit": 3482.333333333334,
+          "matchWinnerAppearances": 3734,
+          "roundWinCredit": 12369.000000000027,
+          "decisions": 174295,
+          "actionTypes": {
+            "call": 63992,
+            "play": 97275,
+            "accept": 13028
+          },
+          "plays": 97275,
+          "cardsPlayed": 171487,
+          "falsePlays": 54055,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.6141666666666666,
+          "fractionalWinShare": 0.2901944444444445,
+          "anyWinRate": 0.31116666666666665,
+          "falsePlayRate": 0.555692624004112,
+          "meanCardsPerPlay": 1.7629092778206117
+        },
+        "always-call": {
+          "seatMatches": 12000,
+          "scoreTotal": -46827,
+          "matchWinCredit": 132.33333333333331,
+          "matchWinnerAppearances": 164,
+          "roundWinCredit": 2211.8333333333326,
+          "decisions": 166140,
+          "actionTypes": {
+            "play": 41385,
+            "call": 124755
+          },
+          "plays": 41385,
+          "cardsPlayed": 72273,
+          "falsePlays": 12586,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -3.90225,
+          "fractionalWinShare": 0.011027777777777777,
+          "anyWinRate": 0.013666666666666667,
+          "falsePlayRate": 0.3041198501872659,
+          "meanCardsPerPlay": 1.746357375860819
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -16323,
+          "matchWinCredit": 3048.5000000000005,
+          "matchWinnerAppearances": 3205,
+          "roundWinCredit": 0,
+          "decisions": 173213,
+          "actionTypes": {
+            "play": 108134,
+            "call": 54154,
+            "accept": 10925
+          },
+          "plays": 108134,
+          "cardsPlayed": 190399,
+          "falsePlays": 60780,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.36025,
+          "fractionalWinShare": 0.2540416666666667,
+          "anyWinRate": 0.26708333333333334,
+          "falsePlayRate": 0.5620803817485712,
+          "meanCardsPerPlay": 1.7607690458135277
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -17162,
+          "matchWinCredit": 2988.833333333334,
+          "matchWinnerAppearances": 3139,
+          "roundWinCredit": 0,
+          "decisions": 173256,
+          "actionTypes": {
+            "play": 107840,
+            "accept": 11072,
+            "call": 54344
+          },
+          "plays": 107840,
+          "cardsPlayed": 189368,
+          "falsePlays": 61075,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.4301666666666666,
+          "fractionalWinShare": 0.24906944444444448,
+          "anyWinRate": 0.26158333333333333,
+          "falsePlayRate": 0.566348293768546,
+          "meanCardsPerPlay": 1.7560089020771514
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -16855,
+          "matchWinCredit": 3001.666666666667,
+          "matchWinnerAppearances": 3153,
+          "roundWinCredit": 0,
+          "decisions": 173150,
+          "actionTypes": {
+            "call": 54137,
+            "play": 107977,
+            "accept": 11036
+          },
+          "plays": 107977,
+          "cardsPlayed": 189871,
+          "falsePlays": 60124,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.4045833333333333,
+          "fractionalWinShare": 0.2501388888888889,
+          "anyWinRate": 0.26275,
+          "falsePlayRate": 0.5568222862276225,
+          "meanCardsPerPlay": 1.7584392972577494
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -17232,
+          "matchWinCredit": 2961.0000000000005,
+          "matchWinnerAppearances": 3122,
+          "roundWinCredit": 0,
+          "decisions": 173155,
+          "actionTypes": {
+            "play": 107808,
+            "call": 54391,
+            "accept": 10956
+          },
+          "plays": 107808,
+          "cardsPlayed": 189582,
+          "falsePlays": 60783,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.436,
+          "fractionalWinShare": 0.24675000000000002,
+          "anyWinRate": 0.26016666666666666,
+          "falsePlayRate": 0.5638078806767587,
+          "meanCardsPerPlay": 1.7585151380231523
+        }
+      ],
+      "adjacency": {
+        "always-call -> balanced -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 14247,
+          "matchWinCredit": 1793,
+          "meanScore": 7.1235,
+          "fractionalWinShare": 0.8965
+        },
+        "balanced -> truth -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -2062,
+          "matchWinCredit": 128.5,
+          "meanScore": -1.031,
+          "fractionalWinShare": 0.06425
+        },
+        "truth -> aggressive -> always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -10380,
+          "matchWinCredit": 0,
+          "meanScore": -5.19,
+          "fractionalWinShare": 0
+        },
+        "aggressive -> always-call -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -3339,
+          "matchWinCredit": 78.5,
+          "meanScore": -1.6695,
+          "fractionalWinShare": 0.03925
+        },
+        "aggressive -> balanced -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 4517,
+          "matchWinCredit": 612,
+          "meanScore": 2.2585,
+          "fractionalWinShare": 0.306
+        },
+        "balanced -> truth -> always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -13201,
+          "matchWinCredit": 0,
+          "meanScore": -6.6005,
+          "fractionalWinShare": 0
+        },
+        "truth -> always-call -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -9985,
+          "matchWinCredit": 0,
+          "meanScore": -4.9925,
+          "fractionalWinShare": 0
+        },
+        "always-call -> aggressive -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 11330,
+          "matchWinCredit": 1388,
+          "meanScore": 5.665,
+          "fractionalWinShare": 0.694
+        },
+        "always-call -> balanced -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": 5714,
+          "matchWinCredit": 1426,
+          "meanScore": 2.857,
+          "fractionalWinShare": 0.713
+        },
+        "balanced -> aggressive -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": -727,
+          "matchWinCredit": 572,
+          "meanScore": -0.3635,
+          "fractionalWinShare": 0.286
+        },
+        "aggressive -> truth -> always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -19800,
+          "matchWinCredit": 1,
+          "meanScore": -9.9,
+          "fractionalWinShare": 0.0005
+        },
+        "truth -> always-call -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -9974,
+          "matchWinCredit": 1,
+          "meanScore": -4.987,
+          "fractionalWinShare": 0.0005
+        },
+        "truth -> balanced -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -4792,
+          "matchWinCredit": 24,
+          "meanScore": -2.396,
+          "fractionalWinShare": 0.012
+        },
+        "balanced -> aggressive -> always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -14162,
+          "matchWinCredit": 0,
+          "meanScore": -7.081,
+          "fractionalWinShare": 0
+        },
+        "aggressive -> always-call -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": -4622,
+          "matchWinCredit": 24,
+          "meanScore": -2.311,
+          "fractionalWinShare": 0.012
+        },
+        "always-call -> truth -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 15989,
+          "matchWinCredit": 1952,
+          "meanScore": 7.9945,
+          "fractionalWinShare": 0.976
+        },
+        "aggressive -> balanced -> always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -18833,
+          "matchWinCredit": 2,
+          "meanScore": -9.4165,
+          "fractionalWinShare": 0.001
+        },
+        "balanced -> always-call -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": -9000,
+          "matchWinCredit": 26.83333333333333,
+          "meanScore": -4.5,
+          "fractionalWinShare": 0.013416666666666664
+        },
+        "always-call -> truth -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": 7024,
+          "matchWinCredit": 1676.833333333333,
+          "meanScore": 3.512,
+          "fractionalWinShare": 0.8384166666666665
+        },
+        "truth -> aggressive -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -4417,
+          "matchWinCredit": 294.33333333333337,
+          "meanScore": -2.2085,
+          "fractionalWinShare": 0.1471666666666667
+        },
+        "truth -> balanced -> always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -8256,
+          "matchWinCredit": 0,
+          "meanScore": -4.128,
+          "fractionalWinShare": 0
+        },
+        "balanced -> always-call -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -9907,
+          "matchWinCredit": 2,
+          "meanScore": -4.9535,
+          "fractionalWinShare": 0.001
+        },
+        "always-call -> aggressive -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 10986,
+          "matchWinCredit": 1228,
+          "meanScore": 5.493,
+          "fractionalWinShare": 0.614
+        },
+        "aggressive -> truth -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 6078,
+          "matchWinCredit": 770,
+          "meanScore": 3.039,
+          "fractionalWinShare": 0.385
+        }
+      },
+      "capRate": 0.07570833333333334,
+      "tieRate": 0.05125,
+      "actionsPerMatch": {
+        "mean": 57.73116666666667,
+        "median": 55,
+        "p95": 81,
+        "max": 98
+      },
+      "actionsPerHand": {
+        "mean": 14.432791666666667,
+        "median": 13,
+        "p95": 24,
+        "max": 25
+      }
+    },
+    {
+      "mode": "straight",
+      "name": "truth-first-versus-balanced",
+      "lineup": [
+        "truth",
+        "balanced",
+        "balanced",
+        "balanced"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 4,
+      "matches": 2000,
+      "hands": 8000,
+      "completedMatches": 2000,
+      "ties": 197,
+      "roundReasons": {
+        "accepted-finish": 7994,
+        "proven-finish": 5,
+        "cap": 1
+      },
+      "capHands": 1,
+      "finalClaimResponsesPastCap": 1,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 92088,
+      "actionTypes": {
+        "play": 69579,
+        "call": 14515,
+        "accept": 7994
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 5382,
+          "matchWinCredit": 805.3333333333335,
+          "matchWinnerAppearances": 879,
+          "roundWinCredit": 2856,
+          "decisions": 23559,
+          "actionTypes": {
+            "play": 20974,
+            "accept": 2585
+          },
+          "plays": 20974,
+          "cardsPlayed": 36288,
+          "falsePlays": 11034,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 2.691,
+          "fractionalWinShare": 0.40266666666666673,
+          "anyWinRate": 0.4395,
+          "falsePlayRate": 0.5260799084580909,
+          "meanCardsPerPlay": 1.7301420806713073
+        },
+        "balanced": {
+          "seatMatches": 6000,
+          "scoreTotal": 4103,
+          "matchWinCredit": 1194.6666666666667,
+          "matchWinnerAppearances": 1356,
+          "roundWinCredit": 5144,
+          "decisions": 68529,
+          "actionTypes": {
+            "play": 48605,
+            "call": 14515,
+            "accept": 5409
+          },
+          "plays": 48605,
+          "cardsPlayed": 84039,
+          "falsePlays": 21129,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.6838333333333333,
+          "fractionalWinShare": 0.19911111111111113,
+          "anyWinRate": 0.226,
+          "falsePlayRate": 0.4347083633371052,
+          "meanCardsPerPlay": 1.7290196481843432
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 2477,
+          "matchWinCredit": 515.3333333333333,
+          "matchWinnerAppearances": 572,
+          "roundWinCredit": 0,
+          "decisions": 23008,
+          "actionTypes": {
+            "play": 17477,
+            "accept": 1962,
+            "call": 3569
+          },
+          "plays": 17477,
+          "cardsPlayed": 30267,
+          "falsePlays": 8125,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.2385,
+          "fractionalWinShare": 0.25766666666666665,
+          "anyWinRate": 0.286,
+          "falsePlayRate": 0.4648967214052755,
+          "meanCardsPerPlay": 1.7318189620644275
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 2300,
+          "matchWinCredit": 501.99999999999994,
+          "matchWinnerAppearances": 556,
+          "roundWinCredit": 0,
+          "decisions": 23043,
+          "actionTypes": {
+            "play": 17337,
+            "call": 3668,
+            "accept": 2038
+          },
+          "plays": 17337,
+          "cardsPlayed": 29910,
+          "falsePlays": 8054,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.15,
+          "fractionalWinShare": 0.25099999999999995,
+          "anyWinRate": 0.278,
+          "falsePlayRate": 0.4645555747822576,
+          "meanCardsPerPlay": 1.725211974390033
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 2420,
+          "matchWinCredit": 487.5,
+          "matchWinnerAppearances": 547,
+          "roundWinCredit": 0,
+          "decisions": 23002,
+          "actionTypes": {
+            "play": 17494,
+            "call": 3541,
+            "accept": 1967
+          },
+          "plays": 17494,
+          "cardsPlayed": 30276,
+          "falsePlays": 8047,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.21,
+          "fractionalWinShare": 0.24375,
+          "anyWinRate": 0.2735,
+          "falsePlayRate": 0.4599862810106322,
+          "meanCardsPerPlay": 1.7306505087458557
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 2288,
+          "matchWinCredit": 495.16666666666663,
+          "matchWinnerAppearances": 560,
+          "roundWinCredit": 0,
+          "decisions": 23035,
+          "actionTypes": {
+            "play": 17271,
+            "accept": 2027,
+            "call": 3737
+          },
+          "plays": 17271,
+          "cardsPlayed": 29874,
+          "falsePlays": 7937,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.144,
+          "fractionalWinShare": 0.24758333333333332,
+          "anyWinRate": 0.28,
+          "falsePlayRate": 0.45955648196398585,
+          "meanCardsPerPlay": 1.729720340455098
+        }
+      ],
+      "adjacency": {
+        "balanced -> truth -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 5382,
+          "matchWinCredit": 805.3333333333335,
+          "meanScore": 2.691,
+          "fractionalWinShare": 0.40266666666666673
+        },
+        "truth -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -2160,
+          "matchWinCredit": 60.33333333333336,
+          "meanScore": -1.08,
+          "fractionalWinShare": 0.03016666666666668
+        },
+        "balanced -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 912,
+          "matchWinCredit": 374.5,
+          "meanScore": 0.456,
+          "fractionalWinShare": 0.18725
+        },
+        "balanced -> balanced -> truth": {
+          "seatMatches": 2000,
+          "scoreTotal": 5351,
+          "matchWinCredit": 759.8333333333335,
+          "meanScore": 2.6755,
+          "fractionalWinShare": 0.37991666666666674
+        }
+      },
+      "capRate": 0.000125,
+      "tieRate": 0.0985,
+      "actionsPerMatch": {
+        "mean": 46.044,
+        "median": 45,
+        "p95": 54,
+        "max": 71
+      },
+      "actionsPerHand": {
+        "mean": 11.511,
+        "median": 11,
+        "p95": 16,
+        "max": 25
+      }
+    },
+    {
+      "mode": "straight",
+      "name": "always-call-versus-balanced",
+      "lineup": [
+        "always-call",
+        "balanced",
+        "balanced",
+        "balanced"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 4,
+      "matches": 2000,
+      "hands": 8000,
+      "completedMatches": 2000,
+      "ties": 54,
+      "roundReasons": {
+        "accepted-finish": 7809,
+        "cap": 175,
+        "proven-finish": 16
+      },
+      "capHands": 175,
+      "finalClaimResponsesPastCap": 70,
+      "caughtFinalAtCap": 22,
+      "caughtFinalAtCapStillWins": 15,
+      "decisions": 111707,
+      "actionTypes": {
+        "play": 70218,
+        "call": 33680,
+        "accept": 7809
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -9274,
+          "matchWinCredit": 1.5,
+          "matchWinnerAppearances": 3,
+          "roundWinCredit": 184,
+          "decisions": 26625,
+          "actionTypes": {
+            "play": 6673,
+            "call": 19952
+          },
+          "plays": 6673,
+          "cardsPlayed": 11658,
+          "falsePlays": 1672,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -4.637,
+          "fractionalWinShare": 0.00075,
+          "anyWinRate": 0.0015,
+          "falsePlayRate": 0.2505619661321744,
+          "meanCardsPerPlay": 1.7470403117038813
+        },
+        "balanced": {
+          "seatMatches": 6000,
+          "scoreTotal": -55,
+          "matchWinCredit": 1998.5,
+          "matchWinnerAppearances": 2051,
+          "roundWinCredit": 7815.999999999991,
+          "decisions": 85082,
+          "actionTypes": {
+            "play": 63545,
+            "accept": 7809,
+            "call": 13728
+          },
+          "plays": 63545,
+          "cardsPlayed": 111067,
+          "falsePlays": 34870,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.009166666666666667,
+          "fractionalWinShare": 0.33308333333333334,
+          "anyWinRate": 0.3418333333333333,
+          "falsePlayRate": 0.5487449838696986,
+          "meanCardsPerPlay": 1.74784798174522
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -2299,
+          "matchWinCredit": 496,
+          "matchWinnerAppearances": 508,
+          "roundWinCredit": 0,
+          "decisions": 27934,
+          "actionTypes": {
+            "play": 17607,
+            "call": 8371,
+            "accept": 1956
+          },
+          "plays": 17607,
+          "cardsPlayed": 30820,
+          "falsePlays": 9179,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.1495,
+          "fractionalWinShare": 0.248,
+          "anyWinRate": 0.254,
+          "falsePlayRate": 0.5213267450445845,
+          "meanCardsPerPlay": 1.7504401658431306
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -2388,
+          "matchWinCredit": 493.5,
+          "matchWinnerAppearances": 509,
+          "roundWinCredit": 0,
+          "decisions": 27933,
+          "actionTypes": {
+            "play": 17541,
+            "call": 8429,
+            "accept": 1963
+          },
+          "plays": 17541,
+          "cardsPlayed": 30621,
+          "falsePlays": 9187,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.194,
+          "fractionalWinShare": 0.24675,
+          "anyWinRate": 0.2545,
+          "falsePlayRate": 0.5237443703323642,
+          "meanCardsPerPlay": 1.745681546092013
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -2315,
+          "matchWinCredit": 504.5,
+          "matchWinnerAppearances": 519,
+          "roundWinCredit": 0,
+          "decisions": 27912,
+          "actionTypes": {
+            "play": 17605,
+            "accept": 1939,
+            "call": 8368
+          },
+          "plays": 17605,
+          "cardsPlayed": 30737,
+          "falsePlays": 9097,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.1575,
+          "fractionalWinShare": 0.25225,
+          "anyWinRate": 0.2595,
+          "falsePlayRate": 0.5167282022152797,
+          "meanCardsPerPlay": 1.7459244532803182
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -2327,
+          "matchWinCredit": 506,
+          "matchWinnerAppearances": 518,
+          "roundWinCredit": 0,
+          "decisions": 27928,
+          "actionTypes": {
+            "play": 17465,
+            "call": 8512,
+            "accept": 1951
+          },
+          "plays": 17465,
+          "cardsPlayed": 30547,
+          "falsePlays": 9079,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.1635,
+          "fractionalWinShare": 0.253,
+          "anyWinRate": 0.259,
+          "falsePlayRate": 0.5198396793587174,
+          "meanCardsPerPlay": 1.749040939020899
+        }
+      ],
+      "adjacency": {
+        "balanced -> always-call -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -9274,
+          "matchWinCredit": 1.5,
+          "meanScore": -4.637,
+          "fractionalWinShare": 0.00075
+        },
+        "always-call -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 12830,
+          "matchWinCredit": 1736.5,
+          "meanScore": 6.415,
+          "fractionalWinShare": 0.86825
+        },
+        "balanced -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -43,
+          "matchWinCredit": 262,
+          "meanScore": -0.0215,
+          "fractionalWinShare": 0.131
+        },
+        "balanced -> balanced -> always-call": {
+          "seatMatches": 2000,
+          "scoreTotal": -12842,
+          "matchWinCredit": 0,
+          "meanScore": -6.421,
+          "fractionalWinShare": 0
+        }
+      },
+      "capRate": 0.021875,
+      "tieRate": 0.027,
+      "actionsPerMatch": {
+        "mean": 55.8535,
+        "median": 55,
+        "p95": 70,
+        "max": 86
+      },
+      "actionsPerHand": {
+        "mean": 13.963375,
+        "median": 13,
+        "p95": 23,
+        "max": 25
+      }
+    },
+    {
+      "mode": "open",
+      "name": "balanced-table",
+      "lineup": [
+        "balanced",
+        "balanced",
+        "balanced",
+        "balanced"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 1,
+      "matches": 500,
+      "hands": 2000,
+      "completedMatches": 500,
+      "ties": 38,
+      "roundReasons": {
+        "showdown": 1442,
+        "uncontested": 558
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 17762,
+      "actionTypes": {
+        "expose": 8000,
+        "check": 4002,
+        "raise": 1440,
+        "fold": 3207,
+        "match": 1113
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 2,
+      "policies": {
+        "balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 0,
+          "matchWinCredit": 499.99999999999994,
+          "matchWinnerAppearances": 547,
+          "roundWinCredit": 1999.999999999999,
+          "decisions": 17762,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4002,
+            "raise": 1440,
+            "fold": 3207,
+            "match": 1113
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0,
+          "fractionalWinShare": 0.24999999999999997,
+          "anyWinRate": 0.2735,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 500,
+          "scoreTotal": -22,
+          "matchWinCredit": 128.33333333333331,
+          "matchWinnerAppearances": 140,
+          "roundWinCredit": 0,
+          "decisions": 4442,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 1002,
+            "fold": 812,
+            "match": 273,
+            "raise": 355
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.044,
+          "fractionalWinShare": 0.25666666666666665,
+          "anyWinRate": 0.28,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": -97,
+          "matchWinCredit": 114.83333333333333,
+          "matchWinnerAppearances": 126,
+          "roundWinCredit": 0,
+          "decisions": 4455,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 1015,
+            "raise": 340,
+            "fold": 813,
+            "match": 287
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.194,
+          "fractionalWinShare": 0.22966666666666666,
+          "anyWinRate": 0.252,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 73,
+          "matchWinCredit": 125.33333333333333,
+          "matchWinnerAppearances": 136,
+          "roundWinCredit": 0,
+          "decisions": 4436,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 996,
+            "fold": 787,
+            "raise": 382,
+            "match": 271
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.146,
+          "fractionalWinShare": 0.25066666666666665,
+          "anyWinRate": 0.272,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 46,
+          "matchWinCredit": 131.5,
+          "matchWinnerAppearances": 145,
+          "roundWinCredit": 0,
+          "decisions": 4429,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 989,
+            "fold": 795,
+            "match": 282,
+            "raise": 363
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.092,
+          "fractionalWinShare": 0.263,
+          "anyWinRate": 0.29,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      ],
+      "adjacency": {
+        "balanced -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 0,
+          "matchWinCredit": 499.99999999999994,
+          "meanScore": 0,
+          "fractionalWinShare": 0.24999999999999997
+        }
+      },
+      "capRate": 0,
+      "tieRate": 0.076,
+      "actionsPerMatch": {
+        "mean": 35.524,
+        "median": 35,
+        "p95": 39,
+        "max": 43
+      },
+      "actionsPerHand": {
+        "mean": 8.881,
+        "median": 8,
+        "p95": 11,
+        "max": 11
+      }
+    },
+    {
+      "mode": "open",
+      "name": "check-match-table",
+      "lineup": [
+        "call",
+        "call",
+        "call",
+        "call"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 1,
+      "matches": 500,
+      "hands": 2000,
+      "completedMatches": 500,
+      "ties": 107,
+      "roundReasons": {
+        "showdown": 2000
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 16000,
+      "actionTypes": {
+        "expose": 8000,
+        "check": 8000
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "call": {
+          "seatMatches": 2000,
+          "scoreTotal": 0,
+          "matchWinCredit": 500,
+          "matchWinnerAppearances": 673,
+          "roundWinCredit": 1999.9999999999989,
+          "decisions": 16000,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 8000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0,
+          "fractionalWinShare": 0.25,
+          "anyWinRate": 0.3365,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 500,
+          "scoreTotal": -34,
+          "matchWinCredit": 124.25,
+          "matchWinnerAppearances": 169,
+          "roundWinCredit": 0,
+          "decisions": 4000,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 2000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.068,
+          "fractionalWinShare": 0.2485,
+          "anyWinRate": 0.338,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": -88,
+          "matchWinCredit": 116.75,
+          "matchWinnerAppearances": 156,
+          "roundWinCredit": 0,
+          "decisions": 4000,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 2000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.176,
+          "fractionalWinShare": 0.2335,
+          "anyWinRate": 0.312,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 67,
+          "matchWinCredit": 130.25,
+          "matchWinnerAppearances": 177,
+          "roundWinCredit": 0,
+          "decisions": 4000,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 2000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.134,
+          "fractionalWinShare": 0.2605,
+          "anyWinRate": 0.354,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 55,
+          "matchWinCredit": 128.75,
+          "matchWinnerAppearances": 171,
+          "roundWinCredit": 0,
+          "decisions": 4000,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 2000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.11,
+          "fractionalWinShare": 0.2575,
+          "anyWinRate": 0.342,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      ],
+      "adjacency": {
+        "call -> call -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 0,
+          "matchWinCredit": 500,
+          "meanScore": 0,
+          "fractionalWinShare": 0.25
+        }
+      },
+      "capRate": 0,
+      "tieRate": 0.214,
+      "actionsPerMatch": {
+        "mean": 32,
+        "median": 32,
+        "p95": 32,
+        "max": 32
+      },
+      "actionsPerHand": {
+        "mean": 8,
+        "median": 8,
+        "p95": 8,
+        "max": 8
+      }
+    },
+    {
+      "mode": "open",
+      "name": "check-fold-table",
+      "lineup": [
+        "fold",
+        "fold",
+        "fold",
+        "fold"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 1,
+      "matches": 500,
+      "hands": 2000,
+      "completedMatches": 500,
+      "ties": 107,
+      "roundReasons": {
+        "showdown": 2000
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 16000,
+      "actionTypes": {
+        "expose": 8000,
+        "check": 8000
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 0,
+          "matchWinCredit": 500,
+          "matchWinnerAppearances": 673,
+          "roundWinCredit": 1999.9999999999989,
+          "decisions": 16000,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 8000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0,
+          "fractionalWinShare": 0.25,
+          "anyWinRate": 0.3365,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 500,
+          "scoreTotal": -34,
+          "matchWinCredit": 124.25,
+          "matchWinnerAppearances": 169,
+          "roundWinCredit": 0,
+          "decisions": 4000,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 2000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.068,
+          "fractionalWinShare": 0.2485,
+          "anyWinRate": 0.338,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": -88,
+          "matchWinCredit": 116.75,
+          "matchWinnerAppearances": 156,
+          "roundWinCredit": 0,
+          "decisions": 4000,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 2000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.176,
+          "fractionalWinShare": 0.2335,
+          "anyWinRate": 0.312,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 67,
+          "matchWinCredit": 130.25,
+          "matchWinnerAppearances": 177,
+          "roundWinCredit": 0,
+          "decisions": 4000,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 2000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.134,
+          "fractionalWinShare": 0.2605,
+          "anyWinRate": 0.354,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 500,
+          "scoreTotal": 55,
+          "matchWinCredit": 128.75,
+          "matchWinnerAppearances": 171,
+          "roundWinCredit": 0,
+          "decisions": 4000,
+          "actionTypes": {
+            "expose": 2000,
+            "check": 2000
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.11,
+          "fractionalWinShare": 0.2575,
+          "anyWinRate": 0.342,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      ],
+      "adjacency": {
+        "fold -> fold -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 0,
+          "matchWinCredit": 500,
+          "meanScore": 0,
+          "fractionalWinShare": 0.25
+        }
+      },
+      "capRate": 0,
+      "tieRate": 0.214,
+      "actionsPerMatch": {
+        "mean": 32,
+        "median": 32,
+        "p95": 32,
+        "max": 32
+      },
+      "actionsPerHand": {
+        "mean": 8,
+        "median": 8,
+        "p95": 8,
+        "max": 8
+      }
+    },
+    {
+      "mode": "open",
+      "name": "mixed-personalities",
+      "lineup": [
+        "balanced",
+        "call",
+        "fold",
+        "aggressive"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 24,
+      "matches": 12000,
+      "hands": 48000,
+      "completedMatches": 12000,
+      "ties": 730,
+      "roundReasons": {
+        "showdown": 48000
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 425902,
+      "actionTypes": {
+        "expose": 192000,
+        "check": 109202,
+        "raise": 31175,
+        "fold": 50636,
+        "match": 42889
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 2,
+      "policies": {
+        "balanced": {
+          "seatMatches": 12000,
+          "scoreTotal": 19248,
+          "matchWinCredit": 4252.000000000002,
+          "matchWinnerAppearances": 4522,
+          "roundWinCredit": 13102.166666666684,
+          "decisions": 105986,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 26811,
+            "fold": 16319,
+            "raise": 8284,
+            "match": 6572
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.604,
+          "fractionalWinShare": 0.3543333333333335,
+          "anyWinRate": 0.37683333333333335,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "call": {
+          "seatMatches": 12000,
+          "scoreTotal": -5757,
+          "matchWinCredit": 3065.0000000000005,
+          "matchWinnerAppearances": 3301,
+          "roundWinCredit": 14057.833333333363,
+          "decisions": 110604,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 31429,
+            "match": 31175
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.47975,
+          "fractionalWinShare": 0.2554166666666667,
+          "anyWinRate": 0.27508333333333335,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "fold": {
+          "seatMatches": 12000,
+          "scoreTotal": -23146,
+          "matchWinCredit": 725.5000000000001,
+          "matchWinnerAppearances": 811,
+          "roundWinCredit": 6213.499999999992,
+          "decisions": 110606,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 31431,
+            "fold": 31175
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.9288333333333334,
+          "fractionalWinShare": 0.06045833333333334,
+          "anyWinRate": 0.06758333333333333,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "aggressive": {
+          "seatMatches": 12000,
+          "scoreTotal": 9655,
+          "matchWinCredit": 3957.5000000000005,
+          "matchWinnerAppearances": 4220,
+          "roundWinCredit": 14626.500000000024,
+          "decisions": 98706,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 19531,
+            "raise": 22891,
+            "fold": 3142,
+            "match": 5142
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.8045833333333333,
+          "fractionalWinShare": 0.3297916666666667,
+          "anyWinRate": 0.3516666666666667,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -1324,
+          "matchWinCredit": 2943,
+          "matchWinnerAppearances": 3164,
+          "roundWinCredit": 0,
+          "decisions": 106397,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 27222,
+            "fold": 12763,
+            "match": 10647,
+            "raise": 7765
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.11033333333333334,
+          "fractionalWinShare": 0.24525,
+          "anyWinRate": 0.26366666666666666,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -1838,
+          "matchWinCredit": 2901.666666666667,
+          "matchWinnerAppearances": 3107,
+          "roundWinCredit": 0,
+          "decisions": 106585,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 27410,
+            "match": 10870,
+            "fold": 12841,
+            "raise": 7464
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.15316666666666667,
+          "fractionalWinShare": 0.24180555555555558,
+          "anyWinRate": 0.2589166666666667,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": 1673,
+          "matchWinCredit": 3066.8333333333335,
+          "matchWinnerAppearances": 3280,
+          "roundWinCredit": 0,
+          "decisions": 106516,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 27341,
+            "fold": 12519,
+            "raise": 8020,
+            "match": 10636
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.13941666666666666,
+          "fractionalWinShare": 0.25556944444444446,
+          "anyWinRate": 0.2733333333333333,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": 1489,
+          "matchWinCredit": 3088.5,
+          "matchWinnerAppearances": 3303,
+          "roundWinCredit": 0,
+          "decisions": 106404,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 27229,
+            "raise": 7926,
+            "fold": 12513,
+            "match": 10736
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.12408333333333334,
+          "fractionalWinShare": 0.257375,
+          "anyWinRate": 0.27525,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      ],
+      "adjacency": {
+        "aggressive -> balanced -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 3149,
+          "matchWinCredit": 705.3333333333333,
+          "meanScore": 1.5745,
+          "fractionalWinShare": 0.35266666666666663
+        },
+        "balanced -> call -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": -863,
+          "matchWinCredit": 512,
+          "meanScore": -0.4315,
+          "fractionalWinShare": 0.256
+        },
+        "call -> fold -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -3801,
+          "matchWinCredit": 120.83333333333333,
+          "meanScore": -1.9005,
+          "fractionalWinShare": 0.06041666666666667
+        },
+        "fold -> aggressive -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 1515,
+          "matchWinCredit": 661.8333333333333,
+          "meanScore": 0.7575,
+          "fractionalWinShare": 0.33091666666666664
+        },
+        "fold -> balanced -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 3377,
+          "matchWinCredit": 725,
+          "meanScore": 1.6885,
+          "fractionalWinShare": 0.3625
+        },
+        "balanced -> call -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -1059,
+          "matchWinCredit": 508.16666666666663,
+          "meanScore": -0.5295,
+          "fractionalWinShare": 0.2540833333333333
+        },
+        "call -> aggressive -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 1529,
+          "matchWinCredit": 651.6666666666666,
+          "meanScore": 0.7645,
+          "fractionalWinShare": 0.3258333333333333
+        },
+        "aggressive -> fold -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -3847,
+          "matchWinCredit": 115.16666666666667,
+          "meanScore": -1.9235,
+          "fractionalWinShare": 0.057583333333333334
+        },
+        "aggressive -> balanced -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 3050,
+          "matchWinCredit": 685.25,
+          "meanScore": 1.525,
+          "fractionalWinShare": 0.342625
+        },
+        "balanced -> fold -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": -3916,
+          "matchWinCredit": 120.75,
+          "meanScore": -1.958,
+          "fractionalWinShare": 0.060375
+        },
+        "fold -> call -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -952,
+          "matchWinCredit": 515.4166666666666,
+          "meanScore": -0.476,
+          "fractionalWinShare": 0.2577083333333333
+        },
+        "call -> aggressive -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 1818,
+          "matchWinCredit": 678.5833333333333,
+          "meanScore": 0.909,
+          "fractionalWinShare": 0.3392916666666666
+        },
+        "call -> balanced -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 2938,
+          "matchWinCredit": 688.3333333333333,
+          "meanScore": 1.469,
+          "fractionalWinShare": 0.3441666666666666
+        },
+        "balanced -> fold -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -3823,
+          "matchWinCredit": 129.33333333333331,
+          "meanScore": -1.9115,
+          "fractionalWinShare": 0.06466666666666666
+        },
+        "fold -> aggressive -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 1547,
+          "matchWinCredit": 644.3333333333333,
+          "meanScore": 0.7735,
+          "fractionalWinShare": 0.3221666666666666
+        },
+        "aggressive -> call -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -662,
+          "matchWinCredit": 538,
+          "meanScore": -0.331,
+          "fractionalWinShare": 0.269
+        },
+        "fold -> balanced -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": 3357,
+          "matchWinCredit": 716.8333333333333,
+          "meanScore": 1.6785,
+          "fractionalWinShare": 0.3584166666666666
+        },
+        "balanced -> aggressive -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 1664,
+          "matchWinCredit": 660.3333333333333,
+          "meanScore": 0.832,
+          "fractionalWinShare": 0.3301666666666666
+        },
+        "aggressive -> call -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": -1117,
+          "matchWinCredit": 502.3333333333333,
+          "meanScore": -0.5585,
+          "fractionalWinShare": 0.25116666666666665
+        },
+        "call -> fold -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -3904,
+          "matchWinCredit": 120.5,
+          "meanScore": -1.952,
+          "fractionalWinShare": 0.06025
+        },
+        "call -> balanced -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": 3377,
+          "matchWinCredit": 731.2500000000001,
+          "meanScore": 1.6885,
+          "fractionalWinShare": 0.36562500000000003
+        },
+        "balanced -> aggressive -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 1582,
+          "matchWinCredit": 660.7500000000001,
+          "meanScore": 0.791,
+          "fractionalWinShare": 0.33037500000000003
+        },
+        "aggressive -> fold -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": -3855,
+          "matchWinCredit": 118.91666666666667,
+          "meanScore": -1.9275,
+          "fractionalWinShare": 0.059458333333333335
+        },
+        "fold -> call -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -1104,
+          "matchWinCredit": 489.08333333333337,
+          "meanScore": -0.552,
+          "fractionalWinShare": 0.24454166666666668
+        }
+      },
+      "capRate": 0,
+      "tieRate": 0.060833333333333336,
+      "actionsPerMatch": {
+        "mean": 35.49183333333333,
+        "median": 35,
+        "p95": 39,
+        "max": 42
+      },
+      "actionsPerHand": {
+        "mean": 8.872958333333333,
+        "median": 8,
+        "p95": 11,
+        "max": 11
+      }
+    },
+    {
+      "mode": "open",
+      "name": "random-mixed",
+      "lineup": [
+        "balanced",
+        "random",
+        "call",
+        "fold"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 24,
+      "matches": 12000,
+      "hands": 48000,
+      "completedMatches": 12000,
+      "ties": 722,
+      "roundReasons": {
+        "showdown": 48000
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 423970,
+      "actionTypes": {
+        "expose": 192000,
+        "check": 111946,
+        "raise": 30006,
+        "fold": 47855,
+        "match": 42163
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 2,
+      "policies": {
+        "balanced": {
+          "seatMatches": 12000,
+          "scoreTotal": 23230,
+          "matchWinCredit": 4566.75,
+          "matchWinnerAppearances": 4827,
+          "roundWinCredit": 13833.666666666695,
+          "decisions": 105088,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 27082,
+            "fold": 13381,
+            "raise": 8836,
+            "match": 7789
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.9358333333333333,
+          "fractionalWinShare": 0.3805625,
+          "anyWinRate": 0.40225,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "random": {
+          "seatMatches": 12000,
+          "scoreTotal": 2285,
+          "matchWinCredit": 3385.4166666666674,
+          "matchWinnerAppearances": 3644,
+          "roundWinCredit": 14114.666666666699,
+          "decisions": 98906,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 20900,
+            "raise": 21170,
+            "fold": 4468,
+            "match": 4368
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.19041666666666668,
+          "fractionalWinShare": 0.28211805555555564,
+          "anyWinRate": 0.30366666666666664,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "call": {
+          "seatMatches": 12000,
+          "scoreTotal": 826,
+          "matchWinCredit": 3478.25,
+          "matchWinnerAppearances": 3707,
+          "roundWinCredit": 14636.333333333367,
+          "decisions": 109988,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 31982,
+            "match": 30006
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.06883333333333333,
+          "fractionalWinShare": 0.2898541666666667,
+          "anyWinRate": 0.3089166666666667,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "fold": {
+          "seatMatches": 12000,
+          "scoreTotal": -26341,
+          "matchWinCredit": 569.5833333333333,
+          "matchWinnerAppearances": 656,
+          "roundWinCredit": 5415.333333333331,
+          "decisions": 109988,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 31982,
+            "fold": 30006
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -2.1950833333333333,
+          "fractionalWinShare": 0.04746527777777777,
+          "anyWinRate": 0.05466666666666667,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -1608,
+          "matchWinCredit": 2880.416666666667,
+          "matchWinnerAppearances": 3091,
+          "roundWinCredit": 0,
+          "decisions": 106008,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 28002,
+            "fold": 12017,
+            "raise": 7536,
+            "match": 10453
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.134,
+          "fractionalWinShare": 0.24003472222222225,
+          "anyWinRate": 0.25758333333333333,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": -1559,
+          "matchWinCredit": 2911.916666666667,
+          "matchWinnerAppearances": 3126,
+          "roundWinCredit": 0,
+          "decisions": 105998,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 27992,
+            "match": 10533,
+            "fold": 11967,
+            "raise": 7506
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.12991666666666668,
+          "fractionalWinShare": 0.24265972222222223,
+          "anyWinRate": 0.2605,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": 2116,
+          "matchWinCredit": 3122.7500000000005,
+          "matchWinnerAppearances": 3324,
+          "roundWinCredit": 0,
+          "decisions": 105962,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 27956,
+            "raise": 7484,
+            "fold": 11946,
+            "match": 10576
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.17633333333333334,
+          "fractionalWinShare": 0.2602291666666667,
+          "anyWinRate": 0.277,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 12000,
+          "scoreTotal": 1051,
+          "matchWinCredit": 3084.916666666667,
+          "matchWinnerAppearances": 3293,
+          "roundWinCredit": 0,
+          "decisions": 106002,
+          "actionTypes": {
+            "expose": 48000,
+            "check": 27996,
+            "fold": 11925,
+            "raise": 7480,
+            "match": 10601
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.08758333333333333,
+          "fractionalWinShare": 0.2570763888888889,
+          "anyWinRate": 0.27441666666666664,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      ],
+      "adjacency": {
+        "fold -> balanced -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": 4018,
+          "matchWinCredit": 781,
+          "meanScore": 2.009,
+          "fractionalWinShare": 0.3905
+        },
+        "balanced -> random -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 485,
+          "matchWinCredit": 550,
+          "meanScore": 0.2425,
+          "fractionalWinShare": 0.275
+        },
+        "random -> call -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": -173,
+          "matchWinCredit": 573.5,
+          "meanScore": -0.0865,
+          "fractionalWinShare": 0.28675
+        },
+        "call -> fold -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -4330,
+          "matchWinCredit": 95.5,
+          "meanScore": -2.165,
+          "fractionalWinShare": 0.04775
+        },
+        "call -> balanced -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": 4298,
+          "matchWinCredit": 804.5833333333334,
+          "meanScore": 2.149,
+          "fractionalWinShare": 0.40229166666666666
+        },
+        "balanced -> random -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 154,
+          "matchWinCredit": 541.9166666666666,
+          "meanScore": 0.077,
+          "fractionalWinShare": 0.2709583333333333
+        },
+        "random -> fold -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": -4281,
+          "matchWinCredit": 100.91666666666666,
+          "meanScore": -2.1405,
+          "fractionalWinShare": 0.05045833333333333
+        },
+        "fold -> call -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -171,
+          "matchWinCredit": 552.5833333333333,
+          "meanScore": -0.0855,
+          "fractionalWinShare": 0.2762916666666666
+        },
+        "fold -> balanced -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 4025,
+          "matchWinCredit": 778,
+          "meanScore": 2.0125,
+          "fractionalWinShare": 0.389
+        },
+        "balanced -> call -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": 156,
+          "matchWinCredit": 575.5,
+          "meanScore": 0.078,
+          "fractionalWinShare": 0.28775
+        },
+        "call -> random -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 169,
+          "matchWinCredit": 547.5,
+          "meanScore": 0.0845,
+          "fractionalWinShare": 0.27375
+        },
+        "random -> fold -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -4350,
+          "matchWinCredit": 99,
+          "meanScore": -2.175,
+          "fractionalWinShare": 0.0495
+        },
+        "random -> balanced -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 3812,
+          "matchWinCredit": 743,
+          "meanScore": 1.906,
+          "fractionalWinShare": 0.3715
+        },
+        "balanced -> call -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 356,
+          "matchWinCredit": 597.3333333333333,
+          "meanScore": 0.178,
+          "fractionalWinShare": 0.29866666666666664
+        },
+        "call -> fold -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": -4554,
+          "matchWinCredit": 86.83333333333333,
+          "meanScore": -2.277,
+          "fractionalWinShare": 0.043416666666666666
+        },
+        "fold -> random -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 386,
+          "matchWinCredit": 572.8333333333333,
+          "meanScore": 0.193,
+          "fractionalWinShare": 0.28641666666666665
+        },
+        "call -> balanced -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 3476,
+          "matchWinCredit": 725.9166666666666,
+          "meanScore": 1.738,
+          "fractionalWinShare": 0.3629583333333333
+        },
+        "balanced -> fold -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": -4381,
+          "matchWinCredit": 97.25,
+          "meanScore": -2.1905,
+          "fractionalWinShare": 0.048625
+        },
+        "fold -> random -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 480,
+          "matchWinCredit": 579.0833333333333,
+          "meanScore": 0.24,
+          "fractionalWinShare": 0.28954166666666664
+        },
+        "random -> call -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 425,
+          "matchWinCredit": 597.75,
+          "meanScore": 0.2125,
+          "fractionalWinShare": 0.298875
+        },
+        "random -> balanced -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 3601,
+          "matchWinCredit": 734.25,
+          "meanScore": 1.8005,
+          "fractionalWinShare": 0.367125
+        },
+        "balanced -> fold -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": -4445,
+          "matchWinCredit": 90.08333333333334,
+          "meanScore": -2.2225,
+          "fractionalWinShare": 0.045041666666666674
+        },
+        "fold -> call -> random": {
+          "seatMatches": 2000,
+          "scoreTotal": 233,
+          "matchWinCredit": 581.5833333333333,
+          "meanScore": 0.1165,
+          "fractionalWinShare": 0.2907916666666666
+        },
+        "call -> random -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 611,
+          "matchWinCredit": 594.0833333333333,
+          "meanScore": 0.3055,
+          "fractionalWinShare": 0.29704166666666665
+        }
+      },
+      "capRate": 0,
+      "tieRate": 0.06016666666666667,
+      "actionsPerMatch": {
+        "mean": 35.33083333333333,
+        "median": 35,
+        "p95": 39,
+        "max": 42
+      },
+      "actionsPerHand": {
+        "mean": 8.832708333333333,
+        "median": 8,
+        "p95": 11,
+        "max": 11
+      }
+    },
+    {
+      "mode": "open",
+      "name": "check-match-versus-balanced",
+      "lineup": [
+        "call",
+        "balanced",
+        "balanced",
+        "balanced"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 4,
+      "matches": 2000,
+      "hands": 8000,
+      "completedMatches": 2000,
+      "ties": 173,
+      "roundReasons": {
+        "showdown": 8000
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 70207,
+      "actionTypes": {
+        "expose": 32000,
+        "check": 19251,
+        "raise": 4739,
+        "fold": 7129,
+        "match": 7088
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 2,
+      "policies": {
+        "call": {
+          "seatMatches": 2000,
+          "scoreTotal": -3691,
+          "matchWinCredit": 345.58333333333337,
+          "matchWinnerAppearances": 390,
+          "roundWinCredit": 2001.6666666666658,
+          "decisions": 18181,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 5442,
+            "match": 4739
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -1.8455,
+          "fractionalWinShare": 0.17279166666666668,
+          "anyWinRate": 0.195,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "balanced": {
+          "seatMatches": 6000,
+          "scoreTotal": 3691,
+          "matchWinCredit": 1654.4166666666656,
+          "matchWinnerAppearances": 1813,
+          "roundWinCredit": 5998.333333333334,
+          "decisions": 52026,
+          "actionTypes": {
+            "expose": 24000,
+            "check": 13809,
+            "raise": 4739,
+            "fold": 7129,
+            "match": 2349
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.6151666666666666,
+          "fractionalWinShare": 0.27573611111111096,
+          "anyWinRate": 0.30216666666666664,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -87,
+          "matchWinCredit": 522.9166666666665,
+          "matchWinnerAppearances": 573,
+          "roundWinCredit": 0,
+          "decisions": 17562,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4823,
+            "match": 1766,
+            "fold": 1809,
+            "raise": 1164
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.0435,
+          "fractionalWinShare": 0.26145833333333324,
+          "anyWinRate": 0.2865,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -413,
+          "matchWinCredit": 467.4166666666665,
+          "matchWinnerAppearances": 517,
+          "roundWinCredit": 0,
+          "decisions": 17591,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4852,
+            "raise": 1131,
+            "fold": 1795,
+            "match": 1813
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.2065,
+          "fractionalWinShare": 0.23370833333333327,
+          "anyWinRate": 0.2585,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 293,
+          "matchWinCredit": 497.74999999999983,
+          "matchWinnerAppearances": 548,
+          "roundWinCredit": 0,
+          "decisions": 17538,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4799,
+            "fold": 1760,
+            "raise": 1251,
+            "match": 1728
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.1465,
+          "fractionalWinShare": 0.2488749999999999,
+          "anyWinRate": 0.274,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 207,
+          "matchWinCredit": 511.9166666666665,
+          "matchWinnerAppearances": 565,
+          "roundWinCredit": 0,
+          "decisions": 17516,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4777,
+            "fold": 1765,
+            "match": 1781,
+            "raise": 1193
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.1035,
+          "fractionalWinShare": 0.25595833333333323,
+          "anyWinRate": 0.2825,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      ],
+      "adjacency": {
+        "balanced -> call -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -3691,
+          "matchWinCredit": 345.58333333333337,
+          "meanScore": -1.8455,
+          "fractionalWinShare": 0.17279166666666668
+        },
+        "call -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 1237,
+          "matchWinCredit": 552.083333333333,
+          "meanScore": 0.6185,
+          "fractionalWinShare": 0.2760416666666665
+        },
+        "balanced -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 1233,
+          "matchWinCredit": 548.083333333333,
+          "meanScore": 0.6165,
+          "fractionalWinShare": 0.2740416666666665
+        },
+        "balanced -> balanced -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 1221,
+          "matchWinCredit": 554.2499999999998,
+          "meanScore": 0.6105,
+          "fractionalWinShare": 0.2771249999999999
+        }
+      },
+      "capRate": 0,
+      "tieRate": 0.0865,
+      "actionsPerMatch": {
+        "mean": 35.1035,
+        "median": 35,
+        "p95": 39,
+        "max": 43
+      },
+      "actionsPerHand": {
+        "mean": 8.775875,
+        "median": 8,
+        "p95": 11,
+        "max": 11
+      }
+    },
+    {
+      "mode": "open",
+      "name": "check-fold-versus-balanced",
+      "lineup": [
+        "fold",
+        "balanced",
+        "balanced",
+        "balanced"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 4,
+      "matches": 2000,
+      "hands": 8000,
+      "completedMatches": 2000,
+      "ties": 190,
+      "roundReasons": {
+        "showdown": 5457,
+        "uncontested": 2543
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 70207,
+      "actionTypes": {
+        "expose": 32000,
+        "check": 19251,
+        "raise": 4739,
+        "fold": 11753,
+        "match": 2464
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 2,
+      "policies": {
+        "fold": {
+          "seatMatches": 2000,
+          "scoreTotal": -1757,
+          "matchWinCredit": 285.08333333333337,
+          "matchWinnerAppearances": 348,
+          "roundWinCredit": 1560.6666666666663,
+          "decisions": 18181,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 5442,
+            "fold": 4739
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.8785,
+          "fractionalWinShare": 0.14254166666666668,
+          "anyWinRate": 0.174,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "balanced": {
+          "seatMatches": 6000,
+          "scoreTotal": 1757,
+          "matchWinCredit": 1714.9166666666667,
+          "matchWinnerAppearances": 1937,
+          "roundWinCredit": 6439.333333333329,
+          "decisions": 52026,
+          "actionTypes": {
+            "expose": 24000,
+            "check": 13809,
+            "raise": 4739,
+            "fold": 7014,
+            "match": 2464
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.29283333333333333,
+          "fractionalWinShare": 0.28581944444444446,
+          "anyWinRate": 0.32283333333333336,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -153,
+          "matchWinCredit": 501.0833333333333,
+          "matchWinnerAppearances": 573,
+          "roundWinCredit": 0,
+          "decisions": 17562,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4823,
+            "fold": 2977,
+            "match": 598,
+            "raise": 1164
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.0765,
+          "fractionalWinShare": 0.25054166666666666,
+          "anyWinRate": 0.2865,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -375,
+          "matchWinCredit": 467.5833333333333,
+          "matchWinnerAppearances": 535,
+          "roundWinCredit": 0,
+          "decisions": 17591,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4852,
+            "raise": 1131,
+            "fold": 2973,
+            "match": 635
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.1875,
+          "fractionalWinShare": 0.23379166666666665,
+          "anyWinRate": 0.2675,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 323,
+          "matchWinCredit": 509.5833333333333,
+          "matchWinnerAppearances": 586,
+          "roundWinCredit": 0,
+          "decisions": 17538,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4799,
+            "fold": 2887,
+            "raise": 1251,
+            "match": 601
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.1615,
+          "fractionalWinShare": 0.25479166666666664,
+          "anyWinRate": 0.293,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 205,
+          "matchWinCredit": 521.75,
+          "matchWinnerAppearances": 591,
+          "roundWinCredit": 0,
+          "decisions": 17516,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 4777,
+            "fold": 2916,
+            "match": 630,
+            "raise": 1193
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.1025,
+          "fractionalWinShare": 0.260875,
+          "anyWinRate": 0.2955,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      ],
+      "adjacency": {
+        "balanced -> fold -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": -1757,
+          "matchWinCredit": 285.08333333333337,
+          "meanScore": -0.8785,
+          "fractionalWinShare": 0.14254166666666668
+        },
+        "fold -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 491,
+          "matchWinCredit": 553.25,
+          "meanScore": 0.2455,
+          "fractionalWinShare": 0.276625
+        },
+        "balanced -> balanced -> balanced": {
+          "seatMatches": 2000,
+          "scoreTotal": 607,
+          "matchWinCredit": 582.5833333333333,
+          "meanScore": 0.3035,
+          "fractionalWinShare": 0.2912916666666666
+        },
+        "balanced -> balanced -> fold": {
+          "seatMatches": 2000,
+          "scoreTotal": 659,
+          "matchWinCredit": 579.0833333333333,
+          "meanScore": 0.3295,
+          "fractionalWinShare": 0.28954166666666664
+        }
+      },
+      "capRate": 0,
+      "tieRate": 0.095,
+      "actionsPerMatch": {
+        "mean": 35.1035,
+        "median": 35,
+        "p95": 39,
+        "max": 43
+      },
+      "actionsPerHand": {
+        "mean": 8.775875,
+        "median": 8,
+        "p95": 11,
+        "max": 11
+      }
+    },
+    {
+      "mode": "open",
+      "name": "aggressive-versus-check-match",
+      "lineup": [
+        "aggressive",
+        "call",
+        "call",
+        "call"
+      ],
+      "seedCount": 500,
+      "uniqueSeatOrdersPerSeed": 4,
+      "matches": 2000,
+      "hands": 8000,
+      "completedMatches": 2000,
+      "ties": 452,
+      "roundReasons": {
+        "showdown": 8000
+      },
+      "capHands": 0,
+      "finalClaimResponsesPastCap": 0,
+      "caughtFinalAtCap": 0,
+      "caughtFinalAtCapStillWins": 0,
+      "decisions": 70375,
+      "actionTypes": {
+        "expose": 32000,
+        "check": 21279,
+        "raise": 4274,
+        "match": 12822
+      },
+      "maxActionsBetweenOwnDecisions": 6,
+      "maxRemainingActionsAfterFold": 0,
+      "policies": {
+        "aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": 2322,
+          "matchWinCredit": 648.5833333333337,
+          "matchWinnerAppearances": 817,
+          "roundWinCredit": 1999.9999999999989,
+          "decisions": 16000,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 3726,
+            "raise": 4274
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 1.161,
+          "fractionalWinShare": 0.32429166666666687,
+          "anyWinRate": 0.4085,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        "call": {
+          "seatMatches": 6000,
+          "scoreTotal": -2322,
+          "matchWinCredit": 1351.416666666665,
+          "matchWinnerAppearances": 1769,
+          "roundWinCredit": 6000,
+          "decisions": 54375,
+          "actionTypes": {
+            "expose": 24000,
+            "check": 17553,
+            "match": 12822
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.387,
+          "fractionalWinShare": 0.22523611111111083,
+          "anyWinRate": 0.29483333333333334,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      },
+      "seats": [
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -157,
+          "matchWinCredit": 504.58333333333246,
+          "matchWinnerAppearances": 662,
+          "roundWinCredit": 0,
+          "decisions": 17581,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 5307,
+            "raise": 1066,
+            "match": 3208
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.0785,
+          "fractionalWinShare": 0.25229166666666625,
+          "anyWinRate": 0.331,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": -550,
+          "matchWinCredit": 473.41666666666595,
+          "matchWinnerAppearances": 605,
+          "roundWinCredit": 0,
+          "decisions": 17598,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 5324,
+            "match": 3243,
+            "raise": 1031
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": -0.275,
+          "fractionalWinShare": 0.23670833333333297,
+          "anyWinRate": 0.3025,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 396,
+          "matchWinCredit": 510.2499999999994,
+          "matchWinnerAppearances": 660,
+          "roundWinCredit": 0,
+          "decisions": 17601,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 5327,
+            "match": 3188,
+            "raise": 1086
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.198,
+          "fractionalWinShare": 0.2551249999999997,
+          "anyWinRate": 0.33,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        },
+        {
+          "seatMatches": 2000,
+          "scoreTotal": 311,
+          "matchWinCredit": 511.74999999999903,
+          "matchWinnerAppearances": 659,
+          "roundWinCredit": 0,
+          "decisions": 17595,
+          "actionTypes": {
+            "expose": 8000,
+            "check": 5321,
+            "match": 3183,
+            "raise": 1091
+          },
+          "plays": 0,
+          "cardsPlayed": 0,
+          "falsePlays": 0,
+          "mixedTruthAndLiePlays": 0,
+          "meanScore": 0.1555,
+          "fractionalWinShare": 0.2558749999999995,
+          "anyWinRate": 0.3295,
+          "falsePlayRate": null,
+          "meanCardsPerPlay": null
+        }
+      ],
+      "adjacency": {
+        "call -> aggressive -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": 2322,
+          "matchWinCredit": 648.5833333333337,
+          "meanScore": 1.161,
+          "fractionalWinShare": 0.32429166666666687
+        },
+        "aggressive -> call -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": -769,
+          "matchWinCredit": 451.0833333333328,
+          "meanScore": -0.3845,
+          "fractionalWinShare": 0.2255416666666664
+        },
+        "call -> call -> call": {
+          "seatMatches": 2000,
+          "scoreTotal": -755,
+          "matchWinCredit": 443.916666666666,
+          "meanScore": -0.3775,
+          "fractionalWinShare": 0.221958333333333
+        },
+        "call -> call -> aggressive": {
+          "seatMatches": 2000,
+          "scoreTotal": -798,
+          "matchWinCredit": 456.4166666666663,
+          "meanScore": -0.399,
+          "fractionalWinShare": 0.22820833333333315
+        }
+      },
+      "capRate": 0,
+      "tieRate": 0.226,
+      "actionsPerMatch": {
+        "mean": 35.1875,
+        "median": 35,
+        "p95": 38,
+        "max": 38
+      },
+      "actionsPerHand": {
+        "mean": 8.796875,
+        "median": 8,
+        "p95": 11,
+        "max": 11
+      }
+    }
+  ],
+  "totals": {
+    "matches": 61000,
+    "completedMatches": 61000,
+    "hands": 244000,
+    "decisions": 2732786
+  }
+}
