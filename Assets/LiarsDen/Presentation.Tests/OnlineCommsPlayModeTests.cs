@@ -92,9 +92,27 @@ namespace LiarsDen.Presentation.Tests
         public IEnumerator VoiceDrawerUsesCurrentRoster_ClosesChat_AndDropsRemovedPlayers()
         {
             var go = new GameObject("Voice options test", typeof(RectTransform), typeof(Canvas));
-            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var previousKeyboard = Keyboard.current;
+            var settings = InputSystem.settings;
+            var previousUpdateMode = settings.updateMode;
+            var previousBackground = settings.backgroundBehavior;
+            var previousEditorInput = settings.editorInputBehaviorInPlayMode;
+            Keyboard keyboard = null;
             try
             {
+                // The test runner need not focus Game view. Configure routing before adding the
+                // device, otherwise the Input System may disable it or send its events to editor buffers.
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                settings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+                keyboard = InputSystem.AddDevice<Keyboard>();
+                // Prime edge tracking on a released synthetic device. Its first query after a fast
+                // injected press can otherwise miss that edge in the Input System's fallback path.
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.Update();
+                Assert.That(InputState.currentUpdateType, Is.EqualTo(InputUpdateType.Dynamic), "Synthetic input must use the player state buffers.");
+                Assert.That(keyboard.enabled, Is.True, "The fixture keyboard must remain enabled without Game view focus.");
+                _ = keyboard.escapeKey.wasPressedThisFrame;
                 var panel = go.AddComponent<OnlineCommsPanel>();
                 panel.Build((RectTransform)go.transform); panel.SetVisible(true);
                 var root = go.transform.Find("Online Chat and Voice");
@@ -134,7 +152,10 @@ namespace LiarsDen.Presentation.Tests
                 slider.value = .25f; Assert.That(volumeChanges, Is.EqualTo(1));
                 Assert.That(drawer.Find("Received volume value").GetComponent<Text>().text, Is.EqualTo("25%"));
                 Assert.That(optIns, Is.Zero, "Opening settings and changing playback controls never enables a microphone.");
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape)); InputSystem.Update();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                InputSystem.Update();
+                keyboard.MakeCurrent(); // Native editor input must not select a different keyboard for this assertion.
+                Assert.That(keyboard.escapeKey.wasPressedThisFrame, Is.True, "The synthetic keyboard must deliver a fresh Escape edge.");
                 panel.SendMessage("Update");
                 Assert.That(panel.VoiceOptionsOpen, Is.False);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState()); InputSystem.Update();
@@ -150,7 +171,15 @@ namespace LiarsDen.Presentation.Tests
                 root.Find("Chat toggle").GetComponent<Button>().onClick.Invoke();
                 Assert.That(panel.VoiceOptionsOpen, Is.False, "Opening chat closes voice settings too.");
             }
-            finally { InputSystem.RemoveDevice(keyboard); Object.Destroy(go); }
+            finally
+            {
+                if (keyboard != null && keyboard.added) InputSystem.RemoveDevice(keyboard);
+                settings.updateMode = previousUpdateMode;
+                settings.editorInputBehaviorInPlayMode = previousEditorInput;
+                settings.backgroundBehavior = previousBackground;
+                if (previousKeyboard != null && previousKeyboard.added) previousKeyboard.MakeCurrent();
+                Object.Destroy(go);
+            }
             yield return null;
         }
 
