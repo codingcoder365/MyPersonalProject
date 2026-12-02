@@ -11,7 +11,7 @@ namespace LiarsDen.Presentation
     {
         static DisplaySettings instance;
         RectTransform root;
-        Button button;
+        ToolbarButton button;
         bool startupDone, saveWindowGeometry, pending;
         RacketDisplayMode requestedMode;
         float nextRefresh, pendingUntil;
@@ -22,10 +22,10 @@ namespace LiarsDen.Presentation
         /// <summary>Keep the fullscreen control clear of the optional lesson's Next and Skip buttons.</summary>
         public static void AvoidTutorial(bool active)
         {
+            // The compact icon row already clears the lesson panel and its Next/Skip buttons, so it stays put.
             if (!instance || !instance.root || instance.tutorialLayout == active) return;
             instance.tutorialLayout = active;
-            var anchor = active ? Vector2.up : Vector2.one;
-            instance.root.Place(anchor, anchor, active ? new Vector2(24, -18) : new Vector2(-500, -18), new Vector2(200, 48));
+            instance.root.Place(Vector2.one, Vector2.one, ToolbarButton.Slot(ToolbarButton.FullscreenSlot), Vector2.one * ToolbarButton.Size);
         }
 
 
@@ -61,16 +61,15 @@ namespace LiarsDen.Presentation
             if (root && root.parent == canvasRoot) return;
             if (root) Destroy(root.gameObject);
             root = Ui.Rect("Display Settings", canvasRoot);
-            root.Place(Vector2.one, Vector2.one, new Vector2(-500, -18), new Vector2(200, 48));
+            root.Place(Vector2.one, Vector2.one, ToolbarButton.Slot(ToolbarButton.FullscreenSlot), Vector2.one * ToolbarButton.Size);
             var layer = root.gameObject.AddComponent<Canvas>();
             layer.overrideSorting = true;
             layer.sortingOrder = 300; // Still reachable above modal menus/tutorial/scene overlays.
             root.gameObject.AddComponent<GraphicRaycaster>();
-            button = Ui.Button(root, "Fullscreen toggle", "Fullscreen · F11", PlaceholderArt.Hex("263a34"), PlaceholderArt.Bone,
-                () => ToggleFullscreen(), 20);
+            // Outermost icon of the top-right row; corners point out for fullscreen, in for windowed.
+            button = ToolbarButton.Create(root, "Fullscreen toggle", GlyphShape.Expand, "Fullscreen · F11", () => ToggleFullscreen(), 0);
             ((RectTransform)button.transform).Fill();
-            button.GetComponentInChildren<Text>().fontStyle = FontStyle.Normal;
-            button.interactable = !Application.isEditor && !Application.isBatchMode;
+            button.Button.interactable = !Application.isEditor && !Application.isBatchMode;
             RefreshLabel(true);
         }
 
@@ -181,7 +180,8 @@ namespace LiarsDen.Presentation
             int width = Screen.width, height = Screen.height;
             if (!force && shownWidth == width && shownHeight == height && shownFullscreen == fullscreen) return;
             shownWidth = width; shownHeight = height; shownFullscreen = fullscreen;
-            Ui.SetButton(button, fullscreen ? "Windowed · F11" : "Fullscreen · F11", !Application.isEditor && !Application.isBatchMode);
+            button.SetShape(fullscreen ? GlyphShape.Contract : GlyphShape.Expand);
+            button.Set(fullscreen ? "Windowed · F11" : "Fullscreen · F11", false, !Application.isEditor && !Application.isBatchMode);
         }
 
         void OnApplicationQuit()

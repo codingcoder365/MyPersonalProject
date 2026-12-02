@@ -12,10 +12,12 @@ namespace LiarsDen.Presentation
     public sealed class Sfx : MonoBehaviour
     {
         const int Rate = 44100;
-        const float EffectVolume = .55f, EffectPeak = .60f, ThunderVolume = .14f, ToyVolume = .36f;
+        const float EffectVolume = .55f, EffectPeak = .60f, ThunderVolume = .14f, ToyVolume = .36f, SocialVolume = .42f;
         AudioSource source, atmosphere, voice, toy;
-        AudioSource[] effects;
+        AudioSource[] effects, social;
         readonly float[] effectBusyUntil = new float[2];
+        readonly float[] socialStarted = new float[2];
+        readonly Dictionary<string, AudioClip> emoteClips = new Dictionary<string, AudioClip>();
         readonly float[] cueReadyAt = new float[(int)FxKind.End + 1];
         readonly Dictionary<FxKind, AudioClip> clips = new Dictionary<FxKind, AudioClip>();
         readonly Dictionary<FxKind, AudioClip> moonshineClips = new Dictionary<FxKind, AudioClip>();
@@ -35,6 +37,7 @@ namespace LiarsDen.Presentation
                 if (atmosphere) atmosphere.mute = value;
                 if (voice) voice.mute = value;
                 if (toy) toy.mute = value;
+                if (social != null) foreach (var channel in social) if (channel) channel.mute = value;
                 if (value) StopSounds(); // Unmuting must not resume an old thunder roll or gag.
                 var music = GetComponent<AdaptiveMusic>();
                 if (music) music.SetMuted(value);
@@ -60,6 +63,14 @@ namespace LiarsDen.Presentation
             toy = gameObject.AddComponent<AudioSource>();
             toy.playOnAwake = false; toy.spatialBlend = 0; toy.priority = 230;
             toy.mute = muted; toy.volume = ToyVolume;
+            social = new AudioSource[2];
+            for (int i = 0; i < social.Length; i++)
+            {
+                var channel = gameObject.AddComponent<AudioSource>();
+                channel.playOnAwake = false; channel.spatialBlend = 0; channel.priority = 225;
+                channel.mute = muted; channel.volume = SocialVolume;
+                social[i] = channel;
+            }
             var rng = new System.Random(7);
 
             clips[FxKind.Card] = Make("card", rng, m => m.Noise(.07f, .25f, 0, 3000));
@@ -97,6 +108,69 @@ namespace LiarsDen.Presentation
             atmosphere.clip = thunder;
             BuildMoonshine(rng);
             BuildVocals(rng);
+            BuildEmotes(rng); // Last, so every earlier clip keeps its exact samples.
+        }
+
+        /// <summary>
+        /// A short original sound for a public table emote, on its own two-voice channel so a reaction never
+        /// cuts off a gameplay cue. A third emote at once only replaces a voice that has already been heard.
+        /// </summary>
+        public bool Emote(string id, int seat = 0)
+        {
+            if (Muted || !isActiveAndEnabled || social == null || id == null || !emoteClips.TryGetValue(id, out var clip)) return false;
+            float now = Time.unscaledTime;
+            int pick = -1;
+            for (int i = 0; i < social.Length; i++) if (social[i] && !social[i].isPlaying) { pick = i; break; }
+            if (pick < 0)
+            {
+                pick = socialStarted[0] <= socialStarted[1] ? 0 : 1;
+                if (now - socialStarted[pick] < .35f) return false;
+            }
+            var channel = social[pick];
+            // Stable seat colour, like the character gags; it never reads the game's RNG.
+            int color = ((seat % 4) + 4) % 4;
+            channel.pitch = color == 0 ? 1f : color == 1 ? 1.12f : color == 2 ? .88f : .95f;
+            channel.clip = clip; channel.volume = SocialVolume; channel.Play();
+            socialStarted[pick] = now;
+            return true;
+        }
+
+        /// <summary>Silences only the two emote voices (Mute emotes, leaving a table); gameplay cues and music keep playing.</summary>
+        public void StopEmotes()
+        {
+            if (social == null) return;
+            foreach (var channel in social) if (channel) channel.Stop();
+            socialStarted[0] = socialStarted[1] = 0;
+        }
+        public bool EmotePlaying
+        {
+            get { if (social != null) foreach (var channel in social) if (channel && channel.isPlaying) return true; return false; }
+        }
+
+        void BuildEmotes(System.Random rng)
+        {
+            emoteClips["laugh"] = Make("emote_laugh", rng, m => {          // "ha-ha-ha"
+                m.Vocal(205, .085f, .17f, -25, 0, 720); m.Vocal(195, .085f, .16f, -25, .115f, 700);
+                m.Vocal(180, .12f, .15f, -40, .23f, 660);
+            });
+            emoteClips["suspect"] = Make("emote_suspect", rng, m => {      // a doubtful "hmm?" that rises
+                m.Vocal(120, .16f, .15f, 6, 0, 360); m.Vocal(132, .24f, .16f, 80, .17f, 430);
+            });
+            emoteClips["panic"] = Make("emote_panic", rng, m => {          // "uh-oh"
+                m.Vocal(215, .12f, .17f, -8, 0, 560); m.Vocal(158, .26f, .17f, -30, .16f, 470);
+            });
+            emoteClips["gg"] = Make("emote_gg", rng, m => {                // two claps and a warm chime
+                m.Noise(.05f, .32f, 0, 2600); m.Noise(.05f, .30f, .13f, 2600);
+                m.Tone(784, .22f, Wave.Triangle, .08f, 0, .05f); m.Tone(1175, .34f, Wave.Triangle, .07f, 0, .17f);
+            });
+            emoteClips["taunt"] = Make("emote_taunt", rng, m => {          // finger snap, then a cheeky "mm-hm"
+                m.Noise(.03f, .50f, 0, 7500); m.Tone(1800, .025f, Wave.Square, .035f);
+                m.Vocal(138, .12f, .14f, 22, .14f, 400); m.Vocal(126, .18f, .14f, -14, .30f, 380);
+            });
+            emoteClips["cheers"] = Make("emote_cheers", rng, m => {        // two glasses clink
+                m.Noise(.02f, .12f, 0, 9000); m.Tone(2637, .40f, Wave.Sine, .085f); m.Tone(3951, .26f, Wave.Sine, .035f);
+                m.Noise(.02f, .10f, .15f, 9000); m.Tone(2794, .36f, Wave.Sine, .075f, 0, .15f); m.Tone(4186, .22f, Wave.Sine, .03f, 0, .15f);
+            });
         }
 
         public void Play(FxKind kind, bool moonshine = false)
@@ -248,6 +322,7 @@ namespace LiarsDen.Presentation
             if (effects != null) foreach (var channel in effects) if (channel) channel.Stop();
             if (atmosphere) atmosphere.Stop();
             if (voice) voice.Stop();
+            if (social != null) foreach (var channel in social) if (channel) channel.Stop();
             StopToySounds();
             for (int i = 0; i < effectBusyUntil.Length; i++) effectBusyUntil[i] = 0;
         }
@@ -260,6 +335,8 @@ namespace LiarsDen.Presentation
             foreach (var clip in clips.Values) if (clip) Destroy(clip);
             foreach (var clip in moonshineClips.Values) if (clip) Destroy(clip);
             foreach (var clip in vocals.Values) if (clip) Destroy(clip);
+            foreach (var clip in emoteClips.Values) if (clip) Destroy(clip);
+            if (social != null) foreach (var channel in social) if (channel) Destroy(channel);
             if (bell) Destroy(bell);
             if (thunder) Destroy(thunder);
             if (effects != null) foreach (var channel in effects) if (channel) Destroy(channel);

@@ -35,8 +35,12 @@ namespace LiarsDen.Presentation
         CanvasGroup toastGroup, bangGroup;
         RectTransform bangRoot;
         Image flash;
-        Button muteButton, inviteButton;
-        float toastT, flashA, bangT;
+        ToolbarButton muteButton;
+        Button inviteButton;
+        CanvasGroup hintGroup;
+        float toastT, flashA, bangT, hintT;
+        /// <summary>Seconds the camera tip stays up after the table appears, before it fades away.</summary>
+        public const float LookHintSeconds = 8f;
 
         public Action OnLeave;
         public Action OnInvite;
@@ -76,8 +80,8 @@ namespace LiarsDen.Presentation
             pileLabel.rectTransform.sizeDelta = new Vector2(88, 112);
             readoutClaim = Ui.Label(readout, "Claim", "", 22, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
             readoutClaim.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(650, 30));
-            deckComposition = Ui.Label(readout,"Deck Composition","",17,PlaceholderArt.Bone,TextAnchor.MiddleCenter);
-            deckComposition.rectTransform.Place(Vector2.one*.5f,new Vector2(.5f,1),new Vector2(0,-130),new Vector2(650,26));
+            deckComposition = Ui.Label(readout,"Deck Composition","",17,new Color(.94f,.88f,.76f,.78f),TextAnchor.MiddleCenter,FontStyle.Normal,true);
+            deckComposition.rectTransform.Place(Vector2.one*.5f,new Vector2(.5f,1),new Vector2(0,-94),new Vector2(520,24));
             deckComposition.supportRichText = false;
 
             // One compact tag over each head (name + one risk chip); the felt stays free for cards and props.
@@ -122,14 +126,17 @@ namespace LiarsDen.Presentation
             house.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -22), new Vector2(900, 40));
             room = Ui.Label(root, "Room", "", 18, PlaceholderArt.Bone, TextAnchor.UpperLeft, FontStyle.Bold, true);
             room.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -62), new Vector2(1250, 38));
+            // The camera tip shows when the table appears, then gets out of the way (see Update).
             var lookHint = Ui.Label(root, "Look Hint", "Right-drag to look  ·  Home to center", 16, new Color(.8f,.78f,.68f,.75f), TextAnchor.UpperRight);
             lookHint.rectTransform.Place(new Vector2(1,1),new Vector2(1,1),new Vector2(-26,-82),new Vector2(460,26));
-            var leave = Ui.Button(root, "Leave", "Leave", PlaceholderArt.Panel, PlaceholderArt.Bone, () => OnLeave?.Invoke(), 22);
-            ((RectTransform)leave.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -18), new Vector2(120, 48));
-            muteButton = Ui.Button(root, "Mute", "Sound: on", PlaceholderArt.Panel, PlaceholderArt.Bone, ToggleMute, 22);
-            ((RectTransform)muteButton.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-156, -18), new Vector2(160, 48));
-            inviteButton = Ui.Button(root, "Invite", "Invite", PlaceholderArt.Panel, PlaceholderArt.Bone, () => OnInvite?.Invoke(), 21);
-            ((RectTransform)inviteButton.transform).Place(Vector2.one, Vector2.one, new Vector2(-712, -18), new Vector2(168, 48));
+            hintGroup = lookHint.gameObject.AddComponent<CanvasGroup>();
+            hintGroup.blocksRaycasts = false;
+            hintT = LookHintSeconds;
+            // One quiet row of icons on the right (fullscreen and music are added by DisplaySettings/MusicControl).
+            ToolbarButton.Create(root, "Leave", GlyphShape.Door, "Leave table", () => OnLeave?.Invoke(), ToolbarButton.LeaveSlot);
+            muteButton = ToolbarButton.Create(root, "Mute", GlyphShape.Speaker, "Sound: on", ToggleMute, ToolbarButton.SoundSlot);
+            inviteButton = Ui.Button(root, "Invite", "Invite", ToolbarButton.PillBack, PlaceholderArt.Bone, () => OnInvite?.Invoke(), 20);
+            ((RectTransform)inviteButton.transform).Place(Vector2.one, Vector2.one, ToolbarButton.LeftOfRow, new Vector2(168, ToolbarButton.Size));
             inviteButton.gameObject.SetActive(false);
             message = Ui.Label(root, "Message", "", 21, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
             message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 216), new Vector2(1000, 30));
@@ -152,13 +159,15 @@ namespace LiarsDen.Presentation
         void ToggleMute()
         {
             muted = !muted;
-            Ui.SetButton(muteButton, muted ? "Sound: off" : "Sound: on", true);
+            muteButton.Set(muted ? "Sound: off" : "Sound: on", muted);
             OnMute?.Invoke(muted);
         }
 
         public void SetVisible(bool on)
         {
+            bool appearing = on && !root.gameObject.activeSelf;
             root.gameObject.SetActive(on);
+            if (appearing) { hintT = LookHintSeconds; if (hintGroup) hintGroup.alpha = 1; }
             focus = false;
             tableLayerGroup.blocksRaycasts = on;
             foreach (var tag in tags) tag?.Details.SetAvailable(on);
@@ -216,9 +225,11 @@ namespace LiarsDen.Presentation
                 // Keep captions below the cards, clear of the jug and inner seat details.
                 if (v.Mode == GameMode.Deck)
                 {
+                    // Title, then the one deck fact that matters for this rank (quiet), then the live claim.
                     readoutRow.anchoredPosition = new Vector2(0, -3);
                     readoutTitle.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -66), new Vector2(520, 30));
-                    readoutClaim.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -98), new Vector2(650, 30));
+                    deckComposition.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -94), new Vector2(520, 24));
+                    readoutClaim.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -120), new Vector2(650, 30));
                 }
                 else
                 {
@@ -245,10 +256,7 @@ namespace LiarsDen.Presentation
                     return;
                 }
                 readoutTitle.text = "TABLE · " + Names.DeckPlural(d.Table).ToUpperInvariant();
-                var composition = d.Composition;
-                int kings = composition == null ? 6 : composition.Kings, queens = composition == null ? 6 : composition.Queens,
-                    aces = composition == null ? 6 : composition.Aces;
-                deckComposition.text = $"Full 20-card deck: {kings} Kings · {queens} Queens · {aces} Aces · 2 Jokers (wild)";
+                deckComposition.text = DeckCaption(d.Table, d.Composition);
                 readoutCards[0].gameObject.SetActive(true);
                 readoutCards[0].ShowFace(d.Table);
                 pileLabel.gameObject.SetActive(d.Pile > 0);
@@ -281,6 +289,22 @@ namespace LiarsDen.Presentation
                     ? $"<b>{Ui.Esc(v.Players[P.AllIn].Name)}</b> · ALL IN"
                     : $"POT  {P.Pot}" + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? " shots" : " bullets");
             }
+        }
+
+        /// <summary>
+        /// The one deck fact a caller needs: how many cards can honestly be the table rank. Shorter than listing the
+        /// whole deck, and it follows non-standard compositions.
+        /// </summary>
+        public static string DeckCaption(Card table, DeckComposition composition)
+        {
+            composition = composition ?? new DeckComposition();
+            int count = table.Rank == Card.King.Rank ? composition.Kings : table.Rank == Card.Queen.Rank ? composition.Queens
+                : table.Rank == Card.Ace.Rank ? composition.Aces : -1;
+            int jokers = composition.Jokers;
+            string wild = jokers == 1 ? "1 wild Joker" : $"{jokers} wild Jokers";
+            if (count < 0) return $"Deck: {composition.Kings} Kings · {composition.Queens} Queens · {composition.Aces} Aces · {wild}";
+            string rank = count == 1 ? Names.DeckSingular(table) : Names.DeckPlural(table);
+            return jokers > 0 ? $"Deck has {count} {rank} + {wild}" : $"Deck has {count} {rank}";
         }
 
         public void ShowBubble(int seat, string text)
@@ -319,6 +343,11 @@ namespace LiarsDen.Presentation
                 b.Group.alpha = Mathf.Clamp01(b.Timer / 0.25f);
                 float age = 2.4f - b.Timer;
                 b.Group.transform.localScale = Vector3.one * (b.Timer > 0f ? 1f + Mathf.Sin(Mathf.Clamp01(age / .24f) * Mathf.PI) * .1f : 1f);
+            }
+            if (hintGroup)
+            {
+                hintT = Mathf.Max(0f, hintT - Time.unscaledDeltaTime);
+                hintGroup.alpha = Mathf.Clamp01(hintT / 1.2f);
             }
             if (toastGroup)
             {

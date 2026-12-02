@@ -7,8 +7,7 @@ namespace LiarsDen.Presentation
     public sealed class MusicControl : MonoBehaviour
     {
         AdaptiveMusic music;
-        Button button;
-        Text label;
+        ToolbarButton button;
         string shown;
         bool tutorialLayout;
         public RectTransform Root { get; private set; }
@@ -17,15 +16,14 @@ namespace LiarsDen.Presentation
         {
             music = source;
             Root = Ui.Rect("Music Settings", canvasRoot);
-            Root.Place(Vector2.one, Vector2.one, new Vector2(-328, -18), new Vector2(160, 48));
+            Root.Place(Vector2.one, Vector2.one, ToolbarButton.Slot(ToolbarButton.MusicSlot), Vector2.one * ToolbarButton.Size);
             var layer = Root.gameObject.AddComponent<Canvas>();
             layer.overrideSorting = true;
             layer.sortingOrder = 300;
             Root.gameObject.AddComponent<GraphicRaycaster>();
-            button = Ui.Button(Root, "Music toggle", "", PlaceholderArt.Panel, PlaceholderArt.Bone, Toggle, 22);
+            // A note icon; when the jukebox is off it turns oxblood with a slash, so silence is never a mystery.
+            button = ToolbarButton.Create(Root, "Music toggle", GlyphShape.Note, "", Toggle, 0);
             ((RectTransform)button.transform).Fill();
-            label = button.GetComponentInChildren<Text>();
-            label.fontStyle = FontStyle.Normal;
             Refresh();
         }
 
@@ -37,12 +35,12 @@ namespace LiarsDen.Presentation
             Refresh();
         }
 
+        /// <summary>The compact icon row already clears the lesson panel and its Next/Skip buttons, so it stays put.</summary>
         public void AvoidTutorial(bool active)
         {
             if (!Root || tutorialLayout == active) return;
             tutorialLayout = active;
-            var anchor = active ? Vector2.up : Vector2.one;
-            Root.Place(anchor, anchor, active ? new Vector2(24, -78) : new Vector2(-328, -18), new Vector2(160, 48));
+            Root.Place(Vector2.one, Vector2.one, ToolbarButton.Slot(ToolbarButton.MusicSlot), Vector2.one * ToolbarButton.Size);
         }
 
         void Update() => Refresh();
@@ -53,8 +51,7 @@ namespace LiarsDen.Presentation
             string text = !music.JukeboxEnabled ? "Music: off" : music.Muted ? "Music: muted" : "Music: on";
             if (text == shown) return;
             shown = text;
-            Ui.SetButton(button, text, true);
-            label.color = music.JukeboxEnabled && !music.Muted ? PlaceholderArt.Bone : PlaceholderArt.Brass;
+            button.Set(text, !music.JukeboxEnabled || music.Muted);
         }
     }
 }

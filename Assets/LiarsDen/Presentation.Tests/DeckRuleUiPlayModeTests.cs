@@ -141,7 +141,10 @@ namespace LiarsDen.Presentation.Tests
                 hud.Render(view);
                 var label=root.Find("HUD/World Layer/Table Layer/Table Readout/Deck Composition").GetComponent<Text>();
                 string text=label.text;
-                Assert.That(text,Is.EqualTo("Full 20-card deck: 8 Kings · 4 Queens · 6 Aces · 2 Jokers (wild)"));
+                Assert.That(text,Is.EqualTo("Deck has 8 Kings + 2 wild Jokers"),"The caption names only the table rank's honest supply.");
+                Assert.That(Hud.DeckCaption(Card.Queen,new DeckComposition(8,4,6,2)),Is.EqualTo("Deck has 4 Queens + 2 wild Jokers"));
+                Assert.That(Hud.DeckCaption(Card.Ace,new DeckComposition(6,6,1,1)),Is.EqualTo("Deck has 1 Ace + 1 wild Joker"));
+                Assert.That(Hud.DeckCaption(Card.King,null),Is.EqualTo("Deck has 6 Kings + 2 wild Jokers"));
                 view.Deck.Pile=7; view.Players[0].Cards=1; view.Hand=new System.Collections.Generic.List<Card>{Card.Joker};
                 hud.Render(view); Assert.That(label.text,Is.EqualTo(text));
                 view.Deck.MaxPlayCards=5; view.Deck.Last=new LastPlayView { Pid=0,N=1 };

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace LiarsDen.Presentation.Tests
 {
@@ -15,8 +16,11 @@ namespace LiarsDen.Presentation.Tests
                 {
                     float age = frame / 100f;
                     var pose = EmoteMotion.Evaluate(Ids[id], age);
-                    Assert.That(pose.ScaleX, Is.InRange(.7799f, 1.15f));
-                    Assert.That(pose.ScaleY, Is.InRange(.7799f, 1.15f));
+                    // A springy pop from about half size; the overshoot stays modest.
+                    Assert.That(pose.ScaleX, Is.InRange(.5499f, 1.2f));
+                    Assert.That(pose.ScaleY, Is.InRange(.5499f, 1.2f));
+                    Assert.That(pose.Launch, Is.InRange(0f, 1f));
+                    if (age >= EmoteMotion.LaunchTime) Assert.That(pose.Launch, Is.Zero, "The flight out from the face is brief.");
                     Assert.That(pose.OffsetX, Is.InRange(-12f, 12f));
                     Assert.That(pose.OffsetY, Is.InRange(-12f, 12f));
                     Assert.That(pose.RollDegrees, Is.InRange(-10f, 10f));
@@ -58,6 +62,50 @@ namespace LiarsDen.Presentation.Tests
                 Assert.That(previousY, Is.GreaterThan(7.9f));
                 Assert.That(EmoteMotion.Evaluate(id, EmoteMotion.Duration).Opacity, Is.Zero);
             }
+        }
+
+        [Test]
+        public void BurstAndSparksAreBriefBoundedDeterministicAndDistinctPerReaction()
+        {
+            foreach (string id in Ids)
+            {
+                float peak = 0;
+                for (int frame = 0; frame <= 120; frame++)
+                {
+                    float age = frame / 100f;
+                    var burst = EmoteMotion.Burst(id, age);
+                    Assert.That(burst.Opacity, Is.InRange(0f, 1f)); Assert.That(burst.Scale, Is.InRange(0f, 1.3f));
+                    for (int k = 0; k < EmoteMotion.ParticleCount; k++)
+                    {
+                        var spark = EmoteMotion.Particle(id, k, age);
+                        Assert.That(spark.Opacity, Is.InRange(0f, 1f));
+                        Assert.That(Mathf.Abs(spark.X) + Mathf.Abs(spark.Y), Is.LessThan(160f), "Sparks stay beside the sticker.");
+                        Assert.That(spark.Y, Is.LessThanOrEqualTo(EmoteMotion.MaxRise), "Sparks never rise into the seat tag.");
+                        var again = EmoteMotion.Particle(id, k, age);
+                        Assert.That(again.X, Is.EqualTo(spark.X)); Assert.That(again.Y, Is.EqualTo(spark.Y));
+                        peak = Mathf.Max(peak, spark.Opacity);
+                    }
+                }
+                Assert.That(peak, Is.GreaterThan(.9f), id + " sparks are actually visible.");
+                Assert.That(EmoteMotion.Burst(id, EmoteMotion.BurstLife).Opacity, Is.Zero);
+                float done = EmoteMotion.ParticleStart + EmoteMotion.ParticleLife;
+                for (int k = 0; k < EmoteMotion.ParticleCount; k++)
+                {
+                    Assert.That(EmoteMotion.Particle(id, k, done).Opacity, Is.Zero, "Nothing lingers into the readable hold.");
+                    Assert.That(EmoteMotion.Particle(id, k, 0).Opacity, Is.Zero);
+                }
+            }
+            // Laughs bubble upward; panic sweat ends up falling below where it started.
+            Assert.That(EmoteMotion.Particle("laugh", 2, .6f).Y, Is.GreaterThan(30f));
+            Assert.That(EmoteMotion.Particle("panic", 2, .95f).Y, Is.LessThan(EmoteMotion.Particle("panic", 2, .4f).Y));
+            foreach (string id in new[] { null, "", "unknown" })
+            {
+                Assert.That(EmoteMotion.Burst(id, .2f).Opacity, Is.Zero);
+                Assert.That(EmoteMotion.Particle(id, 0, .4f).Opacity, Is.Zero);
+            }
+            Assert.That(EmoteMotion.Particle("gg", -1, .4f).Opacity, Is.Zero);
+            Assert.That(EmoteMotion.Particle("gg", EmoteMotion.ParticleCount, .4f).Opacity, Is.Zero);
+            Assert.That(EmoteMotion.Particle("gg", 0, float.NaN).Opacity, Is.Zero);
         }
 
         [Test]
