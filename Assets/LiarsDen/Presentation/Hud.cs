@@ -7,19 +7,14 @@ using UnityEngine.UI;
 namespace LiarsDen.Presentation
 {
     /// <summary>
-    /// The always-on table HUD (port of ui.js updateSeats / renderTable / bubbles / toast): name plates on the
-    /// felt, speech bubbles over heads, the table read-out, the House line, the message line, the BANG! flag,
+    /// The always-on table HUD (port of ui.js updateSeats / renderTable / bubbles / toast): seat tags over heads,
+    /// speech bubbles above them, the table read-out, the House line, the message line, the BANG! flag,
     /// the screen flash, and the toast for rejected actions.
     /// </summary>
     public sealed class Hud : MonoBehaviour
     {
-        sealed class Plate
-        {
-            public RectTransform Root;
-            public Image Bg, Active;
-            public Text Name, Meta, Odds;
-            public PlayerPlateDetails Details;
-        }
+        /// <summary>Canvas units from a character's head point to the bottom of its seat tag (clears hats and ears).</summary>
+        public const float TagLift = 100f;
 
         sealed class SpeechBubble
         {
@@ -28,7 +23,7 @@ namespace LiarsDen.Presentation
             public float Timer;
         }
 
-        readonly Plate[] plates = new Plate[4];
+        readonly SeatTag[] tags = new SeatTag[4];
         readonly SpeechBubble[] bubbles = new SpeechBubble[4];
         readonly List<CardWidget> readoutCards = new List<CardWidget>();
         RectTransform root, worldLayer, tableLayer, readout, readoutRow;
@@ -85,32 +80,16 @@ namespace LiarsDen.Presentation
             deckComposition.rectTransform.Place(Vector2.one*.5f,new Vector2(.5f,1),new Vector2(0,-130),new Vector2(650,26));
             deckComposition.supportRichText = false;
 
-            // Name plates on the table edge, speech bubbles over heads.
+            // One compact tag over each head (name + one risk chip); the felt stays free for cards and props.
+            // Speech bubbles pop above the tag so neither hides the other.
             for (int i = 0; i < 4; i++)
             {
                 var ch = chars[i];
-                var plate = new Plate { Bg = Ui.Panel(tableLayer, "Plate " + i, Color.clear) };
-                plate.Root = plate.Bg.rectTransform;
-                plate.Root.sizeDelta = new Vector2(228, 52);
-                // Keep the type below the ornamental cocktail feet and held-card silhouettes.
-                WorldAnchor.Attach(plate.Root, () => ch.TableSpot, new Vector2(0, -32));
-                plate.Active = Ui.Panel(plate.Root, "Active", PlaceholderArt.Brass);
-                plate.Active.sprite = PlaceholderArt.Circle;
-                plate.Active.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(-112, -13), new Vector2(7, 7));
-                plate.Name = Ui.Label(plate.Root, "Name", "", 24, PlaceholderArt.Bone, TextAnchor.UpperCenter, FontStyle.Normal, true);
-                plate.Name.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(8, 0), new Vector2(174, 28));
-                plate.Name.resizeTextForBestFit = true; plate.Name.resizeTextMinSize = 18; plate.Name.resizeTextMaxSize = 24;
-                plate.Name.verticalOverflow = VerticalWrapMode.Truncate;
-                plate.Meta = Ui.Label(plate.Root, "Meta", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
-                plate.Meta.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-55, 2), new Vector2(110, 22));
-                plate.Odds = Ui.Label(plate.Root, "Odds", "", 19, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
-                plate.Odds.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(55, 2), new Vector2(120, 22));
-                plate.Details = PlayerPlateDetails.Attach(plate.Root);
-                plates[i] = plate;
+                tags[i] = SeatTag.Create(tableLayer, "Plate " + i, () => ch.Head, new Vector2(0, TagLift));
 
                 var anchor = Ui.Rect("Bubble " + i, worldLayer);
                 anchor.sizeDelta = new Vector2(250, 10);
-                WorldAnchor.Attach(anchor, () => ch.Head, new Vector2(0, 96));
+                WorldAnchor.Attach(anchor, () => ch.Head, new Vector2(0, TagLift + SeatTag.Height + 20));
                 var panel = Ui.Panel(anchor, "Panel", PlaceholderArt.Bone);
                 panel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(250, 48));
                 var v = Ui.Column(panel.rectTransform, 0f, TextAnchor.MiddleCenter);
@@ -182,7 +161,7 @@ namespace LiarsDen.Presentation
             root.gameObject.SetActive(on);
             focus = false;
             tableLayerGroup.blocksRaycasts = on;
-            foreach (var plate in plates) plate?.Details.SetAvailable(on);
+            foreach (var tag in tags) tag?.Details.SetAvailable(on);
             if (!on)
                 foreach (var b in bubbles) { b.Timer = 0; b.Group.alpha = 0; }
         }
@@ -214,44 +193,18 @@ namespace LiarsDen.Presentation
 
         void RenderPlates(GameView v)
         {
+            bool moonshine = PunishmentSettings.Style == PunishmentStyle.Moonshine;
             for (int i = 0; i < 4 && i < v.Players.Length; i++)
             {
                 var p = v.Players[i];
-                var pl = plates[i];
-                pl.Root.gameObject.SetActive(p.Participating);
-                if (!p.Participating) { pl.Details.Close(); continue; }
+                var tag = tags[i];
+                tag.Root.gameObject.SetActive(p.Participating);
+                if (!p.Participating) { tag.Details.Close(); continue; }
                 bool active = v.Turn == p.Pid && p.Alive && !v.Over && v.Phase == Phase.Turn;
-                pl.Bg.color = Color.clear;
-                pl.Active.enabled = active;
-                pl.Name.color = active || p.Pid == v.Me ? PlaceholderArt.Brass : p.Alive ? PlaceholderArt.Bone : new Color(.66f,.77f,.82f);
-                pl.Name.text = Ui.Esc(p.Name) + (p.Pid == v.Me && p.Name != "You" ? " (you)" : "");
-                pl.Meta.color = !p.Alive ? new Color(.66f,.77f,.82f) : p.Coward ? PlaceholderArt.Good : PlaceholderArt.Bone;
-                pl.Odds.color = PlaceholderArt.Bone;
-                string state = "", risk = "";
-                if (!p.Alive) state = "GHOST";
-                else if (v.Mode == GameMode.Poker && v.Poker != null)
-                {
-                    state = p.Coward ? "SAFE FOLD" : p.Folded ? "FOLDED" : p.AllIn ? "ALL IN" : "";
-                    risk = p.Coward ? "" : p.Bet + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? "/8 spiked" : "/8 loaded");
-                }
-                else risk = "1/" + Mathf.Clamp(6 - p.Shots, 1, 6) + " risk";
-                string detail = !p.Alive ? "GHOST\nWatching the table"
-                    : v.Mode == GameMode.Poker && v.Poker != null
-                        ? (p.Coward ? "Safe fold — no risk" : p.Bet + " of 8 "
-                            + (PunishmentSettings.Style == PunishmentStyle.Moonshine ? "shots spiked" : "chambers loaded"))
-                            + (state.Length > 0 ? "\n" + state : "\nStill in the hand")
-                        : "1 in " + Mathf.Clamp(6 - p.Shots, 1, 6) + " risk\n"
-                            + Mathf.Clamp(p.Shots, 0, 5) + " survived · " + p.Cards + (p.Cards == 1 ? " card" : " cards");
-                pl.Details.SetContent(detail);
-                // The current risk and escalated danger stay obvious; other Deck odds are available on demand.
-                bool highRisk = v.Mode == GameMode.Deck && p.Alive && p.Shots >= 3;
-                if (v.Mode == GameMode.Deck && !active && !highRisk) risk = "";
-                if (highRisk) pl.Odds.color = new Color(.91f, .63f, .58f);
-                pl.Meta.text = state;
-                pl.Odds.text = risk;
-                bool both = state.Length > 0 && risk.Length > 0;
-                pl.Meta.rectTransform.anchoredPosition = new Vector2(both ? -58 : 0, 2);
-                pl.Odds.rectTransform.anchoredPosition = new Vector2(both ? 58 : 0, 2);
+                var risk = PublicRiskText.For(v.Mode, p, moonshine);
+                // The full public wording stays one hover/tap away; the tag carries only the name and the chip.
+                tag.Details.SetContent(risk.Detail);
+                tag.Render(p, p.Pid == v.Me, active, risk, moonshine);
             }
         }
 
@@ -350,7 +303,7 @@ namespace LiarsDen.Presentation
         {
             focus = on;
             if (tableLayerGroup) tableLayerGroup.blocksRaycasts = !on;
-            foreach (var plate in plates) plate?.Details.SetAvailable(!on && root && root.gameObject.activeSelf);
+            foreach (var tag in tags) tag?.Details.SetAvailable(!on && root && root.gameObject.activeSelf);
         }
 
         public void Bang() => bangT = 1.9f;

@@ -66,7 +66,7 @@ namespace LiarsDen.Presentation.Tests
         }
 
         [UnityTest]
-        public IEnumerator DeckHidesEmptyPileAndQuietRisks_WhilePokerBetsAndHighDangerStayVisible()
+        public IEnumerator EmptyPileStaysHidden_AllSeatRisksRemainVisible_AndDetailsStayAccessible()
         {
             var chars = new CharacterView[4];
             for (int i = 0; i < chars.Length; i++)
@@ -87,9 +87,9 @@ namespace LiarsDen.Presentation.Tests
             hud.Render(view);
             var layer = root.Find("HUD/World Layer/Table Layer");
             Assert.That(layer.Find("Table Readout/Cards/Pile").gameObject.activeSelf, Is.False);
-            Assert.That(layer.Find("Plate 0/Odds").GetComponent<Text>().text, Is.EqualTo("1/6 risk"));
-            Assert.That(layer.Find("Plate 1/Odds").GetComponent<Text>().text, Is.Empty);
-            Assert.That(layer.Find("Plate 2/Odds").GetComponent<Text>().text, Is.EqualTo("1/2 risk"));
+            Assert.That(layer.Find("Plate 0/Risk/Text").GetComponent<Text>().text, Is.EqualTo("1 in 6"));
+            Assert.That(layer.Find("Plate 1/Risk/Text").GetComponent<Text>().text, Is.EqualTo("1 in 6"));
+            Assert.That(layer.Find("Plate 2/Risk/Text").GetComponent<Text>().text, Is.EqualTo("1 in 2"));
             var detail = layer.Find("Plate 1").GetComponent<PlayerPlateDetails>();
             Assert.That(detail.Details, Does.Contain("1 in 6 risk"));
             var anchorGroup = detail.GetComponent<CanvasGroup>();
@@ -113,8 +113,8 @@ namespace LiarsDen.Presentation.Tests
             view.Poker = new PokerView { Stage = 0, Board = new List<Card>(), AllIn = -1, Pot = 3 };
             view.Players[1].Bet = 3; view.Players[1].Folded = true;
             hud.Render(view);
-            Assert.That(layer.Find("Plate 1/Meta").GetComponent<Text>().text, Is.EqualTo("FOLDED"));
-            Assert.That(layer.Find("Plate 1/Odds").GetComponent<Text>().text, Does.StartWith("3/8 "));
+            Assert.That(layer.Find("Plate 1/Risk/Text").GetComponent<Text>().text, Is.EqualTo("FOLDED · 3 in 8"));
+            Assert.That(detail.Details, Does.StartWith("3 of 8 ").And.Contain("37.5% risk · FOLDED"));
             detail.OnSelect(null);
             hud.SetVisible(false);
             Assert.That(detail.IsOpen, Is.False);

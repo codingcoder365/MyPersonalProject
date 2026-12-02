@@ -38,6 +38,18 @@ namespace LiarsDen.Presentation
         /// <summary>Moonshine is shot-glass roulette: the Devil spiked the shots and shuffled them (ShotGlassRow).</summary>
         static string Pays => Moonshine ? "must drink a shot" : "must take the gun";
         ShotGlassRow glasses;
+        ShotTrays dealerTray;
+        RevolverView dealerGun;
+        MoonshineView dealerJug;
+        RectTransform dealerIntro;
+        Text dealerIntroText;
+        Scene publicPull;
+        GameMode publicMode;
+        bool hasPublicTable, publicScenePresent;
+
+        /// <summary>Read the props' visible motion; no rules-engine state or hidden result is supplied.</summary>
+        public void BindDealer(ShotTrays tray, RevolverView gun, MoonshineView jug)
+        { dealerTray = tray; dealerGun = gun; dealerJug = jug; }
 
         public void Build(RectTransform canvasRoot)
         {
@@ -94,11 +106,18 @@ namespace LiarsDen.Presentation
             deckFooter = Ui.Label(deckBanner, "Footer", "", 23, PlaceholderArt.Bone, TextAnchor.MiddleCenter);
             deckFooter.rectTransform.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 6), new Vector2(620, 31));
 
+            dealerIntro = Ui.Panel(root, "House Action", new Color(.04f,.05f,.045f,.78f), false).rectTransform;
+            dealerIntro.Place(new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,246),new Vector2(650,44));
+            dealerIntroText = Ui.Label(dealerIntro,"Action","",25,PlaceholderArt.Bone,TextAnchor.MiddleCenter,FontStyle.Bold);
+            dealerIntroText.rectTransform.Fill(8);
+
             Hide();
         }
 
         public void Hide()
         {
+            hasPublicTable = false; publicPull = null;
+            if (dealerIntro) dealerIntro.gameObject.SetActive(false);
             key = "";
             panelOn = bannerOn = deckOn = false;
             panelIn = bannerIn = deckIn = 0f;
@@ -146,6 +165,11 @@ namespace LiarsDen.Presentation
         public void Render(GameView v)
         {
             var s = v.Scene;
+            hasPublicTable = !v.Over;
+            publicMode = v.Mode; publicScenePresent = s != null;
+            publicPull = s != null && s.Kind == SceneKind.Pull ? new Scene { Id = s.Id, Kind = s.Kind, Pid = s.Pid, Stage = s.Stage,
+                Dead = s.Stage == PullStage.Result && s.Dead, Jam = s.Stage == PullStage.Result && s.Jam } : null;
+            if (dealerIntro) dealerIntro.anchoredPosition = new Vector2(0, v.Me >= 0 ? 246 : 82);
             string k = v.Over ? "over:" + PunishmentSettings.Style : s != null ? s.Id + ":" + s.Stage + ":" + PunishmentSettings.Style : "";
             if (k == key) return;
             key = k;
@@ -271,22 +295,26 @@ namespace LiarsDen.Presentation
             else
             {
                 glasses.Clear();
-                bannerWho.text = $"{who}  Odds: <b>{Ui.Esc(Odds(s.Odds))}</b>";
+                bool poker = v.Mode == GameMode.Poker || (s.Odds != null && s.Odds.Contains(" of "));
+                int loaded = ShotGlassRow.PoisonedFromOdds(s.Odds,1), left = ShotGlassRow.LeftFromDeckOdds(s.Odds);
+                string count = poker ? loaded + " of 8 chambers loaded" + (loaded >= 8 ? " · 95% risk · 5% jam" : "")
+                    : "1 bullet · " + left + " chambers left · 1 in " + left + " risk";
+                bannerWho.text = $"{who}  <b>{count}</b>";
                 banner.sizeDelta = new Vector2(1000, 150);
             }
             if (!result)
             {
-                bannerResult.text = Moonshine ? "Bottoms up…" : "…";
+                bannerResult.text = DealerActionText.DuringPull(publicPull, Moonshine, DealerActionBeat.Preparing);
                 bannerResult.color = PlaceholderArt.Bone;
             }
             else if (s.Dead)
             {
-                bannerResult.text = Moonshine ? "SPIKED!" : Ui.Esc(s.Line);
+                bannerResult.text = DealerActionText.DuringPull(publicPull, Moonshine, DealerActionBeat.Preparing);
                 bannerResult.color = PlaceholderArt.HellRed;
             }
             else
             {
-                bannerResult.text = Moonshine ? (s.Jam ? "Spat it out!" : "Clean shot.") : (s.Jam ? "It JAMMED!" : "*click*");
+                bannerResult.text = DealerActionText.DuringPull(publicPull, Moonshine, DealerActionBeat.Preparing);
                 bannerResult.color = PlaceholderArt.Good;
             }
             bannerOn = true;
@@ -329,6 +357,44 @@ namespace LiarsDen.Presentation
             // "<b>You</b> takes" → "You take" (see Ui.FixYou).
             footer.text = Ui.FixYou(text.Replace("<b>You</b>", "You"));
             footer.gameObject.SetActive(true);
+        }
+
+        void LateUpdate()
+        {
+            if (dealerIntro)
+            {
+                bool intro = hasPublicTable && !publicScenePresent && publicMode == GameMode.Deck && Moonshine &&
+                    dealerTray && dealerTray.Showing && dealerTray.IntroPlaying;
+                dealerIntro.gameObject.SetActive(intro);
+                if (intro) dealerIntroText.text = dealerTray.IntroShuffling ? "THE HOUSE · Shuffling the shots…"
+                    : dealerTray.Devil && dealerTray.Devil.Busy ? "THE HOUSE · Spiking one of the six shots."
+                    : dealerTray.SpikesLanded > 0 ? "THE HOUSE · One shot is spiked. Watch the shuffle."
+                    : "THE HOUSE · Preparing six shots. One will be spiked.";
+            }
+            if (!hasPublicTable || publicPull == null || publicPull.Stage != PullStage.Spin || !bannerOn) return;
+            var beat = DealerActionBeat.Preparing;
+            if (!Moonshine)
+            {
+                if (dealerGun && dealerGun.Presented)
+                    beat = dealerGun.CylinderSpinning ? DealerActionBeat.Spinning : dealerGun.Aiming ? DealerActionBeat.Aiming : DealerActionBeat.Lifting;
+            }
+            else if (publicMode == GameMode.Deck && dealerTray && dealerTray.Showing)
+            {
+                if (dealerTray.Shuffling) beat = DealerActionBeat.Shuffling;
+                else if (dealerTray.Serving) beat = DealerActionBeat.Serving;
+                else if (dealerTray.Drinking) beat = dealerTray.AtMouth ? DealerActionBeat.Drinking : DealerActionBeat.Lifting;
+                else beat = DealerActionBeat.Choosing;
+            }
+            else if (dealerJug && dealerJug.IsDrinking)
+                beat = dealerJug.AtMouth ? DealerActionBeat.Drinking : DealerActionBeat.Lifting;
+            else if (glasses && glasses.Shuffling) beat = DealerActionBeat.Shuffling;
+            bannerResult.text = DealerActionText.DuringPull(publicPull, Moonshine, beat);
+        }
+
+        void OnDisable()
+        {
+            hasPublicTable = false; publicPull = null;
+            if (dealerIntro) dealerIntro.gameObject.SetActive(false);
         }
 
         void Update()

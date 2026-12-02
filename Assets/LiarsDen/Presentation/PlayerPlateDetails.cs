@@ -21,7 +21,9 @@ namespace LiarsDen.Presentation
         public string Details => label ? label.text : "";
         bool OnScreen => !anchorGroup || anchorGroup.alpha > .01f;
 
-        public static PlayerPlateDetails Attach(RectTransform plate)
+        /// <param name="mark">Add the small "i" mark. Seat tags leave it out: the whole tag is the target and
+        /// the table should carry as little permanent text as possible.</param>
+        public static PlayerPlateDetails Attach(RectTransform plate, bool mark = true)
         {
             var detail = plate.gameObject.AddComponent<PlayerPlateDetails>();
             detail.anchorGroup = plate.GetComponent<CanvasGroup>();
@@ -31,17 +33,20 @@ namespace LiarsDen.Presentation
             detail.button.targetGraphic = hit;
             detail.button.transition = Selectable.Transition.None;
             detail.button.onClick.AddListener(detail.TogglePinned);
-            // A steady information mark is unambiguous; a long hover-brightened line flickered
-            // whenever the world-anchored nameplate drifted beneath a stationary mouse.
-            detail.detailMark = Ui.Panel(plate, "Details affordance", new Color(.9f, .84f, .69f, .18f), false);
-            detail.detailMark.sprite = PlaceholderArt.Circle;
-            detail.detailMark.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, .5f),
-                new Vector2(-98, -13), new Vector2(14, 14));
-            var info = Ui.Label(detail.detailMark.transform, "Info", "i", 12, new Color(.9f, .84f, .69f, .70f));
-            info.rectTransform.Fill();
+            if (mark)
+            {
+                // A steady information mark is unambiguous; a long hover-brightened line flickered
+                // whenever the world-anchored nameplate drifted beneath a stationary mouse.
+                detail.detailMark = Ui.Panel(plate, "Details affordance", new Color(.9f, .84f, .69f, .18f), false);
+                detail.detailMark.sprite = PlaceholderArt.Circle;
+                detail.detailMark.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, .5f),
+                    new Vector2(-127, -18), new Vector2(14, 14));
+                var info = Ui.Label(detail.detailMark.transform, "Info", "i", 12, new Color(.9f, .84f, .69f, .70f));
+                info.rectTransform.Fill();
+            }
             var bg = Ui.Panel(plate, "Player details", new Color(.11f, .12f, .14f, .97f));
             detail.panel = bg.rectTransform;
-            detail.panel.Place(new Vector2(.5f, 1), new Vector2(.5f, 0), new Vector2(0, 10), new Vector2(250, 66));
+            detail.panel.Place(new Vector2(.5f, 1), new Vector2(.5f, 0), new Vector2(0, 10), new Vector2(330, 94));
             var group = detail.panel.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             group.interactable = false;

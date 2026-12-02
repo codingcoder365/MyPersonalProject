@@ -78,6 +78,7 @@ namespace LiarsDen.Presentation
         readonly List<string> claims = new List<string>();
         readonly System.Random flavor = new System.Random(666);
 
+        const float PanelTop = -8f;
         RectTransform root, panel, pointer, blocker;
         CanvasGroup group;
         Image devil, eyeL, eyeR, backGlow, arrow;
@@ -111,7 +112,8 @@ namespace LiarsDen.Presentation
 
             var bg = Ui.Panel(root, "Panel", new Color(0.04f, 0.014f, 0.022f, 0.95f));
             bg.raycastTarget = true;
-            panel = bg.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -16), new Vector2(1140, 184));
+            // Top 8, height 178: the panel ends above the seat tags that float over the back-row heads.
+            panel = bg.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, PanelTop), new Vector2(1140, 178));
             var edge = bg.gameObject.AddComponent<Outline>();
             edge.effectColor = new Color(PlaceholderArt.HellRed.r, PlaceholderArt.HellRed.g, PlaceholderArt.HellRed.b, 0.55f);
             edge.effectDistance = new Vector2(2, -2);
@@ -702,7 +704,7 @@ namespace LiarsDen.Presentation
             group.alpha = shown;
             group.blocksRaycasts = group.interactable = on && shown > 0.5f;
             float ease = 1f - (1f - shown) * (1f - shown);
-            panel.anchoredPosition = new Vector2(0, -16 + (1f - ease) * 140f);
+            panel.anchoredPosition = new Vector2(0, PanelTop + (1f - ease) * 140f);
             blocker.gameObject.SetActive(on && Gated);
             if (!on || beat == null)
             {

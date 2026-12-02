@@ -36,8 +36,8 @@ namespace LiarsDen.Presentation.Tests
                 view.Scene = new LiarsDen.Core.Scene { Kind = SceneKind.DeckReveal };
                 hud.Render(view);
                 Assert.That(readout.gameObject.activeSelf, Is.False);
-                Assert.That(layer.Find("Plate 0/Odds").GetComponent<Text>().text, Is.EqualTo("1/4 risk"));
-                Assert.That(layer.Find("Plate 0/Odds").gameObject.activeInHierarchy, Is.True);
+                Assert.That(layer.Find("Plate 0/Risk/Text").GetComponent<Text>().text, Is.EqualTo("1 in 4"));
+                Assert.That(layer.Find("Plate 0/Risk/Text").gameObject.activeInHierarchy, Is.True);
                 view.Scene = null; hud.Render(view);
                 Assert.That(readout.gameObject.activeSelf, Is.True);
                 Assert.That(readout.Find("Cards/Pile").GetComponent<Text>().text, Is.EqualTo("3 in pile"));
@@ -49,16 +49,16 @@ namespace LiarsDen.Presentation.Tests
                     Assert.That(hint.anchoredPosition.y + hint.rect.yMax,
                         Is.LessThan(button.anchoredPosition.y + button.rect.yMin - 8), "Hint clears the toolbar's lower edge.");
                 }
+                // Seat tags float over heads, off the felt, and carry no extra marks: the whole tag opens the details.
                 var plate = layer.Find("Plate 0"); var details = plate.GetComponent<PlayerPlateDetails>();
-                var mark = plate.Find("Details affordance").GetComponent<Image>();
-                var color = mark.color;
-                details.OnSelect(null); Assert.That(mark.color, Is.EqualTo(color));
-                details.Close(); Assert.That(mark.color, Is.EqualTo(color));
-                Assert.That(mark.rectTransform.rect.width, Is.EqualTo(mark.rectTransform.rect.height));
-                Assert.That(mark.transform.Find("Info").GetComponent<Text>().text, Is.EqualTo("i"));
-                var nameRect = (RectTransform)plate.Find("Name");
-                Assert.That(mark.rectTransform.anchoredPosition.x + mark.rectTransform.rect.xMax,
-                    Is.LessThan(nameRect.anchoredPosition.x + nameRect.rect.xMin), "Information mark stays left of the name and away from the central table readout.");
+                Assert.That(plate.Find("Details affordance"), Is.Null);
+                details.OnSelect(null); Assert.That(details.IsOpen, Is.True);
+                Assert.That(details.Details, Does.Contain("1 in 4 risk"), "The full public wording stays one tap away.");
+                details.Close();
+                var tagAnchor = plate.GetComponent<WorldAnchor>();
+                Assert.That(tagAnchor.ScreenOffset.y, Is.EqualTo(Hud.TagLift), "Tags sit above the head, not on the table.");
+                Assert.That(tagAnchor.KeepOnScreen, Is.True, "A push-in never pushes a name off the top of the TV.");
+                Assert.That(((RectTransform)plate).pivot.y, Is.Zero);
             }
             finally { Object.Destroy(owner); }
             yield return null;

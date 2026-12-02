@@ -36,6 +36,8 @@ namespace LiarsDen.Presentation
         public bool DrinkFromGlass { get; set; }
         public Vector3 ReactionOrigin => effectOrigin;
         public bool IsDrinking => phase == 1;
+        /// <summary>The same visible tip/glug phase used by Update, not a predicted result.</summary>
+        public bool AtMouth => phase == 1 && !DrinkFromGlass && Time.unscaledTime - phaseAt >= .78f;
         public bool PoisonVisible => phase == 2 && poisoned && Time.unscaledTime - phaseAt >= .18f;
 
         public static MoonshineView Create(Vector3 homePosition)

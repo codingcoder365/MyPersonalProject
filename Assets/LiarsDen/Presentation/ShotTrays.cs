@@ -94,6 +94,7 @@ namespace LiarsDen.Presentation
 
         public bool Showing => showing;
         public bool IntroPlaying => introAt >= 0;
+        public bool IntroShuffling => introAt >= 0 && shuffleAt >= 0;
         public int SpikesLanded => spikesLanded;
         public bool Drinking => drinkGlass != null;
         public bool Shuffling => serviceShuffleAt >= 0;
@@ -286,7 +287,7 @@ namespace LiarsDen.Presentation
         void UpdateCaption()
         {
             caption.text = displayedSeat < 0 ? "" :
-                names[displayedSeat] + "  ·  " + (ShotsPerTray - survived[displayedSeat]) + " FULL";
+                names[displayedSeat] + "  ·  " + (ShotsPerTray - survived[displayedSeat]) + " shots left";
         }
 
         void StartIntro()

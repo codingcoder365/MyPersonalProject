@@ -11,6 +11,9 @@ namespace LiarsDen.Presentation
     {
         public Func<Vector3> Target;
         public Vector2 ScreenOffset;
+        /// <summary>Keep the whole element inside its full-screen parent (seat tags near the top of the frame).</summary>
+        public bool KeepOnScreen;
+        public float ScreenMargin = 10f;
 
         RectTransform rt, parentRt;
         CanvasGroup group;
@@ -40,8 +43,17 @@ namespace LiarsDen.Presentation
             bool visible = sp.z > 0f;
             group.alpha = visible ? 1f : 0f;
             if (!visible) return;
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, sp, null, out var local))
-                rt.anchoredPosition = local + ScreenOffset;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, sp, null, out var local)) return;
+            var position = local + ScreenOffset;
+            if (KeepOnScreen)
+            {
+                var bounds = parentRt.rect;
+                var size = rt.rect.size;
+                var pivot = rt.pivot;
+                position.x = Mathf.Clamp(position.x, bounds.xMin + ScreenMargin + size.x * pivot.x, bounds.xMax - ScreenMargin - size.x * (1 - pivot.x));
+                position.y = Mathf.Clamp(position.y, bounds.yMin + ScreenMargin + size.y * pivot.y, bounds.yMax - ScreenMargin - size.y * (1 - pivot.y));
+            }
+            rt.anchoredPosition = position;
         }
     }
 }

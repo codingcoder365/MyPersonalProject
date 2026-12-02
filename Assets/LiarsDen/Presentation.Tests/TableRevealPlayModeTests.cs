@@ -137,7 +137,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(reveal.Showing, Is.False);
             Assert.That(canvas.transform.Find("Overlay/Deck Verdict").gameObject.activeSelf, Is.False);
             for (int i = 0; i < 3; i++) AssertHidden(CardAt(i));
-            Assert.That(canvas.transform.Find("Overlay/Revolver Banner/Result").GetComponent<Text>().text, Is.EqualTo("Bottoms up…"));
+            Assert.That(canvas.transform.Find("Overlay/Revolver Banner/Result").GetComponent<Text>().text, Is.EqualTo("Preparing the drink…"));
 
             var invalid = View(47, Card.King, Card.King, Card.King, Card.King);
             reveal.Apply(invalid); Assert.That(reveal.Showing, Is.False, "A standard room still rejects more than three played cards.");
