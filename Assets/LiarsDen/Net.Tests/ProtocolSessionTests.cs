@@ -70,7 +70,7 @@ namespace LiarsDen.Net.Tests
         public void Actions_RoundTripAndRejectMixedInvalidIndices()
         {
             var actions = new[] { GameAction.Play(0, 2), GameAction.Liar(), GameAction.Call(), GameAction.Fold(),
-                GameAction.Coward(), GameAction.AllIn(), GameAction.Match(), GameAction.Switch(1) };
+                GameAction.Coward(), GameAction.AllIn(), GameAction.Match(), GameAction.Switch(1), GameAction.Accept() };
             foreach (var expected in actions)
             {
                 var actual = Protocol.ParseAction(JsonReader.Parse(Protocol.ActionJson(expected)));
@@ -351,7 +351,7 @@ namespace LiarsDen.Net.Tests
         [TestCase("{\"op\":\"choice\",\"count\":1.5}")]
         [TestCase("{\"op\":\"choice\",\"count\":\"1\"}")]
         [TestCase("{\"op\":\"choice\",\"count\":true}")]
-        [TestCase("{\"op\":\"choice\",\"count\":4}")]
+        [TestCase("{\"op\":\"choice\",\"count\":6}")]
         [TestCase("{\"op\":\"choice\",\"count\":1,\"idx\":[0]}")]
         [TestCase("{\"op\":\"choice\",\"count\":1,\"rank\":\"K\"}")]
         [TestCase("{\"op\":\"choice\"}")]
@@ -402,7 +402,7 @@ namespace LiarsDen.Net.Tests
             Assert.AreEqual(0, room.SelectedCardCount(seat), "used switch cannot raise another card");
         }
 
-        // Keys below are deliberately fixed to engine.js E.view(), not inferred from the C# serializer.
+        // Keys are fixed to the prototype shape plus explicit public Deck-option fields, never inferred from the serializer.
         static void CheckView(Game game, int seat, Dictionary<string, object> view)
         {
             var keys = new List<string> { "mode", "v", "turn", "phase", "msg", "house", "bubbles", "fx", "over", "result", "me", "scene", "players" };
@@ -428,7 +428,10 @@ namespace LiarsDen.Net.Tests
             if (game.Deck != null)
             {
                 var deck = Obj(view["deck"]);
-                CollectionAssert.AreEquivalent(new[] { "table", "pile", "last" }, deck.Keys);
+                CollectionAssert.AreEquivalent(new[] { "table", "pile", "last", "composition", "maxPlayCards", "finalClaim", "roundWinner" }, deck.Keys);
+                CollectionAssert.AreEquivalent(new[] { "K", "Q", "A", "J" }, Obj(deck["composition"]).Keys);
+                Assert.AreEqual(game.MaxPlayCards, (int)(double)deck["maxPlayCards"]);
+                Assert.AreEqual(GameEngine.FinalClaim(game), (int)(double)deck["finalClaim"]);
                 Assert.AreEqual(game.Deck.Table.Code, deck["table"]);
                 if (deck["last"] != null) CollectionAssert.AreEquivalent(new[] { "pid", "n" }, Obj(deck["last"]).Keys);
             }

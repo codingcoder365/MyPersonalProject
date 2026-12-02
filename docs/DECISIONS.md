@@ -140,3 +140,13 @@ The four liked Suno arrangements stay. Public match completion selects a fifth, 
 World shot glasses use one original, editable Blender model with a hollow rolled rim, heavy base and separate liquid meshes. Shell and translucent amber share the included URP shader, with a fixed liquid-before-shell order and material-property-block cosmetic tints. Every glass uses the same ordinary asset; no hidden poison mark is retained after the initial ripple. Drinking tips the real glass toward the mouth. Phone/UI shot counters remain compact icons.
 
 Shader scope is focused: light-responsive glass, subtle normal/roughness variation on the existing felt texture, and a soft horn silhouette driven by the same dealer pose. No screen blur, extra lights, postprocess stack or package dependency. Felt sheen can be disabled independently. Runtime sources and older Blender models remain preserved.
+
+
+## Optional Shifty Deck and public composition — 2026-12-01
+The host can opt into a Deck-only preset before briefing or play. Standard remains6 Kings,6 Queens,6 Aces and2 Jokers; Shifty randomly assigns4/6/8 copies to the three ranks each round, with2 Jokers. Both contain20 cards and deal5 to each living player. Standard consumes no extra random draws, preserving its existing seeded behavior. Bots use the public rank total plus Jokers when checking impossible claims.
+
+The displayed counts describe the full deck, never the actual hands or undealt remainder. Private-view boundaries stay intact. The host choice freezes during briefing/gameplay and survives rematches; Poker ignores it. Phone clients fetch the current controller from the host. Steam discovery and packet admission require the new protocol version so older PC clients cannot enter a room with an incompatible view schema.
+
+
+### First Out remains an optional round rule
+Classic permits one to three cards and keeps the original rules. First Out permits up to five and gives the next player a final challenge when a hand empties. The host validates Liar or Accept; Accept announces the public round winner and deals again after the existing short notice. Neither acceptance nor an emptied hand records a match win or placement points. Only the last-survivor match result updates the room ledger. All five challenged cards must finish flipping before the verdict and reactions.

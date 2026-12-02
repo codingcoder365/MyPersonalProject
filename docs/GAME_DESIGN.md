@@ -27,6 +27,8 @@ Four seats at the Devil's table. Humans take seats 0..n-1, bots fill the rest. E
 ## Mode 1: Liar's Deck
 
 - **Deck:** 6 Kings, 6 Queens, 6 Aces, 2 Jokers (wild) = 20 cards. Each living player is dealt 5.
+- **Optional Shifty Deck:** the host can choose this preset before starting. Each round randomly assigns 4, 6 and 8 copies to Kings, Queens and Aces, plus the same 2 Jokers. The full deck still has 20 cards and each living player still gets 5. The TV and phones disclose the full deck mix; they never disclose which cards are undealt when fewer than four players remain. Standard is the default, and the preset does not affect Poker or punishment odds.
+- **Optional First Out:** play up to all 5 cards. When a play empties your hand, the next player must call Liar or accept your round win. Acceptance announces the winner and starts a fresh deal; a challenge uses the normal reveal and punishment. Emptying a hand never skips the final challenge or wins the whole match. Classic keeps its existing 1–3-card rule.
 - **Table card:** each round picks Kings, Queens, or Aces at random. Every play is a claim that the cards are the table card.
 - **Your turn:** play 1–3 cards face down claiming they're all the table card, **or** call "Liar!" on the previous play.
 - **Truth:** a card is truthful if it matches the table card or is a Joker. A play is a lie if *any* card in it isn't truthful.

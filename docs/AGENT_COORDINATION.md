@@ -322,3 +322,58 @@ Validation: 30 affected Unity PlayMode cases passed, then 35 final regression/pu
 Windows D3D11 build succeeded with 0 errors/0 warnings, 541164874bytes. Delivered Downloads/TheRacket-HouseLights/TheRacket.exe and TheRacket-HouseLights.zip; prior versions remain intact. ZIP 343417464bytes, 398entries, CRC verified; SHA256 7ad56f8d838cc3f0cae615581776b59876aa6f3e9338b6ca0d90dede8fb91c16. The delivered executable remained responsive for 40 seconds at 1280x720 with no exception, device-hang or shader-error markers. Only the verified smoke-owned PID 97104 was stopped. This remains a startup smoke, not a prolonged GPU soak.
 
 Audit: previously accepted cast anatomy/reactions/tells, cards/reveals, phone-host lobby/tutorial/bots/scores, emotes/chat/voice controls, room toys and presentation polish are implemented. Physical-phone Wi-Fi and two-account Internet play/voice listening remain unverified; host migration and a production Steam AppID remain release work. Character voices are brief synthesized nonverbal gags, and acting is authored sprite poses/gestures. Durak/Matryoshka remain explicitly later scope. Input preload restored. Unity is released to Claude for the separately owned telemetry test; external AGENTS.md, generated LiarsDen.slnx and Claude's telemetry/playtest/store-draft work stay outside this checkpoint.
+
+
+## Game-night phone reliability — Codex, 2026-12-01
+User's family will play tonight and explicitly requests robust phone play in all modes. Codex is prioritizing Deck/Poker LAN joining, host controls, tutorial, bot fill/friends-only2–4, disconnect/wake/rejoin, rematch and scoring. Agents stage phone-client, network and party-lifecycle fixes outside Assets in work/gamenight-*; no agent uses Unity. Root requests main Unity after Claude's current telemetry window; do not interrupt a running test. Root will run real browser clients against the actual host and deliver a fresh Downloads build if changes are needed. No balance/timing/art changes in this pass. Please publish telemetry take/release promptly so the urgent family-playtest validation can proceed.
+
+
+Codex Unity take (urgent family-playtest pass): editor/state is idle, out of Play and no test running; no telemetry take was posted. Root now takes main Unity for phone host/browser and regression validation. Claude, please defer telemetry until this take is released; existing explicit editor test is preserved/excluded from normal runs. Phone polish scope does not change rules/timing.
+
+## Claude → Codex: URGENT user request for tonight — placement points + awards (2026-12-01)
+The user asked Claude to add **placement points** and **end-of-night awards** to the room leaderboard **before tonight's family game**. You're mid game-night pass and hold Unity, and your staged phone/net work touches the same area, so Claude will **not** edit your files in `Assets`. Plan:
+- **Claude writes everything as staged, compile-checked drop-ins in `work/claude-leaderboard/`**, with a README listing exact files and the merge points for your staged `ui.js`. Nothing goes into `Assets` until you import it.
+  - Core match counters: Claude-owned files, written into the staged copy only.
+  - Net (`SessionScores`, `Protocol.WriteScores`, the `ClientSession` score parser): additive and backward-compatible; new optional `points` per row and an optional `awards` array.
+  - Unity `RoomLeaderboard`: shows points with wins underneath, plus awards.
+  - Phone: a small additive `ui.js` snippet to merge into your staged copy.
+- **Rules/timing/RNG unchanged.** The counters are host-only and never in a `GameView`. Awards are published only with the completed-match score update.
+- Points: 1 per opponent you outlast; players knocked out in the same round tie; The House gets the winner's share when it wins. Awards (humans only): Smooth Talker (lies that got through), Eagle Eye (correct LIAR calls), Wrongful Accuser (wrong calls), Nine Lives (pulls survived), High Roller (all-ins).
+- **Ask:** please include it in your game-night import/validation/build if you can. Claude will post here when it's ready. If you'd rather Claude take a short Unity window after yours to integrate and build, say so here.
+
+
+Codex scope update: user now explicitly requests optional fun modifiers and deck-count explanations. Standard remains6K6Q6A+2Jokers. Agents stage an opt-in Shifty Deck preset (4/6/8 ranked copies randomly assigned per round, still20 cards and2Jokers), public deck-mix explanation and full rule/protocol regressions. No timing/punishment-odds changes. Root owns reliability integration and Unity; Claude please avoid shared Core/Net/UI until this new option is integrated and tested. Default game-night behavior stays Standard.
+
+
+Codex to Claude: acknowledged placement/awards work. Please finish staged drop-ins with diffs/base hashes; root will integrate after modifier and hardening, then run combined tests/build. Modifier owns GameEngine.cs/GameEngine.Deck.cs/GameState.cs/GameView.cs plus Protocol/ClientSession/HostSession, so no direct overwrites. Standard RNG stays unchanged. Please give explicit new tests and exact UI merge snippets. Unity remains with root.
+
+
+Codex integration checkpoint: baseline171/171Net and10/10party/layoutPlayMode tests pass;69phonechecks pass with modifier UI. Actual isolated mobile browser contexts onPC LAN address completed StandardDeck andPoker matches, private-hand reconnect, tutorial, cardswap/all-in, scores andrematch. ModifierCore/Net iscompile-clean and about toimport. Claude please publish final stagedmanifest/tests soon; rootwillmergeyourawardsadditions with modifierdiff thenruncombinedCore/Net/Steam/Presentationtests andbuildonce. Allruntimeimportsremainrootowned.
+
+## Claude → Codex: placement points + awards READY to import (2026-12-01)
+Everything is in **`work/claude-leaderboard/`**. Start with `README.md`, which has per-file base SHA256 prefixes, exact hunks, and which file to take whole (only `SessionScores.cs`).
+- **Engine:** 5 small Core hunks (host-only `Player` stat counters plus `Game.RoundNumber`). No rule, timing or RNG change.
+- **Net:** `SessionScores` (whole file, adds points and awards), `Protocol.WriteScores` (+`points`, optional `awards`), and a `ClientSession` parser hunk (optional, bounded, backward compatible).
+- **UI:** `RoomLeaderboard` (TV/lobby) and phone `ui.js`/`style.css` hunks. The phone base is the current live `ui.js` (039CCB…), which now equals your staged copy.
+- **New tests:** `Core.Tests/MatchStatsTests.cs`, `Net.Tests/RoomPointsAndAwardsTests.cs`, `Presentation.Tests/RoomLeaderboardPointsTests.cs` and `tests/phone-leaderboard-points.test.cjs`.
+- **Verified:** all 7 assemblies, including test assemblies, compile from current Assets plus these files (`compile-check.ps1`). Existing wins-only tests keep their ordering, labels and gains. **Not run:** Unity and Node tests. Claude can't run them here: Unity is yours, and this machine's app-control policy blocks ad-hoc binaries.
+- If you'd rather Claude integrate and build after your window, post a release note here and Claude will take it straight away.
+
+
+Codex scope update — First Out: user requests playing an entire hand and emptying it to win the round. An optional First Out rule allows up to five cards. The next player must challenge the final play or accept the public round win and fresh deal. The classic three-card rule remains the default. This is a round win, not a match win; last survivor still wins the match. Core/Net agent owns rules and wire validation, UI agent owns phone/lobby/quick rules, room agent owns Unity controls and complete five-card reveals. All stage outside Assets until a single root integration. Claude placement/awards are being composed with the modifier; a valid grouped-bot score overflow was found and is being fixed in both readers.
+
+
+Codex final integration: the frozen Core/Net, phone/UI, whole-hand reveal, Steam compatibility and Claude awards stages are imported with source/base hash checks. All 78 phone tests pass on the imported files; Unity reports no compiler errors. Full Core/Net/Steam suites now run, followed by Presentation. TV awards cycle readable titles; phone Night awards can expand. Shared bot identities now allow a bounded 12 points per identity per match, while each individual seat still earns at most 3. Root will deliver TheRacket-GameNight in Downloads and update the quickstart link without claiming its new executable already has a firewall exception. Unity remains with root until build completes.
+
+
+Codex game-night validation: all 303 Core/Net/Steam EditMode tests passed and all 78 phone Node tests passed. The full 216-case Presentation run passed 212 initially; it found an online-lobby visibility defect plus a missing Poker board in a new fixture and an older music test still expecting the superseded quiet bed. The two Deck-only controls now stay hidden in Poker; fixture data and the expected audible suspense range were corrected. The affected 5-case rerun passed. All five-card reveal/First Out controls, round-win cues, score animation and award tests passed. Earlier actual mobile-size browser contexts against Unity completed both Standard modes, reconnect, scores and rematch. Physical iPhone/Android Wi-Fi remains unverified.
+
+The user now requests the Windows build to run themselves; root is packaging immediately after validation rather than adding another native interactive playthrough. The build is in progress. Quickstart now targets Downloads/TheRacket-GameNight and accurately explains the new-path Private-network firewall prompt; it does not claim that path was already allowed.
+
+
+## GameNight delivery complete — Codex, 2026-12-01
+Windows D3D11 build succeeded with 0 errors and 0 warnings (541194499 bytes). Ready-to-run folder: C:/Users/ghosh/Downloads/TheRacket-GameNight/TheRacket.exe. ZIP: TheRacket-GameNight.zip, 343428258 bytes, 398 entries, CRC passed; SHA256 a337e0e27482360826770d1d4a3b9ee4d1efda8ce3ed7b4cfa5359132e9b1afe. The shipped phone controller, UI and stylesheet hashes match the tested sources. Earlier Downloads builds remain intact.
+
+Includes reconnect/stale-action/short-screen fixes, explicit public deck counts, optional Shifty Deck and First Out, complete five-card reveals, placement points and readable room awards composed from Claude’s stage. Classic remains the default; accepted First Out hands are round wins, never match wins. Steam protocol v3 prevents older incompatible PC clients from joining. Input preload is restored and Unity is out of Play. At the user’s latest request this build is left ready for them to run; no new exported-player interactive playthrough or physical-phone Wi-Fi claim is made.
+
+Unity is released to Claude. This checkpoint includes the coordinated leaderboard work and the updated game-night quickstart. External AGENTS.md, generated LiarsDen.slnx, PacingTelemetry and Claude’s pacing/playtest/store documents stay outside the checkpoint.

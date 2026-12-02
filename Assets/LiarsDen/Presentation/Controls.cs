@@ -8,7 +8,7 @@ namespace LiarsDen.Presentation
 {
     /// <summary>
     /// Your hand and your buttons along the bottom of the screen (port of ui.js renderControls).
-    /// Deck: tap 1–3 cards, then Play or Liar!. Poker: Call / Fold / All in, or Match / Fold after an all-in,
+    /// Deck: tap up to the room's public card limit, then Play or Liar!. Poker: Call / Fold / All in, or Match / Fold after an all-in,
     /// plus the once-per-game coward's fold and the once-per-hand switch.
     /// </summary>
     public sealed class Controls : MonoBehaviour
@@ -129,13 +129,19 @@ namespace LiarsDen.Presentation
                 && (v.Mode == GameMode.Deck || v.Poker != null && v.Poker.Stage == 0);
             dealHand = freshDeal || lastHandCount < 0 || handCount > lastHandCount;
             if (freshDeal) lastDealEvent = v.Fx.N;
-            if (dealHand || !v.MyTurn || handCount != lastHandCount)
+            if (dealHand || !v.MyTurn || handCount != lastHandCount || FinalClaim(v) >= 0)
             {
                 selected.Clear();
                 if (dealHand || !v.MyTurn) picking = false;
                 NotifySelection();
             }
             lastHandCount = handCount;
+            int selectionLimit = v.Mode == GameMode.Deck ? TableReveal.PlayLimit(v) : 1;
+            if (selected.Count > selectionLimit)
+            {
+                selected.RemoveRange(selectionLimit, selected.Count - selectionLimit);
+                NotifySelection();
+            }
 
             hint.text = "";
             bool hasHand = me != null && me.Alive && !v.Over;
@@ -168,8 +174,12 @@ namespace LiarsDen.Presentation
             if (d == null) { HideActions(); flag.text = ""; return; }
             bool forced = v.MyTurn && v.Hand.Count == 0;
             bool canCall = v.MyTurn && d.Last != null && d.Last.Pid != v.Me;
+            int finalClaim = FinalClaim(v);
+            bool finalChallenge = finalClaim >= 0;
+            string finisher = finalChallenge ? Ui.Esc(v.Players[finalClaim].Name) : "";
             flag.text = v.MyTurn
-                ? Ui.Colored(forced ? "No cards left · Call liar." : selected.Count == 0 ? "Your turn · Pick 1–3 cards." : selected.Count + " selected · Make your claim.", PlaceholderArt.Bone)
+                ? Ui.Colored(finalChallenge ? finisher + " is out · Call liar or let them win."
+                    : forced ? "No cards left · Call liar." : selected.Count == 0 ? $"Your turn · Pick 1–{TableReveal.PlayLimit(v)} cards." : selected.Count + " selected · Make your claim.", PlaceholderArt.Bone)
                 : waitTxt;
 
             for (int i = 0; i < v.Hand.Count && i < cards.Count; i++)
@@ -182,12 +192,17 @@ namespace LiarsDen.Presentation
                 bool sel = selected.Contains(i);
                 c.SetRing(sel ? PlaceholderArt.Brass : Color.clear);
                 c.SetLift(sel ? 22f : 0f);
-                c.SetDim(!v.MyTurn);
+                c.SetDim(!v.MyTurn || finalChallenge);
             }
             int n = selected.Count;
             hint.text = "";
             string what = n == 1 ? Names.DeckSingular(d.Table) : Names.DeckPlural(d.Table);
-            Ui.SetButton(main[0], n > 0 ? $"Claim {n} {what}" : "Play cards", v.MyTurn && n > 0 && !forced);
+            Ui.SetButton(main[0], finalChallenge ? $"Let {finisher} win" : n > 0 ? $"Claim {n} {what}" : "Play cards",
+                v.MyTurn && (finalChallenge || n > 0 && !forced));
+            var claimLabel = main[0].GetComponentInChildren<Text>();
+            claimLabel.resizeTextForBestFit = finalChallenge;
+            claimLabel.resizeTextMinSize = 17; claimLabel.resizeTextMaxSize = 25;
+            if (!finalChallenge) claimLabel.fontSize = 25;
             Style(main[0], PlaceholderArt.Brass, PlaceholderArt.Ink);
             Ui.SetButton(main[1], "Liar!", canCall);
             Style(main[1], PlaceholderArt.HellRed, Color.white);
@@ -264,11 +279,11 @@ namespace LiarsDen.Presentation
         void OnCard(int i)
         {
             var v = view;
-            if (v == null || !v.MyTurn || v.Hand == null || i >= v.Hand.Count) return;
+            if (v == null || !v.MyTurn || v.Hand == null || i >= v.Hand.Count || FinalClaim(v) >= 0) return;
             if (v.Mode == GameMode.Deck)
             {
                 if (selected.Contains(i)) selected.Remove(i);
-                else if (selected.Count < 3) selected.Add(i);
+                else if (selected.Count < TableReveal.PlayLimit(v)) selected.Add(i);
                 NotifySelection();
                 Tap?.Invoke();
                 Render(v);
@@ -287,6 +302,12 @@ namespace LiarsDen.Presentation
             if (v == null || !v.MyTurn) return;
             if (v.Mode == GameMode.Deck)
             {
+                if (FinalClaim(v) >= 0)
+                {
+                    if (i == 0) Send?.Invoke(GameAction.Accept());
+                    else if (i == 1) Send?.Invoke(GameAction.Liar());
+                    return;
+                }
                 if (i == 0 && selected.Count > 0)
                 {
                     var idx = selected.ToArray();
@@ -321,6 +342,13 @@ namespace LiarsDen.Presentation
             if (count == notifiedSelectionCount) return;
             notifiedSelectionCount = count;
             SelectionChanged?.Invoke(count);
+        }
+
+        static int FinalClaim(GameView view)
+        {
+            int seat = view?.Mode == GameMode.Deck && TableReveal.PlayLimit(view) == 5 ? view.Deck.FinalClaim : -1;
+            return seat >= 0 && view.Players != null && seat < view.Players.Length && view.Players[seat] != null &&
+                view.Players[seat].Participating && view.Players[seat].Alive ? seat : -1;
         }
     }
 }

@@ -40,12 +40,14 @@ namespace LiarsDen.Net
             if (Optional(d, "deck") != null)
             {
                 if (v.Mode != GameMode.Deck) throw Bad("deck mode");
-                var deck = Object(d["deck"], "deck"); Keys(deck, "table", "pile", "last");
-                v.Deck = new DeckView { Table = Table(Required(deck, "table")), Pile = Integer(Required(deck, "pile"), "pile", 0, 20) };
+                var deck = Object(d["deck"], "deck"); Keys(deck, "table", "pile", "last", "composition", "maxPlayCards", "finalClaim", "roundWinner");
+                v.Deck = new DeckView { Table = Table(Required(deck, "table")), Pile = Integer(Required(deck, "pile"), "pile", 0, 20),
+                    Composition = deck.ContainsKey("composition") ? ReadComposition(deck["composition"]) : new DeckComposition(),
+                    MaxPlayCards = ReadMaxPlayCards(deck) };
                 if (Required(deck, "last") != null)
                 {
                     var last = Object(deck["last"], "last"); Keys(last, "pid", "n");
-                    v.Deck.Last = new LastPlayView { Pid = Seat(last, "pid"), N = Integer(Required(last, "n"), "n", 1, 3) };
+                    v.Deck.Last = new LastPlayView { Pid = Seat(last, "pid"), N = Integer(Required(last, "n"), "n", 1, v.Deck.MaxPlayCards) };
                 }
             }
             if (Optional(d, "poker") != null)
@@ -83,6 +85,26 @@ namespace LiarsDen.Net
                     player.Bet != 0 || player.Folded || player.Coward || player.AllIn)) throw Bad("inactive player slot");
                 v.Players[i] = player;
             }
+            if (v.Deck != null)
+            {
+                int expected = -1;
+                var last = v.Deck.Last;
+                if (!v.Over && v.Phase == Phase.Turn && v.Deck.MaxPlayCards == 5 && last != null && last.Pid != v.Turn)
+                {
+                    var player = v.Players[last.Pid];
+                    if (player.Participating && player.Alive && player.Cards == 0) expected = last.Pid;
+                }
+                var fields = Object(d["deck"], "deck");
+                v.Deck.FinalClaim = fields.ContainsKey("finalClaim") ? Integer(fields["finalClaim"], "final claimant", -1, 3) : expected;
+                if (v.Deck.FinalClaim != expected) throw Bad("final claimant public state");
+                v.Deck.RoundWinner = fields.ContainsKey("roundWinner") ? Integer(fields["roundWinner"], "round winner", -1, 3) : -1;
+                if (v.Deck.RoundWinner >= 0)
+                {
+                    var winner = v.Players[v.Deck.RoundWinner];
+                    if (v.Deck.MaxPlayCards != 5 || v.Phase == Phase.Turn || last == null || last.Pid != winner.Pid ||
+                        !winner.Participating || !winner.Alive || winner.Cards != 0) throw Bad("round winner public state");
+                }
+            }
             var bubbles = Object(Required(d, "bubbles"), "bubbles");
             if (bubbles.Count > 4) throw Bad("bubbles");
             v.Bubbles = new Bubble[4];
@@ -108,7 +130,7 @@ namespace LiarsDen.Net
             if (v.Over != (v.Result != null)) throw Bad("game result phase");
             if (v.Result != null && v.Result.Winner >= 0 && !v.Players[v.Result.Winner].Participating) throw Bad("inactive winner");
             if (v.Phase == Phase.Turn && !v.Players[v.Turn].Participating) throw Bad("inactive turn");
-            v.Scene = Required(d, "scene") == null ? null : ReadScene(d["scene"], v.Mode);
+            v.Scene = Required(d, "scene") == null ? null : ReadScene(d["scene"], v.Mode, v.Deck?.MaxPlayCards ?? 3);
             if (v.Me < 0)
             {
                 if (d.ContainsKey("hand") || d.ContainsKey("cowardUsed") || d.ContainsKey("switched") || d.ContainsKey("myTurn")) throw Bad("spectator private fields");
@@ -126,7 +148,28 @@ namespace LiarsDen.Net
             return v;
         }
 
-        static Scene ReadScene(object raw, GameMode mode)
+        static DeckComposition ReadComposition(object raw)
+        {
+            var mix = Object(raw, "deck composition"); Keys(mix, "K", "Q", "A", "J");
+            int k = Integer(Required(mix, "K"), "king copies", 4, 8);
+            int q = Integer(Required(mix, "Q"), "queen copies", 4, 8);
+            int a = Integer(Required(mix, "A"), "ace copies", 4, 8);
+            int j = Integer(Required(mix, "J"), "joker copies", 2, 2);
+            int[] ranks = { k, q, a }; System.Array.Sort(ranks);
+            if (!(k == 6 && q == 6 && a == 6) && !(ranks[0] == 4 && ranks[1] == 6 && ranks[2] == 8))
+                throw Bad("deck composition");
+            return new DeckComposition(k, q, a, j);
+        }
+
+        internal static int ReadMaxPlayCards(Dictionary<string, object> fields)
+        {
+            if (!fields.ContainsKey("maxPlayCards")) return 3;
+            int value = Integer(fields["maxPlayCards"], "maximum play cards", 3, 5);
+            if (value != 3 && value != 5) throw Bad("maximum play cards");
+            return value;
+        }
+
+        static Scene ReadScene(object raw, GameMode mode, int maxPlayCards)
         {
             var d = Object(raw, "scene");
             var s = new Scene { Id = Integer(Required(d, "id"), "scene id", 0, int.MaxValue) };
@@ -149,9 +192,9 @@ namespace LiarsDen.Net
                     if (mode != GameMode.Deck) throw Bad("reveal mode");
                     Keys(d, "id", "kind", "accused", "caller", "cards", "truth", "table", "lied");
                     s.Kind = SceneKind.DeckReveal; s.Accused = Seat(d, "accused"); s.Caller = Seat(d, "caller");
-                    s.Cards = Cards(Required(d, "cards"), GameMode.Deck, 3); s.Table = Table(Required(d, "table"));
+                    s.Cards = Cards(Required(d, "cards"), GameMode.Deck, maxPlayCards); s.Table = Table(Required(d, "table"));
                     s.Lied = Boolean(Required(d, "lied"), "lied"); s.Truth = new List<bool>();
-                    var truth = Array(Required(d, "truth"), "truth", 3);
+                    var truth = Array(Required(d, "truth"), "truth", maxPlayCards);
                     if (s.Cards.Count == 0 || truth.Count != s.Cards.Count) throw Bad("reveal card/truth count");
                     foreach (var item in truth) s.Truth.Add(Boolean(item, "truth"));
                     break;

@@ -75,6 +75,12 @@ namespace LiarsDen.Net
             {
                 w.Name("deck").BeginObject().Name("table");
                 WriteCard(w, v.Deck.Table);
+                var mix = v.Deck.Composition;
+                w.Prop("maxPlayCards", v.Deck.MaxPlayCards);
+                w.Prop("finalClaim", v.Deck.FinalClaim);
+                w.Prop("roundWinner", v.Deck.RoundWinner);
+                w.Name("composition").BeginObject().Prop("K", mix.Kings).Prop("Q", mix.Queens)
+                    .Prop("A", mix.Aces).Prop("J", mix.Jokers).EndObject();
                 w.Prop("pile", v.Deck.Pile).Name("last");
                 if (v.Deck.Last == null) w.Null();
                 else w.BeginObject().Prop("pid", v.Deck.Last.Pid).Prop("n", v.Deck.Last.N).EndObject();
@@ -105,7 +111,15 @@ namespace LiarsDen.Net
                 {
                     var s = scores[i];
                     w.BeginObject().Prop("id", s.Id).Prop("name", s.Name).Prop("emoji", s.Emoji)
-                        .Prop("wins", s.Wins).Prop("human", s.Human).EndObject();
+                        .Prop("wins", s.Wins).Prop("human", s.Human).Prop("points", s.Points);
+                    // Awards are short public titles ("Eagle Eye ×3"); omitted when the row holds none.
+                    if (s.Awards != null && s.Awards.Count > 0)
+                    {
+                        w.Name("awards").BeginArray();
+                        for (int a = 0; a < s.Awards.Count && a < SessionScores.MaxAwardsPerRow; a++) w.Value(s.Awards[a]);
+                        w.EndArray();
+                    }
+                    w.EndObject();
                 }
             w.EndArray();
         }
@@ -178,7 +192,7 @@ namespace LiarsDen.Net
             count = 0;
             if (message == null || message.Count != 2 || !message.TryGetValue("op", out var op) ||
                 !(op is string name) || name != "choice" || !message.TryGetValue("count", out var value) ||
-                !(value is double n) || double.IsNaN(n) || double.IsInfinity(n) || n != Math.Floor(n) || n < 0 || n > 3)
+                !(value is double n) || double.IsNaN(n) || double.IsInfinity(n) || n != Math.Floor(n) || n < 0 || n > 5)
                 return false;
             count = (int)n;
             return true;
@@ -189,7 +203,7 @@ namespace LiarsDen.Net
         static readonly Dictionary<string, ActionType> ActionTypes = new Dictionary<string, ActionType>
         {
             { "play", ActionType.Play }, { "liar", ActionType.Liar }, { "call", ActionType.Call }, { "fold", ActionType.Fold },
-            { "coward", ActionType.Coward }, { "allin", ActionType.AllIn }, { "match", ActionType.Match }, { "switch", ActionType.Switch },
+            { "coward", ActionType.Coward }, { "allin", ActionType.AllIn }, { "match", ActionType.Match }, { "switch", ActionType.Switch }, { "accept", ActionType.Accept },
         };
 
         /// <summary>

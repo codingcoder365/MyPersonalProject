@@ -42,6 +42,7 @@ namespace LiarsDen.Core
             Shuffle(g.Rng, deck);
             var ph = new PokerState { Deck = deck, Board = new List<Card>(), Shown = 0, Stage = 0, AllIn = -1, Starter = starter };
             g.Poker = ph;
+            g.RoundNumber++;
             foreach (var p in g.Players)
             {
                 p.Hand = p.Alive ? Take(deck, 2) : new List<Card>();
@@ -145,6 +146,7 @@ namespace LiarsDen.Core
                 case ActionType.AllIn:
                     ph.Bets[pid] = 8;
                     ph.AllIn = pid;
+                    p.AllIns++;
                     Say(g, pid, "ALL IN.");
                     PlayFx(g, FxKind.Call);
                     g.Message = $"{who} went all in with 8 bullets! Everyone else: match or fold.";

@@ -14,16 +14,20 @@ namespace LiarsDen.Presentation
         Text title, readiness, watching, startHint, modeDescription, reconnectHint;
         Text roomCode, address, joinHint, phoneHost, phoneSettings, phonePrompt;
         QrCodeImage qr;
-        Button deckButton, pokerButton, startButton, punishmentButton, fillButton, inviteButton, standingsButton;
+        Button deckButton, pokerButton, startButton, punishmentButton, fillButton, inviteButton, standingsButton, deckRuleButton, maxPlayButton;
         RoomLeaderboard leaderboard;
         bool shownFill = true, standingsOpen, layoutInitialized, phoneControlled;
         string shownPunishment = "moonshine";
+        string shownDeckRule = "standard";
+        int shownMaxPlayCards = 3;
         HostSession roomIdentity;
         int seenMatches;
 
         public Action<GameMode> OnModeChanged;
         public Action<string> OnPunishmentChanged;
         public Action<bool> OnFillEmptySeatsChanged;
+        public Action<string> OnDeckRuleChanged;
+        public Action<int> OnMaxPlayCardsChanged;
         public Action OnStart, OnBack, OnInvite;
         public bool StandingsOpen => standingsOpen && standingsPanel.gameObject.activeSelf;
         public string EncodedUrl => qr.Text;
@@ -69,6 +73,12 @@ namespace LiarsDen.Presentation
             pokerButton = Ui.Button(body, "Poker", "Liar's Poker", PlaceholderArt.Brass, PlaceholderArt.Ink, () => { if (CanEdit) OnModeChanged?.Invoke(GameMode.Poker); }, 23);
             Place(deckButton,-745,-335,180,56); Place(pokerButton,-545,-335,180,56);
             modeDescription = Label(body,"ModeDescription","",19,PlaceholderArt.Bone,-645,-389,390,28);
+            deckRuleButton = Ui.Button(body,"DeckRule","Standard deck  ›",Color.clear,PlaceholderArt.Bone,
+                () => { if (CanEdit && roomIdentity.Mode == GameMode.Deck) OnDeckRuleChanged?.Invoke(shownDeckRule == "shifty" ? "standard" : "shifty"); },19);
+            Place(deckRuleButton,-645,-389,390,32);
+            maxPlayButton = Ui.Button(body,"MaxPlayCards","Classic (1–3)  ›",Color.clear,PlaceholderArt.Bone,
+                () => { if (CanEdit && roomIdentity.Mode == GameMode.Deck) OnMaxPlayCardsChanged?.Invoke(shownMaxPlayCards == 5 ? 3 : 5); },19);
+            Place(maxPlayButton,-265,-395,300,32);
             punishmentButton = Ui.Button(body,"Punishment","",new Color(1,1,1,.09f),PlaceholderArt.Bone,
                 () => { if (CanEdit) OnPunishmentChanged?.Invoke(shownPunishment == "moonshine" ? "revolver" : "moonshine"); },23);
             Place(punishmentButton,-265,-347,280,62);
@@ -105,6 +115,7 @@ namespace LiarsDen.Presentation
             leaderboard.SetScores(session.Scores, session.Matches);
             phoneControlled = session.PhoneControlsEnabled;
             shownFill = session.FillEmptySeats; shownPunishment = session.Punishment;
+            shownDeckRule = session.DeckRule; shownMaxPlayCards = session.MaxPlayCards;
             string join = RoomInvitePanel.JoinUrl(url,session.Code);
             qr.SetText(join); roomCode.text = "ROOM " + session.Code;
             address.text = join != null ? new Uri(url).GetLeftPart(UriPartial.Authority) : "Connect this computer to Wi-Fi or Ethernet.";
@@ -115,6 +126,8 @@ namespace LiarsDen.Presentation
             Ui.SetButton(punishmentButton,shownPunishment == "moonshine" ? "Moonshine  ›" : "Revolver  ›",CanEdit);
             Ui.SetButton(fillButton,shownFill ? "Bots fill empty seats  ›" : "Friends only  ›",CanEdit);
             modeDescription.text = session.Mode == GameMode.Deck ? "Bluff. Call. Survive." : "Hold'em. Higher stakes.";
+            Ui.SetButton(deckRuleButton,shownDeckRule == "shifty" ? "Shifty Deck · 20 cards  ›" : "Standard deck · 20 cards  ›",CanEdit);
+            Ui.SetButton(maxPlayButton,shownMaxPlayCards == 5 ? "First Out (up to 5)  ›" : "Classic (1–3)  ›",CanEdit);
             var players = session.SeatedInLobby();
             int humanCount = session.HumansInLobby;
             title.text = humanCount == 0 ? "Pull up a chair." : session.CanStart ? "Your table is ready." : "Waiting for one more…";
@@ -145,7 +158,9 @@ namespace LiarsDen.Presentation
             startButton.interactable = CanEdit && session.CanStart;
             foreach (var control in new[]{deckButton,pokerButton,punishmentButton,fillButton,startButton})
                 control.gameObject.SetActive(!phoneControlled);
-            modeDescription.gameObject.SetActive(!phoneControlled);
+            modeDescription.gameObject.SetActive(!phoneControlled && session.Mode != GameMode.Deck);
+            deckRuleButton.gameObject.SetActive(!phoneControlled && session.Mode == GameMode.Deck);
+            maxPlayButton.gameObject.SetActive(!phoneControlled && session.Mode == GameMode.Deck);
             startHint.gameObject.SetActive(!phoneControlled);
             phoneHost.gameObject.SetActive(phoneControlled);
             phoneSettings.gameObject.SetActive(phoneControlled);
@@ -153,6 +168,8 @@ namespace LiarsDen.Presentation
             phoneHost.text = session.HasPhoneHost ? session.PhoneHostName + " is hosting from their phone" : "The first phone to join hosts this table";
             phoneSettings.text = (session.Mode == GameMode.Deck ? "Liar’s Deck" : "Liar’s Poker") + "  ·  "
                 + (shownPunishment == "moonshine" ? "Moonshine" : "Revolver") + "\n"
+                + (session.Mode == GameMode.Deck ? (shownDeckRule == "shifty" ? "Shifty Deck · public counts each round" : "20 cards · 6K / 6Q / 6A + 2 Jokers") + "\n" : "")
+                + (session.Mode == GameMode.Deck ? (shownMaxPlayCards == 5 ? "First Out (up to 5)" : "Classic (1–3)") + " · " : "")
                 + (shownFill ? "Empty seats: bots" : "Friends only") + "  ·  " + (session.ShowQuickRules ? "Quick rules on" : "Quick rules off");
             phonePrompt.text = session.BriefingActive ? "Look at the TV" : !session.HasPhoneHost ? "Scan to get started"
                 : session.CanStart ? "Host taps Start\non their phone" : "Waiting for\nanother phone…";

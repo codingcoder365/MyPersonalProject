@@ -48,6 +48,16 @@ namespace LiarsDen.Presentation
             onlineLobby.OnQuickMatch = FindOnlineTable;
             onlineLobby.OnJoin = JoinOnlineRoom;
             onlineLobby.OnStart = () => { CancelQuickMatch(); StartHostedGame(); };
+            onlineLobby.OnDeckRuleChanged = rule => {
+                if (!onlineMode || session == null || session.InGame || session.BriefingActive || quickSearching || quickMatchWait.Active) return;
+                session.DeckRule = rule;
+                RenderOnlineWaiting();
+            };
+            onlineLobby.OnMaxPlayCardsChanged = value => {
+                if (!onlineMode || session == null || session.InGame || session.BriefingActive || quickSearching || quickMatchWait.Active) return;
+                session.MaxPlayCards = value;
+                RenderOnlineWaiting();
+            };
             onlineLobby.OnBots = () => StartGame(mode);
             onlineLobby.OnLeave = Leave;
             onlineLobby.SetVisible(false);
@@ -238,12 +248,12 @@ namespace LiarsDen.Presentation
             if (session != null)
             {
                 onlineLobby.ShowWaiting(session.Code, session.LobbyNames(), true,
-                    session.Mode == GameMode.Deck ? "Liar's Deck" : "Liar's Poker", session.Punishment, session.CanStart);
+                    session.Mode == GameMode.Deck ? "Liar's Deck" : "Liar's Poker", session.Punishment, session.CanStart, session.DeckRule, session.MaxPlayCards);
                 lastLobbyVersion = session.LobbyVersion;
             }
             else if (remote != null)
                 onlineLobby.ShowWaiting(remote.Code, remote.LobbyNames, false,
-                    remote.LobbyMode == GameMode.Deck ? "Liar's Deck" : "Liar's Poker", remote.Punishment, false);
+                    remote.LobbyMode == GameMode.Deck ? "Liar's Deck" : "Liar's Poker", remote.Punishment, false, remote.DeckRule, remote.MaxPlayCards);
         }
 
         void OnlineDisconnected()

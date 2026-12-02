@@ -190,12 +190,15 @@ namespace LiarsDen.Presentation
 
         void ShowReveal(GameView v, Scene s)
         {
-            if (s.Cards == null || s.Cards.Count < 1 || s.Cards.Count > 3 || s.Truth == null || s.Truth.Count != s.Cards.Count) return;
+            if (s.Cards == null || s.Cards.Count < 1 || s.Cards.Count > TableReveal.PlayLimit(v) || s.Truth == null || s.Truth.Count != s.Cards.Count) return;
             bool lied = false;
             for (int i = 0; i < s.Truth.Count; i++) if (!s.Truth[i]) lied = true;
             verdictTitle = lied ? "Lied." : "Truth.";
             verdictColor = lied ? PlaceholderArt.HellRed : PlaceholderArt.Good;
             verdictFooter = lied ? $"<b>{Name(v, s.Accused)}</b> {Pays}." : $"<b>{Name(v, s.Caller)}</b> called it wrong and {Pays}.";
+            bool firstOut = !lied && TableReveal.PlayLimit(v) == 5 && s.Accused >= 0 && s.Accused < v.Players.Length &&
+                v.Players[s.Accused].Participating && v.Players[s.Accused].Alive && v.Players[s.Accused].Cards == 0;
+            if (firstOut) verdictFooter = $"<b>{Name(v, s.Accused)}</b> wins the round. " + verdictFooter;
             deckTitle.text = "Cards on the table…"; deckTitle.color = PlaceholderArt.Bone; deckTitle.fontSize = 26;
             deckFooter.text = ""; deckFooter.gameObject.SetActive(false);
             deckSceneId = s.Id; deckOn = true;

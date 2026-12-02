@@ -4,8 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../Assets/StreamingAssets/phone/phone.js'), 'utf8');
-const uiSource = fs.readFileSync(path.join(__dirname, '../Assets/StreamingAssets/phone/ui.js'), 'utf8');
+const phoneRoot=process.env.RACKET_PHONE_ROOT || path.join(__dirname,'../Assets/StreamingAssets/phone');
+const source = fs.readFileSync(path.join(phoneRoot, 'phone.js'), 'utf8');
+const uiSource = fs.readFileSync(path.join(phoneRoot, 'ui.js'), 'utf8');
 
 function phone() {
   const sockets = [], timers = new Map(), handlers = {}, views = [], metadata = [], options = [], emotes = [], memory = new Map();
@@ -26,14 +27,14 @@ function phone() {
     set innerHTML(value){markup=value;appWrites++;nodes.clear();},onclick:null,querySelector:node};
   class Socket {
     constructor(url) { this.url=url; this.readyState=0; this.sent=[]; sockets.push(this); }
-    send(text) { this.sent.push(JSON.parse(text)); }
+    send(text) { if(this.failSend) throw new Error('Connection unavailable');this.sent.push(JSON.parse(text)); }
     close() { this.readyState=3; this.onclose?.(); }
     open() { this.readyState=1; this.onopen?.(); }
     message(value) { this.onmessage?.({data:JSON.stringify(value)}); }
   }
   const document = {visibilityState:'visible', getElementById:()=>app, addEventListener:(key,fn)=>handlers[key]=fn};
   const context = {
-    window:{LD_ENGINE:{AVATARS:['raccoon']}, LD_UI:{unlock(){}, create(_app,opts){
+    window:{addEventListener:(key,fn)=>handlers[key]=fn,LD_ENGINE:{AVATARS:['raccoon']}, LD_UI:{unlock(){}, create(_app,opts){
       options.push(opts);
       return {role:opts.role, render:(v,meta)=>{views.push(v);metadata.push(meta);}, emote:m=>emotes.push(m), error(){}, dispose(){disposed++;}};
     }}}, document, location:{protocol:'http:',host:'127.0.0.1:3000',search:''},
@@ -60,11 +61,12 @@ function phone() {
     assert.ok(entry,`expected ${delay}ms timer`);
     timers.delete(entry[0]);entry[1].fn();
   };
-  return {app,sockets,timers,views,metadata,options,emotes,click,room,rules,wake,latest,receive,connect,runTimer,node,get appWrites(){return appWrites;},get disposed(){return disposed;}};
+  const browserEvent=(type,event={})=>handlers[type]?.(event);
+  return {app,sockets,timers,views,metadata,options,emotes,click,room,rules,wake,latest,receive,connect,runTimer,node,browserEvent,document,get appWrites(){return appWrites;},get disposed(){return disposed;}};
 }
 
 const ownerLobby=(changes={})=>({op:'lobby',code:'ABCD',mode:'deck',punishment:'moonshine',names:['Phone'],seated:true,
-  fillEmptySeats:true,humans:1,canStart:true,roomControls:true,phoneHost:true,phoneHostName:'Phone',showRules:true,briefing:false,...changes});
+  fillEmptySeats:true,humans:1,canStart:true,roomControls:true,phoneHost:true,phoneHostName:'Phone',showRules:true,briefing:false,deckRule:'standard',...changes});
 const roomState=(changes={})=>({op:'state',role:'player',roomControls:true,phoneHost:true,phoneHostName:'Phone',showRules:false,briefing:false,
   v:{v:1,me:0,hand:['K'],over:false},...changes});
 
@@ -84,6 +86,31 @@ test('only an authoritative phone owner configures the room; changes await serve
   p.receive(ownerLobby({showRules:false}));assert.doesNotMatch(p.node('.phone-room-controls').innerHTML,/data-room="rules" checked/);
   p.room('mode','bad');p.room('punishment','bad');assert.equal(p.latest().sent.length,5);
   assert.ok(p.latest().sent.every(m=>m.op==='hello'||m.op==='room'));
+});
+
+test('Deck presets are authoritative owner-only lobby controls, unavailable during Poker or the briefing',()=>{
+  const p=phone();p.connect();p.receive(ownerLobby());
+  assert.match(p.app.innerHTML,/6 Kings \+ 6 Queens \+ 6 Aces \+ 2 Jokers/);
+  p.room('deck-rule','shifty');assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'configure',deckRule:'shifty'});
+  assert.match(p.node('.phone-room-controls').innerHTML,/data-value="standard" aria-pressed="true"/,'The preset waits for the host snapshot.');
+  p.receive(ownerLobby({deckRule:'shifty'}));assert.match(p.app.innerHTML,/each round assigns 4, 6 and 8 copies/);
+  let count=p.latest().sent.length;p.room('deck-rule','unknown');assert.equal(p.latest().sent.length,count);
+  p.receive(ownerLobby({deckRule:'shifty',phoneHost:false}));p.room('deck-rule','standard');assert.equal(p.latest().sent.length,count);
+  p.receive(ownerLobby({deckRule:'shifty',mode:'poker'}));assert.doesNotMatch(p.app.innerHTML,/Deck preset|Shifty Deck/);
+  p.room('deck-rule','standard');assert.equal(p.latest().sent.length,count);
+  p.receive(ownerLobby({deckRule:'shifty',briefing:true}));p.room('deck-rule','standard');assert.equal(p.latest().sent.length,count);
+  assert.match(p.app.innerHTML,/Look at the TV/);assert.doesNotMatch(p.app.innerHTML,/Deck preset|20 cards/);
+  p.receive(ownerLobby({deckRule:undefined}));assert.match(p.app.innerHTML,/Standard · 20 cards/);
+  assert.doesNotMatch(p.app.innerHTML,/Deck preset · optional/,'Older hosts show the correct Standard composition without an unsupported configure control.');
+});
+
+test('rule metadata reaches private views and survives rematch without becoming a game action',()=>{
+  const p=phone();p.connect();p.receive(roomState({deckRule:'shifty',v:{v:2,me:0,deck:{composition:{K:8,Q:4,A:6,J:2}},hand:['A']}}));
+  assert.equal(p.metadata.at(-1).deckRule,'shifty');assert.equal(p.views.at(-1).deck.composition.K,8);
+  assert.ok(!Object.hasOwn(p.views.at(-1),'deckRule'),'The room setting stays outside the private Core view.');
+  p.receive(ownerLobby({deckRule:'shifty'}));assert.match(p.app.innerHTML,/Shifty Deck/);
+  p.wake();p.latest().open();p.receive(ownerLobby({deckRule:'shifty'}));assert.match(p.app.innerHTML,/Shifty Deck/);
+  assert.ok(p.sockets.flatMap(s=>s.sent).every(m=>m.op==='hello'));
 });
 
 test('start respects readiness and the briefing is only a TV cue until the owner continues',()=>{
@@ -211,6 +238,43 @@ test('silent OPEN connection times out and reconnects with backoff',()=>{
   p.runTimer(1000);assert.equal(p.sockets.length,2);
 });
 
+test('Wi-Fi return and restored Safari pages reconnect immediately with the same identity',()=>{
+  const p=phone();p.connect();const id=p.latest().sent[0].id;
+  p.latest().close();assert.match(p.app.innerHTML,/Reconnecting/);
+  p.browserEvent('online');assert.equal(p.sockets.length,2);
+  assert.ok(![...p.timers.values()].some(timer=>timer.delay===1000),'The obsolete retry must be cancelled.');
+  p.latest().open();assert.equal(p.latest().sent[0].id,id);
+  p.browserEvent('pageshow',{persisted:false});assert.equal(p.sockets.length,2,'Ordinary initial page display is not another reconnect.');
+  p.document.visibilityState='hidden';p.browserEvent('online');p.browserEvent('pageshow',{persisted:true});assert.equal(p.sockets.length,2);
+  p.document.visibilityState='visible';p.browserEvent('pageshow',{persisted:true});assert.equal(p.sockets.length,3);
+  p.latest().open();assert.equal(p.latest().sent[0].id,id);
+  p.receive(ownerLobby());p.click('leave');p.browserEvent('online');p.browserEvent('pageshow',{persisted:true});
+  assert.equal(p.sockets.length,3);assert.equal(p.timers.size,0);
+});
+
+test('stale Deck or Poker callbacks cannot submit actions, emotes, selection or leave a new session',()=>{
+  for(const mode of ['deck','poker']){
+    const p=phone();p.connect();p.receive(roomState({v:{v:1,me:0,mode,hand:mode==='deck'?['K']:[{r:13,s:0}],over:false}}));
+    const stale=p.options.at(-1);p.wake();p.latest().open();p.receive(roomState());
+    const current=p.latest(),before=current.sent.length;
+    stale.send({type:mode==='deck'?'play':'call',idx:[0]});stale.onSelection(2);stale.onEmote('taunt');stale.onLeave();
+    assert.equal(p.latest(),current);assert.equal(current.readyState,1);assert.equal(current.sent.length,before);
+    const previousRound=p.options.at(-1);p.receive(ownerLobby());p.receive(roomState());
+    const roundBefore=current.sent.length;previousRound.send({type:'fold'});previousRound.onSelection(1);previousRound.onEmote('laugh');
+    assert.equal(current.sent.length,roundBefore,'A rematch invalidates the old UI even on the same socket.');
+    p.options.at(-1).send({type:'call'});assert.deepEqual(current.sent.at(-1),{op:'act',a:{type:'call'}});
+  }
+});
+
+test('a socket send failure shows reconnecting and never silently queues a gameplay or room action',()=>{
+  const p=phone();p.connect();p.receive(roomState());const old=p.latest();old.failSend=true;
+  assert.doesNotThrow(()=>p.options.at(-1).send({type:'play',idx:[0]}));
+  assert.equal(old.readyState,3);assert.match(p.app.innerHTML,/Reconnecting/);
+  p.runTimer(1000);p.latest().open();assert.deepEqual(p.latest().sent.map(m=>m.op),['hello']);
+  p.receive(ownerLobby());p.latest().failSend=true;
+  assert.doesNotThrow(()=>p.room('start'));assert.match(p.app.innerHTML,/Reconnecting/,'Failed room requests must not overwrite recovery with a stale lobby.');
+});
+
 test('leave cancels retries, tears down UI and does not reconnect on wake',()=>{
   const p=phone();p.connect();p.receive({op:'state',role:'player',v:{me:0}});
   p.latest().close();assert.equal(p.disposed,1);p.click('leave');p.wake();
@@ -268,7 +332,7 @@ test('host bot mode and connected humans explain lobby readiness; older hosts ke
 
 test('room scores reach game, rematch lobby and reconnect without becoming private view or actions',()=>{
   const p=phone();p.connect();
-  const scores=[{id:11,name:'<b>Friend</b>',emoji:'🦊',wins:2,human:true},{id:3,name:'Lucky Lou',emoji:'🐀',wins:1,human:false}];
+  const scores=[{id:11,name:'<b>Friend</b>',emoji:'🦊',wins:2,human:true,points:7,awards:['Eagle Eye ×2']},{id:3,name:'Lucky Lou',emoji:'🐀',wins:1,human:false,points:4}];
   p.receive({op:'state',role:'player',matches:3,scores,fillEmptySeats:false,v:{v:8,me:0,hand:['K','A']}});
   assert.deepEqual(JSON.parse(JSON.stringify(p.metadata.at(-1).scores)),scores);
   assert.equal(p.metadata.at(-1).matches,3);assert.equal(p.metadata.at(-1).fillEmptySeats,false);
@@ -277,11 +341,14 @@ test('room scores reach game, rematch lobby and reconnect without becoming priva
   assert.match(p.app.innerHTML,/Room leaderboard/);assert.equal(p.node('.waiting-score .score-matches').textContent,'3 games');
   assert.match(p.app.innerHTML,/&lt;b&gt;Friend&lt;\/b&gt;/);assert.doesNotMatch(p.app.innerHTML,/<b>Friend<\/b>/);
   assert.equal(p.node('.waiting-score .score-list [data-score-id="3"] .score-kind').textContent,'House bot');
+  assert.equal(p.node('.waiting-score .score-list [data-score-id="11"] .score-wins').textContent,'7');
+  assert.equal(p.node('.waiting-score .score-list [data-score-id="11"] .score-awards').textContent,'2 wins · Eagle Eye ×2');
   const old=p.latest();p.wake();old.message({op:'lobby',matches:99,scores,names:[]});
   assert.doesNotMatch(p.app.innerHTML,/99 games/);
   p.latest().open();p.receive({op:'state',role:'watch',matches:3,scores,v:{v:1,me:-1,hand:[]}});
   assert.equal(p.options.at(-1).onSelection,null);assert.equal(p.options.at(-1).onEmote,null);
   assert.equal(p.metadata.at(-1).matches,3);
+  assert.deepEqual(JSON.parse(JSON.stringify(p.metadata.at(-1).scores)),scores,'Reconnect preserves bounded public score fields without adding them to a private view.');
   assert.ok(p.sockets.flatMap(s=>s.sent).every(m=>m.op==='hello'));
   p.receive({op:'state',role:'watch',v:{v:2,me:-1,hand:[]}});
   assert.equal(p.metadata.at(-1).scores,undefined);assert.equal(p.metadata.at(-1).matches,undefined);
@@ -316,4 +383,38 @@ test('lobby keepalives reuse leaderboard nodes and score changes never reconnect
   assert.ok(!p.node('.waiting-score .score-list [data-score-id="2"]').classList.contains('score-win'),'Remounting a known room is not another win.');
   p.latest().close();assert.ok(![...p.timers.values()].some(t=>t.delay===1800));
   assert.match(p.app.innerHTML,/Reconnecting/);
+});
+
+test('First Out is an authoritative Deck-only owner choice and survives reconnect as room metadata',()=>{
+  const p=phone();p.connect();p.receive(ownerLobby({maxPlayCards:3}));
+  assert.match(p.app.innerHTML,/Classic \(1–3\)/);assert.match(p.app.innerHTML,/First Out \(up to 5\)/);
+  p.room('play-limit','5');assert.deepEqual(p.latest().sent.at(-1),{op:'room',action:'configure',maxPlayCards:5});
+  assert.match(p.node('.phone-room-controls').innerHTML,/data-value="3" aria-pressed="true"/);
+  p.receive(ownerLobby({maxPlayCards:5}));assert.match(p.app.innerHTML,/survive one final challenge to win the round/);
+  const sent=p.latest().sent.length;
+  for(const value of ['4','0','bad']) p.room('play-limit',value);
+  p.receive(ownerLobby({maxPlayCards:5,phoneHost:false}));p.room('play-limit','3');
+  p.receive(ownerLobby({maxPlayCards:5,mode:'poker'}));p.room('play-limit','3');
+  assert.doesNotMatch(p.app.innerHTML,/First Out|data-room="play-limit"/);
+  p.receive(ownerLobby({maxPlayCards:5,briefing:true}));p.room('play-limit','3');
+  assert.match(p.app.innerHTML,/Look at the TV/);assert.doesNotMatch(p.app.innerHTML,/First Out|data-room="play-limit"/);
+  p.receive(ownerLobby());p.room('play-limit','5');assert.equal(p.latest().sent.length,sent,'Legacy hosts cannot receive an unsupported configure option.');
+  p.receive(ownerLobby({maxPlayCards:5}));p.wake();p.latest().open();p.receive(ownerLobby({maxPlayCards:5}));
+  assert.match(p.app.innerHTML,/First Out/);
+  p.receive(roomState({maxPlayCards:5,v:{v:2,me:0,mode:'deck',deck:{maxPlayCards:5},hand:['K']}}));
+  assert.equal(p.metadata.at(-1).maxPlayCards,5);assert.equal(p.views.at(-1).maxPlayCards,undefined);
+});
+
+test('selection transport uses the latest public game limit, never a stale room setting',()=>{
+  const p=phone();p.connect();
+  p.receive(roomState({maxPlayCards:5,v:{v:1,me:0,mode:'deck',deck:{maxPlayCards:3},hand:['K']}}));
+  const callback=p.options.at(-1).onSelection, sent=p.latest().sent.length;
+  callback(5);assert.equal(p.latest().sent.length,sent);
+  p.receive(roomState({maxPlayCards:3,v:{v:2,me:0,mode:'deck',deck:{maxPlayCards:5},hand:['K']}}));
+  assert.equal(p.options.at(-1).onSelection,callback);callback(5);
+  assert.deepEqual(p.latest().sent.at(-1),{op:'choice',count:5});
+  const count=p.latest().sent.length;callback(6);callback(4.5);assert.equal(p.latest().sent.length,count);
+  p.receive(roomState({v:{v:3,me:0,mode:'poker',hand:[]}}));callback(2);assert.equal(p.latest().sent.length,count);
+  callback(1);assert.deepEqual(p.latest().sent.at(-1),{op:'choice',count:1});
+  p.receive(roomState({v:{v:4,me:0,mode:'deck',deck:{},hand:[]}}));callback(5);assert.equal(p.latest().sent.length,count+1);
 });

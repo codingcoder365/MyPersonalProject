@@ -20,6 +20,8 @@ namespace LiarsDen.Net
         static readonly IReadOnlyList<ScoreEntry> EmptyScores = System.Array.AsReadOnly(new ScoreEntry[0]);
 
         public GameView LatestView { get; private set; }
+        public string DeckRule { get; private set; } = "standard";
+        public int MaxPlayCards { get; private set; } = 3;
         public string Role { get; private set; } = "watch";
         public string Punishment { get; private set; } = "revolver";
         public string Code { get; private set; } = "";
@@ -80,8 +82,10 @@ namespace LiarsDen.Net
                     int you = ViewReader.Integer(ViewReader.Required(d, "you"), "you", 0, int.MaxValue);
                     if (Code.Length != 0 && code != Code) throw ViewReader.Bad("welcome room");
                     var phone = ReadPhoneMetadata(d);
+                    string deckRule = ReadDeckRule(d);
+                    int maximum = ViewReader.ReadMaxPlayCards(d);
                     Code = code; You = you; Connected = true; LastError = null; Version++;
-                    ApplyPhoneMetadata(phone);
+                    ApplyPhoneMetadata(phone); DeckRule = deckRule; MaxPlayCards = maximum;
                     Welcomed?.Invoke(); return true;
                 }
                 if (op == "reject" || op == "replaced")
@@ -125,6 +129,9 @@ namespace LiarsDen.Net
                     if ((role == "watch") != (view.Me < 0)) throw ViewReader.Bad("role/view privacy");
                     int[] choices = ReadChoices(d, view);
                     var metadata = ReadRoomMetadata(d);
+                    if (view.Deck != null && view.Deck.Composition.IsStandard != (metadata.DeckRule == "standard"))
+                        throw ViewReader.Bad("deck rule/composition mismatch");
+                    if (view.Deck != null && view.Deck.MaxPlayCards != metadata.MaxPlayCards) throw ViewReader.Bad("play limit/view mismatch");
                     if (LatestView != null && view.Version < LatestView.Version) return false;
                     if (LatestView == null || view.Version != LatestView.Version || view.Me != LatestView.Me) pending = false;
                     if (!view.MyTurn || LatestView == null || !SameChoiceContext(LatestView, view)) lastChoice = 0;
@@ -144,10 +151,13 @@ namespace LiarsDen.Net
             var v = LatestView;
             if (v.Mode == GameMode.Deck)
             {
-                if (action.Type != ActionType.Play && action.Type != ActionType.Liar) return false;
+                bool final = v.Deck != null && v.Deck.FinalClaim >= 0;
+                if (action.Type == ActionType.Accept) { if (!final) return false; }
+                else if (action.Type != ActionType.Play && action.Type != ActionType.Liar) return false;
+                if (final && action.Type == ActionType.Play) return false;
                 if (action.Type == ActionType.Play)
                 {
-                    if (action.Indices == null || action.Indices.Length < 1 || action.Indices.Length > 3) return false;
+                    if (action.Indices == null || action.Indices.Length < 1 || action.Indices.Length > (v.Deck?.MaxPlayCards ?? 3)) return false;
                     var distinct = new HashSet<int>();
                     foreach (int i in action.Indices) if (i < 0 || i >= v.Hand.Count || !distinct.Add(i)) return false;
                 }
@@ -166,8 +176,9 @@ namespace LiarsDen.Net
 
         public bool SendChoice(int count)
         {
-            if (count < 0 || count > 3 || !Connected || closed) return false;
-            if (count > 0 && (!CanAct || count > LatestView.Hand.Count || (LatestView.Mode == GameMode.Poker && count > 1))) return false;
+            if (count < 0 || count > 5 || !Connected || closed) return false;
+            if (count > 0 && (!CanAct || count > LatestView.Hand.Count || count > (LatestView.Mode == GameMode.Deck ? LatestView.Deck?.MaxPlayCards ?? 3 : 1))) return false;
+            if (count > 0 && LatestView.Mode == GameMode.Deck && LatestView.Deck?.FinalClaim >= 0) return false;
             if (count == lastChoice) return true;
             if (Role != "player") return false;
             int previous = lastChoice; lastChoice = count;
@@ -201,13 +212,15 @@ namespace LiarsDen.Net
             public int Matches;
             public IReadOnlyList<ScoreEntry> Scores;
             public PhoneMetadata Phone;
+            public string DeckRule;
+            public int MaxPlayCards;
         }
 
         static RoomMetadata ReadRoomMetadata(Dictionary<string, object> d)
         {
             var result = new RoomMetadata { Fill = !d.ContainsKey("fillEmptySeats") || ViewReader.Boolean(d["fillEmptySeats"], "fillEmptySeats"),
                 Matches = d.ContainsKey("matches") ? ViewReader.Integer(d["matches"], "matches", 0, int.MaxValue) : 0, Scores = EmptyScores,
-                Phone = ReadPhoneMetadata(d) };
+                Phone = ReadPhoneMetadata(d), DeckRule = ReadDeckRule(d), MaxPlayCards = ViewReader.ReadMaxPlayCards(d) };
             if (!d.ContainsKey("scores")) return result;
             var rows = new List<ScoreEntry>();
             var ids = new HashSet<int>();
@@ -216,14 +229,26 @@ namespace LiarsDen.Net
             {
                 var row = ViewReader.Object(raw, "score");
                 foreach (var key in row.Keys)
-                    if (key != "id" && key != "name" && key != "emoji" && key != "wins" && key != "human") throw ViewReader.Bad("score field");
+                    if (key != "id" && key != "name" && key != "emoji" && key != "wins" && key != "human" && key != "points" && key != "awards")
+                        throw ViewReader.Bad("score field");
                 int id = ViewReader.Integer(ViewReader.Required(row, "id"), "score id", 1, int.MaxValue);
                 if (!ids.Add(id)) throw ViewReader.Bad("duplicate score id");
                 int wins = ViewReader.Integer(ViewReader.Required(row, "wins"), "wins", 0, result.Matches);
                 totalWins += wins;
+                // Optional (older hosts omit them): placement points are bounded per finished match; awards are short titles.
+                long maxPoints = (long)result.Matches * SessionScores.MaxPointsPerIdentityPerMatch;
+                int points = row.ContainsKey("points")
+                    ? ViewReader.Integer(row["points"], "score points", 0, (int)Math.Min(int.MaxValue, maxPoints)) : 0;
+                List<string> awards = null;
+                if (row.ContainsKey("awards"))
+                {
+                    awards = new List<string>();
+                    foreach (var award in ViewReader.Array(row["awards"], "score awards", SessionScores.MaxAwardsPerRow))
+                        awards.Add(ViewReader.Text(award, "score award", 40));
+                }
                 rows.Add(new ScoreEntry(id, ViewReader.Text(ViewReader.Required(row, "name"), "score name", 80),
                     ViewReader.Text(ViewReader.Required(row, "emoji"), "score emoji", 32), wins,
-                    ViewReader.Boolean(ViewReader.Required(row, "human"), "score human")));
+                    ViewReader.Boolean(ViewReader.Required(row, "human"), "score human"), points, awards?.AsReadOnly()));
             }
             if (totalWins > result.Matches) throw ViewReader.Bad("score total");
             result.Scores = rows.AsReadOnly();
@@ -231,9 +256,9 @@ namespace LiarsDen.Net
         }
 
         void ApplyRoomMetadata(RoomMetadata value)
-        { FillEmptySeats = value.Fill; Matches = value.Matches; Scores = value.Scores; ApplyPhoneMetadata(value.Phone); }
+        { DeckRule = value.DeckRule; MaxPlayCards = value.MaxPlayCards; FillEmptySeats = value.Fill; Matches = value.Matches; Scores = value.Scores; ApplyPhoneMetadata(value.Phone); }
         void ResetRoomMetadata()
-        { FillEmptySeats = true; Matches = LobbyHumans = 0; LobbyCanStart = false; Scores = EmptyScores; ResetPhoneMetadata(); }
+        { DeckRule = "standard"; MaxPlayCards = 3; FillEmptySeats = true; Matches = LobbyHumans = 0; LobbyCanStart = false; Scores = EmptyScores; ResetPhoneMetadata(); }
 
         bool Send(string text)
         {
@@ -243,6 +268,13 @@ namespace LiarsDen.Net
         bool Fail(string reason) { LastError = reason; Version++; ErrorReceived?.Invoke(reason); return false; }
         static string RoomCode(object raw)
         { string s = ViewReader.Text(raw, "room code", 4); if (s.Length != 4 || s != Protocol.CleanCode(s)) throw ViewReader.Bad("room code"); return s; }
+        static string ReadDeckRule(Dictionary<string, object> d)
+        {
+            if (!d.ContainsKey("deckRule")) return "standard";
+            string rule = ViewReader.Text(d["deckRule"], "deck rule", 16);
+            if (rule != "standard" && rule != "shifty") throw ViewReader.Bad("deck rule");
+            return rule;
+        }
         static string ReadPunishment(Dictionary<string, object> d)
         {
             if (!d.ContainsKey("punishment")) return "revolver";
@@ -256,7 +288,7 @@ namespace LiarsDen.Net
             if (!d.TryGetValue("choices", out var raw)) return result;
             var values = ViewReader.Array(raw, "selection counts", 4);
             if (values.Count != 4) throw ViewReader.Bad("selection counts");
-            int maximum = view.Mode == GameMode.Deck ? 3 : 1;
+            int maximum = view.Mode == GameMode.Deck ? view.Deck?.MaxPlayCards ?? 3 : 1;
             for (int i = 0; i < 4; i++) result[i] = ViewReader.Integer(values[i], "selection count", 0, maximum);
             return result;
         }

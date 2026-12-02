@@ -35,7 +35,7 @@ namespace LiarsDen.Presentation
         CanvasGroup tableLayerGroup;
         bool focus;
         GameMode? readoutMode;
-        Text house, message, readoutTitle, readoutClaim, pileLabel, toastText;
+        Text house, message, readoutTitle, readoutClaim, deckComposition, pileLabel, toastText;
         Text room;
         CanvasGroup toastGroup, bangGroup;
         RectTransform bangRoot;
@@ -81,6 +81,9 @@ namespace LiarsDen.Presentation
             pileLabel.rectTransform.sizeDelta = new Vector2(88, 112);
             readoutClaim = Ui.Label(readout, "Claim", "", 22, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
             readoutClaim.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(650, 30));
+            deckComposition = Ui.Label(readout,"Deck Composition","",17,PlaceholderArt.Bone,TextAnchor.MiddleCenter);
+            deckComposition.rectTransform.Place(Vector2.one*.5f,new Vector2(.5f,1),new Vector2(0,-130),new Vector2(650,26));
+            deckComposition.supportRichText = false;
 
             // Name plates on the table edge, speech bubbles over heads.
             for (int i = 0; i < 4; i++)
@@ -199,7 +202,12 @@ namespace LiarsDen.Presentation
         {
             house.text = $"The House: “{Ui.Esc(v.House)}”";
             message.text = Ui.FixYou(Ui.Esc(PunishmentSettings.PresentMessage(v.Message)));
-            message.enabled = v.Me < 0 && v.Scene == null && !v.Over && (v.Mode == GameMode.Poker || v.Deck?.Last == null);
+            // An accepted First Out finish retains Last while the fresh deal is scheduled.
+            // Only this explicit public winner opens the notice; reveal/pull scenes retain their own timing.
+            bool roundWon = v.Mode == GameMode.Deck && v.Phase == Phase.Busy && v.Deck != null
+                && v.Deck.RoundWinner >= 0 && v.Deck.RoundWinner < v.Players.Length;
+            message.enabled = v.Me < 0 && v.Scene == null && !v.Over
+                && (v.Mode == GameMode.Poker || v.Deck?.Last == null || roundWon);
             RenderPlates(v);
             RenderReadout(v);
         }
@@ -273,6 +281,7 @@ namespace LiarsDen.Presentation
             if (revealing) return;
             foreach (var c in readoutCards) c.gameObject.SetActive(false);
             pileLabel.gameObject.SetActive(false);
+            deckComposition.gameObject.SetActive(v.Mode == GameMode.Deck && v.Deck != null);
             if (v.Mode == GameMode.Deck)
             {
                 var d = v.Deck;
@@ -283,6 +292,10 @@ namespace LiarsDen.Presentation
                     return;
                 }
                 readoutTitle.text = "TABLE · " + Names.DeckPlural(d.Table).ToUpperInvariant();
+                var composition = d.Composition;
+                int kings = composition == null ? 6 : composition.Kings, queens = composition == null ? 6 : composition.Queens,
+                    aces = composition == null ? 6 : composition.Aces;
+                deckComposition.text = $"Full 20-card deck: {kings} Kings · {queens} Queens · {aces} Aces · 2 Jokers (wild)";
                 readoutCards[0].gameObject.SetActive(true);
                 readoutCards[0].ShowFace(d.Table);
                 pileLabel.gameObject.SetActive(d.Pile > 0);

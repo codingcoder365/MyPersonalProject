@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace LiarsDen.Core
@@ -11,6 +12,8 @@ namespace LiarsDen.Core
         public static bool Forfeit(Game g, IList<int> seats, long now)
         {
             if (g == null || g.Over || seats == null) return false;
+            int unfinishedClaim = (g.Phase == Phase.Turn || g.Wait != null &&
+                (g.Wait.Kind == WaitKind.Turn || g.Wait.Kind == WaitKind.Bot)) ? EmptyHandClaim(g) : -1;
             var departed = new HashSet<int>();
             foreach (int id in seats)
             {
@@ -18,6 +21,7 @@ namespace LiarsDen.Core
                 var p = g.Players[id];
                 if (!p.Participating || !p.Alive || !departed.Add(id)) continue;
                 p.Alive = false;
+                p.OutRound = Math.Max(1, g.RoundNumber);
                 p.Hand.Clear();
                 if (g.Poker != null)
                 {
@@ -26,9 +30,23 @@ namespace LiarsDen.Core
                 }
             }
             if (departed.Count == 0) return false;
+            if (g.Deck != null && departed.Contains(g.Deck.RoundWinner)) g.Deck.RoundWinner = -1;
             g.Now = now;
             g.Version++;
             if (CheckOver(g)) return true;
+
+            // A final claimant who leaves before the decision cannot win that round, nor leave
+            // the next player choosing against a dead seat. Already-revealed calls keep their queue.
+            if (unfinishedClaim >= 0 && departed.Contains(unfinishedClaim))
+            {
+                g.Scene = null;
+                g.Deck.Last = null;
+                g.Turn = NextAlive(g, unfinishedClaim);
+                g.Message = "The final claimant left the table. Dealing a fresh round.";
+                Schedule(g, Timing.AllFold, WaitKind.Round);
+                g.Wait.Starter = g.Turn;
+                return true;
+            }
 
             // A departing victim cannot later receive the already-scheduled hidden pull outcome.
             if (g.Scene != null && g.Scene.Kind == SceneKind.Pull && departed.Contains(g.Scene.Pid))

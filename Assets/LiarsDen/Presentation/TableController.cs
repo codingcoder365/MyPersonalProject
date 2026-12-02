@@ -164,6 +164,8 @@ namespace LiarsDen.Presentation
             lobby.Build(canvasRoot);
             lobby.OnModeChanged = m => { if (CanEditDesktopLobby) session.Mode = m; };
             lobby.OnFillEmptySeatsChanged = fill => { if (CanEditDesktopLobby) session.FillEmptySeats = fill; };
+            lobby.OnDeckRuleChanged = rule => { if (CanEditDesktopLobby) session.DeckRule = rule; };
+            lobby.OnMaxPlayCardsChanged = value => { if (CanEditDesktopLobby) session.MaxPlayCards = value; };
             lobby.OnPunishmentChanged = value =>
             {
                 if (!CanEditDesktopLobby) return;

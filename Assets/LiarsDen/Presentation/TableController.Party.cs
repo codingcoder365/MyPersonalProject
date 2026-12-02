@@ -68,7 +68,7 @@ namespace LiarsDen.Presentation
             {
                 roomInvite.Close();
                 lobby.SetVisible(false);
-                quickRules.Show(session.Mode, session.Punishment, session.PhoneHostName);
+                quickRules.Show(session.Mode, session.Punishment, session.PhoneHostName, session.DeckRule, session.MaxPlayCards);
             }
             else
             {

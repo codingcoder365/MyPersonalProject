@@ -23,8 +23,10 @@ namespace LiarsDen.Core
         /// With <paramref name="fillBots"/> false, at least two humans are required and other slots stay inactive.
         /// Pass a seeded <paramref name="rng"/> for deterministic games (tests, replays).
         /// </summary>
-        public static Game Create(GameMode mode, IList<HumanSeat> humans, long now, Random rng = null, bool fillBots = true)
+        public static Game Create(GameMode mode, IList<HumanSeat> humans, long now, Random rng = null, bool fillBots = true, DeckRule deckRule = DeckRule.Standard, int maxPlayCards = 3)
         {
+            if (!Enum.IsDefined(typeof(DeckRule), deckRule)) throw new ArgumentOutOfRangeException(nameof(deckRule));
+            if (maxPlayCards != 3 && maxPlayCards != 5) throw new ArgumentOutOfRangeException(nameof(maxPlayCards));
             rng = rng ?? new Random();
             var players = new List<Player>(4);
             int count = humans == null ? 0 : Math.Min(4, humans.Count);
@@ -66,6 +68,8 @@ namespace LiarsDen.Core
             var g = new Game
             {
                 Mode = mode,
+                DeckRule = mode == GameMode.Deck ? deckRule : DeckRule.Standard,
+                MaxPlayCards = mode == GameMode.Deck ? maxPlayCards : 3,
                 Players = players.ToArray(),
                 Rng = rng,
                 Now = now,
@@ -254,6 +258,7 @@ namespace LiarsDen.Core
             if (dead)
             {
                 p.Alive = false;
+                p.OutRound = Math.Max(1, g.RoundNumber);
                 p.Hand = new List<Card>();
                 PlayFx(g, FxKind.Bang);
                 g.Message = $"{p.Name} is dead.";
@@ -261,6 +266,7 @@ namespace LiarsDen.Core
             else
             {
                 if (g.Mode == GameMode.Deck) p.Gun.Shots++;
+                p.ShotsSurvived++;
                 PlayFx(g, FxKind.Click);
                 g.Message = $"{p.Name} survives.";
             }

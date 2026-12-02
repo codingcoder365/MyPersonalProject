@@ -36,13 +36,32 @@ namespace LiarsDen.Steam.Tests
         [Test]
         public void LobbyFilterSeparatesThisGameProtocolAndDevelopmentScope()
         {
-            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "2", "development-480", 480, 4, 2, "ABCD"), Is.True);
-            Assert.That(SteamPacketPolicy.MatchesLobby("spacewar", "2", "development-480", 480, 4, 2, "ABCD"), Is.False);
+            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "3", "development-480", 480, 4, 2, "ABCD"), Is.True);
+            Assert.That(SteamPacketPolicy.MatchesLobby("spacewar", "3", "development-480", 480, 4, 2, "ABCD"), Is.False);
             Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "1", "development-480", 480, 4, 2, "ABCD"), Is.False);
-            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "2", "app-12345", 480, 4, 2, "ABCD"), Is.False);
-            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "2", "development-480", 480, 20, 2, "ABCD"), Is.False);
-            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "2", "development-480", 480, 4, 5, "ABCD"), Is.False);
-            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "2", "development-480", 480, 4, 2, "abcd"), Is.False);
+            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "3", "app-12345", 480, 4, 2, "ABCD"), Is.False);
+            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "3", "development-480", 480, 20, 2, "ABCD"), Is.False);
+            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "3", "development-480", 480, 4, 5, "ABCD"), Is.False);
+            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, "3", "development-480", 480, 4, 2, "abcd"), Is.False);
+        }
+
+        [TestCase("1", (byte)1)]
+        [TestCase("2", (byte)2)]
+        [TestCase("4", (byte)4)]
+        public void MismatchedSchemaVersionsCannotDiscoverOrSendPackets(string advertisedVersion, byte packetVersion)
+        {
+            Assert.That(SteamPacketPolicy.ProtocolVersion, Is.EqualTo("3"));
+            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, advertisedVersion,
+                SteamPacketPolicy.Scope(480), 480, 4, 2, "ABCD"), Is.False,
+                "Older strict readers reject deck composition; do not offer them as compatible rooms.");
+            Assert.That(SteamPacketPolicy.MatchesLobby(SteamPacketPolicy.ProjectId, advertisedVersion,
+                SteamPacketPolicy.Scope(12345), 12345, 4, 2, "ABCD"), Is.False);
+            var packet = SteamPacketPolicy.EncodeJson("{\"op\":\"hello\"}");
+            Assert.That(packet[3], Is.EqualTo(3));
+            Assert.That(SteamPacketPolicy.TryDecode(packet, out _, out _), Is.True);
+            packet[3] = packetVersion;
+            Assert.That(SteamPacketPolicy.TryDecode(packet, out _, out _), Is.False,
+                "The transport also rejects stale direct packets, not only browser discovery.");
         }
 
         [Test]
@@ -85,9 +104,9 @@ namespace LiarsDen.Steam.Tests
         public void InvalidHeadersKindsAndOversizedPacketsAreRejected()
         {
             var packet = SteamPacketPolicy.EncodeJson("{}");
-            packet[3] = 3;
+            packet[3] = 99;
             Assert.That(SteamPacketPolicy.TryDecode(packet, out _, out _), Is.False);
-            packet[3] = 2; packet[4] = 255;
+            packet[3] = SteamPacketPolicy.WireVersion; packet[4] = 255;
             Assert.That(SteamPacketPolicy.TryDecode(packet, out _, out _), Is.False);
             Assert.That(SteamPacketPolicy.TryDecode(new byte[SteamPacketPolicy.MaxJsonBytes + 6], out _, out _), Is.False);
             Assert.That(SteamPacketPolicy.EncodeVoice(new byte[SteamPacketPolicy.MaxVoiceBytes + 1]), Is.Null);

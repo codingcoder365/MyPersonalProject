@@ -19,15 +19,20 @@ namespace LiarsDen.Presentation
         InputField playerName;
         Text status, error, emptyTitle, emptyHint, roomCode, roomRules, waitingHint;
         Text eyebrow;
-        Button refresh, create, quickMatch, start, bots, leave;
+        Button refresh, create, quickMatch, start, bots, leave, deckRuleButton, maxPlayButton;
         readonly Text[] seatNames = new Text[4], seatRoles = new Text[4];
         readonly Image[] seatStripes = new Image[4];
         readonly List<Button> joinButtons = new List<Button>();
         ScrollRect scroll;
         bool busy, waitingRoom, owner, startAllowed, matching;
+        bool deckMode;
+        string shownDeckRule = "standard";
+        int shownMaxPlayCards = 3;
 
         public Action OnRefresh, OnCreate, OnQuickMatch, OnStart, OnBots, OnLeave;
         public Action<ulong> OnJoin;
+        public Action<string> OnDeckRuleChanged;
+        public Action<int> OnMaxPlayCardsChanged;
         public string PlayerName => CleanPlayerName(playerName != null ? playerName.text : "Player");
 
         public void Build(RectTransform canvasRoot)
@@ -82,6 +87,14 @@ namespace LiarsDen.Presentation
                 () => OnStart?.Invoke(), 31);
             Place(start, -465, 38, 330, 74);
             waitingHint = Label(body, "WaitingHint", "", 24, Quiet, -465, -90, 330, 150);
+            deckRuleButton = Ui.Button(body,"DeckRule","Standard · 20 cards",new Color(1,1,1,.09f),PlaceholderArt.Bone,
+                () => { if (root.gameObject.activeInHierarchy && waitingRoom && owner && deckMode && !busy && !matching)
+                    OnDeckRuleChanged?.Invoke(shownDeckRule == "shifty" ? "standard" : "shifty"); },18);
+            Place(deckRuleButton,-465,-134,330,38);
+            maxPlayButton = Ui.Button(body,"MaxPlayCards","Classic (1–3)",new Color(1,1,1,.09f),PlaceholderArt.Bone,
+                () => { if (root.gameObject.activeInHierarchy && waitingRoom && owner && deckMode && !busy && !matching)
+                    OnMaxPlayCardsChanged?.Invoke(shownMaxPlayCards == 5 ? 3 : 5); },19);
+            Place(maxPlayButton,-465,-179,330,38);
             status = Label(body, "ConnectionStatus", "", 21, Quiet, -465, -228, 330, 70);
             status.supportRichText = false; // Search status contains authenticated players' arbitrary display names.
             leave = Ui.Button(body, "LeaveOnline", "Back", new Color(1, 1, 1, .09f), PlaceholderArt.Bone,
@@ -171,8 +184,10 @@ namespace LiarsDen.Presentation
             RefreshControls();
         }
 
-        public void ShowWaiting(string code, IReadOnlyList<string> names, bool isHost, string mode, string punishment, bool canStart)
+        public void ShowWaiting(string code, IReadOnlyList<string> names, bool isHost, string mode, string punishment, bool canStart,string deckRule = "standard",int maxPlayCards = 3)
         {
+            deckMode = mode == null || mode.IndexOf("poker",StringComparison.OrdinalIgnoreCase) < 0;
+            shownDeckRule = deckRule == "shifty" ? "shifty" : "standard"; shownMaxPlayCards = maxPlayCards == 5 ? 5 : 3;
             if (root == null) return;
             waitingRoom = true; owner = isHost; startAllowed = canStart;
             browser.gameObject.SetActive(false); waiting.gameObject.SetActive(true);
@@ -242,13 +257,17 @@ namespace LiarsDen.Presentation
         void RefreshControls()
         {
             if (root == null) return;
+            Ui.SetButton(deckRuleButton,shownDeckRule == "shifty" ? "Shifty Deck · 4 / 6 / 8 + 2 Jokers" : "Standard · 6K / 6Q / 6A + 2 Jokers",waitingRoom && owner && deckMode && !busy && !matching,waitingRoom && deckMode);
+            Ui.SetButton(maxPlayButton,shownMaxPlayCards == 5 ? "First Out (up to 5)" : "Classic (1–3)",waitingRoom && owner && deckMode && !busy && !matching,waitingRoom && deckMode);
             create.gameObject.SetActive(!waitingRoom); quickMatch.gameObject.SetActive(!waitingRoom); bots.gameObject.SetActive(!waitingRoom);
             start.gameObject.SetActive(waitingRoom && owner);
             create.interactable = quickMatch.interactable = bots.interactable = refresh.interactable = !busy && !matching;
             start.interactable = !busy && startAllowed;
             playerName.interactable = !busy && !waitingRoom && !matching;
-            waitingHint.rectTransform.anchoredPosition = new Vector2(-465, waitingRoom ? -90 : -157);
-            waitingHint.rectTransform.sizeDelta = new Vector2(330, waitingRoom ? 145 : 80);
+            waitingHint.rectTransform.anchoredPosition = new Vector2(-465, waitingRoom ? deckMode ? -57 : -90 : -157);
+            waitingHint.rectTransform.sizeDelta = new Vector2(330, waitingRoom ? deckMode ? 95 : 145 : 80);
+            status.rectTransform.anchoredPosition = new Vector2(-465,waitingRoom && deckMode ? -237 : -228);
+            status.rectTransform.sizeDelta = new Vector2(330,waitingRoom && deckMode ? 58 : 70);
             foreach (var button in joinButtons) if (button != null) button.interactable = !busy && !matching;
             Ui.SetButton(leave, matching ? "Cancel search" : waitingRoom ? "Leave table" : "Back", true);
             Ui.SetButton(refresh, busy ? "Working…" : "Refresh", !busy && !matching);

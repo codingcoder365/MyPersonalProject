@@ -14,11 +14,13 @@ namespace LiarsDen.Presentation
         {
             public RectTransform Root;
             public Image Background, Accent, Face;
-            public Text Rank, Name, Wins, Gain, Kind;
+            public Text Rank, Name, Wins, Gain, Kind, Unit, Detail;
             public ScoreEntry Score;
             public Vector2 From, To;
             public float Elapsed = 1f;
             public bool Moving, Award;
+            public int DetailIndex;
+            public float DetailElapsed;
         }
         readonly Dictionary<int, Row> rows = new Dictionary<int, Row>();
         readonly Dictionary<string, Sprite> portraits = new Dictionary<string, Sprite>();
@@ -63,7 +65,15 @@ namespace LiarsDen.Presentation
             var ids = new HashSet<int>();
             foreach (var score in scores)
                 if (score != null && score.Id > 0 && ids.Add(score.Id)) sorted.Add(score);
-            sorted.Sort((a, b) => { int wins = b.Wins.CompareTo(a.Wins); return wins != 0 ? wins : a.Id.CompareTo(b.Id); });
+            // Placement points rank first, then wins (older hosts send wins only, so points are all zero).
+            sorted.Sort((a, b) =>
+            {
+                int points = b.Points.CompareTo(a.Points);
+                if (points != 0) return points;
+                int wins = b.Wins.CompareTo(a.Wins);
+                return wins != 0 ? wins : a.Id.CompareTo(b.Id);
+            });
+            bool usePoints = sorted.Exists(s => s.Points > 0);
             if (sorted.Count > maximum) sorted.RemoveRange(maximum, sorted.Count - maximum);
             ids.Clear(); foreach (var score in sorted) ids.Add(score.Id);
             var removed = new List<int>();
@@ -77,7 +87,8 @@ namespace LiarsDen.Presentation
                 bool existed = rows.TryGetValue(score.Id, out var row);
                 if (!existed) { row = MakeRow(score.Id); rows.Add(score.Id, row); }
                 var target = new Vector2(0, -HeaderHeight - rank * Pitch);
-                int gained = existed ? score.Wins - row.Score.Wins : 0;
+                int gained = existed ? score.Points - row.Score.Points : 0;
+                if (existed && gained == 0) gained = score.Wins - row.Score.Wins;
                 bool moved = existed && row.To != target;
                 bool award = primed && matches > Matches && gained > 0;
                 bool changed = !existed || moved || gained != 0;
@@ -101,7 +112,10 @@ namespace LiarsDen.Presentation
                 row.Rank.text = (rank + 1).ToString();
                 row.Rank.color = rank == 0 ? PlaceholderArt.Brass : new Color(.65f, .70f, .67f);
                 row.Name.text = score.Name ?? ""; // Rich text is disabled: names remain literal.
-                row.Wins.text = Mathf.Max(0, score.Wins).ToString();
+                int shown = usePoints ? score.Points : score.Wins;
+                row.Wins.text = Mathf.Max(0, shown).ToString();
+                row.Unit.text = usePoints ? (shown == 1 ? "pt" : "pts") : "wins";
+                SetDetail(row, usePoints);
                 row.Kind.text = score.Human ? "" : score.Emoji == "😈" ? "HOUSE" : "BOT";
                 row.Kind.enabled = !row.Award;
                 row.Face.sprite = Portrait(score.Emoji);
@@ -114,6 +128,26 @@ namespace LiarsDen.Presentation
             float height = HeaderHeight + sorted.Count * Pitch;
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
             layout.minHeight = layout.preferredHeight = height;
+        }
+
+        static void SetDetail(Row row, bool usePoints)
+        {
+            var score = row.Score;
+            var detail = new List<string>();
+            if (usePoints && score.Wins > 0) detail.Add(score.Wins + (score.Wins == 1 ? " win" : " wins"));
+            int count = score.Awards == null ? 0 : score.Awards.Count;
+            if (count > 0)
+            {
+                row.DetailIndex %= count;
+                string title = score.Awards[row.DetailIndex];
+                if (!string.IsNullOrEmpty(title)) detail.Add(title + (count > 1 ? " (" + (row.DetailIndex + 1) + "/" + count + ")" : ""));
+            }
+            else row.DetailIndex = 0;
+            row.Detail.text = string.Join("  ·  ", detail);
+            bool twoLines = row.Detail.text.Length > 0;
+            row.Name.rectTransform.offsetMin = new Vector2(108, twoLines ? -4 : -22);
+            row.Name.rectTransform.offsetMax = new Vector2(-120, twoLines ? 26 : 22);
+            row.Detail.enabled = twoLines;
         }
 
         Row MakeRow(int id)
@@ -140,8 +174,16 @@ namespace LiarsDen.Presentation
             row.Kind.rectTransform.Place(Vector2.one, Vector2.one, new Vector2(-78, -16), new Vector2(38, 24));
             row.Wins = Ui.Label(root, "Wins", "", 30, PlaceholderArt.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
             row.Wins.rectTransform.Place(Vector2.one, Vector2.one, new Vector2(-22, -1), new Vector2(46, 36));
-            var winsLabel = Ui.Label(root, "Wins label", "wins", 13, new Color(.70f, .72f, .65f));
-            winsLabel.rectTransform.Place(Vector2.one, Vector2.one, new Vector2(-22, -33), new Vector2(46, 18));
+            row.Unit = Ui.Label(root, "Wins label", "wins", 13, new Color(.70f, .72f, .65f));
+            row.Unit.rectTransform.Place(Vector2.one, Vector2.one, new Vector2(-22, -33), new Vector2(46, 18));
+            row.Detail = Ui.Label(root, "Detail", "", 14, PlaceholderArt.Brass, TextAnchor.MiddleLeft);
+            row.Detail.supportRichText = false;
+            row.Detail.horizontalOverflow = HorizontalWrapMode.Wrap;
+            row.Detail.verticalOverflow = VerticalWrapMode.Truncate;
+            row.Detail.resizeTextForBestFit = true; row.Detail.resizeTextMinSize = 11; row.Detail.resizeTextMaxSize = 14;
+            row.Detail.rectTransform.anchorMin = new Vector2(0, .5f); row.Detail.rectTransform.anchorMax = new Vector2(1, .5f);
+            row.Detail.rectTransform.offsetMin = new Vector2(108, -26); row.Detail.rectTransform.offsetMax = new Vector2(-82, -4);
+            row.Detail.enabled = false;
             row.Gain = Ui.Label(root, "Gain", "", 21, PlaceholderArt.Good, TextAnchor.MiddleCenter, FontStyle.Bold);
             row.Gain.rectTransform.Place(Vector2.one, Vector2.one, new Vector2(-67, -10), new Vector2(40, 30));
             return row;
@@ -172,6 +214,16 @@ namespace LiarsDen.Presentation
         {
             foreach (var row in rows.Values)
             {
+                // One legible award at a time on the shared screen; metadata keepalives do not reset it.
+                if (row.Score != null && row.Score.Awards != null && row.Score.Awards.Count > 1)
+                {
+                    row.DetailElapsed += Time.unscaledDeltaTime;
+                    if (row.DetailElapsed >= 3f)
+                    {
+                        row.DetailElapsed %= 3f; row.DetailIndex++;
+                        SetDetail(row, row.Unit.text != "wins");
+                    }
+                }
                 if (!row.Moving) continue;
                 row.Elapsed = Mathf.Min(MoveSeconds, row.Elapsed + Time.unscaledDeltaTime);
                 float t = row.Elapsed / MoveSeconds;

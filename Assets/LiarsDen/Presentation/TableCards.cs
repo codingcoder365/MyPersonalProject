@@ -23,7 +23,7 @@ namespace LiarsDen.Presentation
         readonly List<SpriteRenderer> spareFlyers = new List<SpriteRenderer>();
         readonly int[] seatCount = new int[4];
         readonly int[] laidOutCount = { -1, -1, -1, -1 };
-        int pileCount, lastPile, lastDealEvent = -1;
+        int pileCount, lastPile, lastDealEvent = -1, selectionLimit = 3;
         bool seatMotion;
         int artRevision = -1;
         float impactTime = 1, danger, impactWeight = 1;
@@ -56,7 +56,7 @@ namespace LiarsDen.Presentation
         public void SetSelectedCount(int seat, int count)
         {
             if (seat < 0 || seat >= selectedCounts.Length) return;
-            selectedCounts[seat] = Mathf.Clamp(count, 0, Mathf.Min(3, seatCount[seat]));
+            selectedCounts[seat] = Mathf.Clamp(count, 0, Mathf.Min(selectionLimit, seatCount[seat]));
         }
 
         public int SelectedCount(int seat) => seat >= 0 && seat < 4 ? selectedCounts[seat] : 0;
@@ -72,6 +72,7 @@ namespace LiarsDen.Presentation
                 foreach (var card in seatCards[i]) card.Card.gameObject.SetActive(false);
             }
             pileCount = lastPile = 0;
+            selectionLimit = 3;
             lastDealEvent = -1;
             impactTime = 1;
             danger = 0;
@@ -82,6 +83,8 @@ namespace LiarsDen.Presentation
         public void Render(GameView v)
         {
             if (seatSpots == null) return;
+            selectionLimit = v.Mode == GameMode.Deck ? TableReveal.PlayLimit(v) : 1;
+            if (v.Mode == GameMode.Deck && v.Deck != null && v.Deck.FinalClaim >= 0) selectionLimit = 0;
             danger = PublicStakes.Danger(v);
             bool freshDeal = v.Fx != null && v.Fx.Kind == FxKind.Deal && v.Fx.N != lastDealEvent
                 && (v.Mode == GameMode.Deck || v.Poker != null && v.Poker.Stage == 0);
@@ -108,8 +111,9 @@ namespace LiarsDen.Presentation
                 var p = i < v.Players.Length ? v.Players[i] : null;
                 bool mucked = v.Mode == GameMode.Poker && p != null && p.Folded;
                 seatCount[i] = p != null && p.Participating && p.Alive && !mucked ? p.Cards : 0;
-                if (freshDeal || v.Phase != Phase.Turn || v.Turn != i || v.Over || seatCount[i] == 0) selectedCounts[i] = 0;
-                else selectedCounts[i] = Mathf.Min(selectedCounts[i], seatCount[i]);
+                if (freshDeal || v.Phase != Phase.Turn || v.Turn != i || v.Over || seatCount[i] == 0 ||
+                    v.Mode == GameMode.Deck && v.Deck != null && v.Deck.FinalClaim >= 0) selectedCounts[i] = 0;
+                else selectedCounts[i] = Mathf.Min(selectedCounts[i], Mathf.Min(selectionLimit, seatCount[i]));
             }
             LayoutSeats(freshDeal);
             LayoutPile();

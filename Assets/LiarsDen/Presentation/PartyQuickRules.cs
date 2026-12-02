@@ -51,17 +51,24 @@ namespace LiarsDen.Presentation
             view.Hide(); return view;
         }
 
-        public void Show(GameMode mode,string punishment,string hostname)
+        public void Show(GameMode mode,string punishment,string hostname,string deckRule = "standard",int maxPlayCards = 3)
         {
             bool deck = mode == GameMode.Deck, moonshine = punishment != "revolver";
             title.text = deck ? "LIAR’S DECK" : "LIAR’S POKER";
-            subtitle.text = deck ? "A straight face. A crooked hand. Last one alive wins."
+            bool shifty = deck && deckRule == "shifty";
+            subtitle.text = deck ? shifty ? "Shifty Deck · 20 cards · 4, 6 and 8 copies of K/Q/A + 2 wild Jokers"
+                : "20 cards: 6 Kings · 6 Queens · 6 Aces · 2 Jokers (wild)"
                 : "Texas Hold’em with a dangerous bet. Last one alive wins.";
             if(deck)
             {
-                SetStep(0,"Follow the table card","Each round is Kings, Queens or Aces. Every card you play claims that rank. Jokers are wild.");
-                SetStep(1,"Play 1–3 cards","On your turn, send 1–3 cards face down from your phone. They can match… or you can bluff.");
-                SetStep(2,"Call the last bluff","Instead of playing, call the previous play. One wrong card catches the liar; all matching means you called it wrong.");
+                SetStep(0,"Follow the table card",shifty
+                    ? "Each round publicly assigns 4, 6 and 8 copies to Kings, Queens and Aces. Every play claims the table’s rank. Jokers are wild."
+                    : "Each round is Kings, Queens or Aces. Every card you play claims that rank. Jokers are wild.");
+                int limit = maxPlayCards == 5 ? 5 : 3;
+                SetStep(1,limit == 5 ? "First Out · play 1–5" : "Classic · play 1–3","On your turn, send 1–" + limit + " cards face down from your phone. They can match… or you can bluff.");
+                SetStep(2,limit == 5 ? "Empty hand? Final challenge" : "Call the last bluff",limit == 5
+                    ? "Play your last card: the next player must call Liar or let you win this round. Truthful? The caller faces the risk first. Then deal again; last survivor wins the match."
+                    : "Instead of playing, call the previous play. One wrong card catches the liar; all matching means you called it wrong.");
                 SetStep(3,moonshine ? "The loser drinks" : "The loser pulls",moonshine
                     ? "One of your six shots is spiked. Each drink you survive leaves fewer safe shots. Get knocked out and become a ghost."
                     : "One bullet in six chambers. Each pull you survive leaves fewer safe chambers. Get knocked out and become a ghost.");

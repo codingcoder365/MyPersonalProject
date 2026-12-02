@@ -20,16 +20,16 @@ store.set('ld_id', clientId);
 
 let ws=null, ui=null, me=null, lobby=null, retries=0, leaving=false, retryT=null, watchdogT=null, fillEmptySeats=true;
 let waitingScore=null, waitingCopy='';
-let waitingKind='', controlCopy='', roomError='', roomPending=false, roomSnapshot=null, snapshotKey='', gameOver=false, uiGeneration=0;
+let waitingKind='', controlCopy='', roomError='', roomPending=false, roomSnapshot=null, snapshotKey='', gameOver=false, uiGeneration=0, choiceLimit=3;
 
 function applyRoomSnapshot(message){
   roomSnapshot={roomControls:message.roomControls===true,phoneHost:message.phoneHost===true,
     phoneHostName:typeof message.phoneHostName==='string'?message.phoneHostName.slice(0,32):'',
-    showRules:message.showRules!==false,briefing:message.briefing===true};
+    showRules:message.showRules!==false,briefing:message.briefing===true,deckRule:message.deckRule==='shifty'?'shifty':'standard',maxPlayCards:message.maxPlayCards===5?5:3};
   const key=JSON.stringify([roomSnapshot,message.mode,message.punishment,message.fillEmptySeats,message.canStart]);
   if(key!==snapshotKey) roomError='';snapshotKey=key;roomPending=false;
 }
-function resetRoom(){roomSnapshot=null;snapshotKey='';roomPending=false;roomError='';gameOver=false;}
+function resetRoom(){roomSnapshot=null;snapshotKey='';roomPending=false;roomError='';gameOver=false;choiceLimit=3;}
 function isPhoneHost(){return roomSnapshot && roomSnapshot.roomControls && roomSnapshot.phoneHost;}
 function lobbyReady(){
   if(!lobby) return false;
@@ -43,9 +43,11 @@ function requestRoom(action,changes){
   if(action==='configure'){
     if(!lobby || ui || roomSnapshot.briefing || !changes || typeof changes!=='object') return false;
     const keys=Object.keys(changes);
-    if(!keys.length || keys.some(key=>!['mode','punishment','fillEmptySeats','showRules'].includes(key))) return false;
+    if(!keys.length || keys.some(key=>!['mode','punishment','fillEmptySeats','showRules','deckRule','maxPlayCards'].includes(key))) return false;
     if('mode' in changes && !['deck','poker'].includes(changes.mode) || 'punishment' in changes && !['moonshine','revolver'].includes(changes.punishment) ||
       'fillEmptySeats' in changes && typeof changes.fillEmptySeats!=='boolean' || 'showRules' in changes && typeof changes.showRules!=='boolean') return false;
+    if('deckRule' in changes && (!['standard','shifty'].includes(changes.deckRule) || (changes.mode||lobby.mode)!=='deck' || !['standard','shifty'].includes(lobby.deckRule))) return false;
+    if('maxPlayCards' in changes && (![3,5].includes(changes.maxPlayCards) || (changes.mode||lobby.mode)!=='deck' || ![3,5].includes(lobby.maxPlayCards))) return false;
     Object.assign(message,changes);
   }else if(action==='start'){
     if(ui || !lobbyReady() || roomSnapshot.briefing) return false;
@@ -56,12 +58,17 @@ function requestRoom(action,changes){
   }else if(action==='rematch'){
     if(!ui || !gameOver) return false;
   }else if(action!=='invite' || roomSnapshot.briefing) return false;
-  roomPending=true;roomError='';send(message);
+  roomPending=true;roomError='';if(!send(message)) return false;
   if(!ui) waiting();
   return true;
 }
 
-function send(o){ if(ws && ws.readyState===1) ws.send(JSON.stringify(o)); }
+function send(o){
+  if(!ws || ws.readyState!==1) return false;
+  const sock=ws;
+  try{sock.send(JSON.stringify(o));return true;}
+  catch(e){if(ws===sock){dropSocket();if(me && !leaving) lost();}return false;}
+}
 function dropSocket(){ clearTimeout(retryT); clearTimeout(watchdogT); if(ws){ const s=ws; ws=null; try{ s.close(); }catch(e){} } }
 function clearUi(){ if(ui && ui.dispose) ui.dispose(); ui=null; uiGeneration++; }
 function clearWaiting(){if(waitingScore) waitingScore.dispose();waitingScore=null;waitingCopy='';waitingKind='';controlCopy='';app.onchange=null;}
@@ -128,18 +135,20 @@ function handle(m){
     case 'state': {
       if(!m.v) return;
       applyRoomSnapshot(m);gameOver=m.v.over===true;lobby=null;
+      choiceLimit=m.v.mode==='poker'?1:m.v.deck && m.v.deck.maxPlayCards===5?5:3;
       clearWaiting();
       fillEmptySeats=m.fillEmptySeats!==false;
       const role = m.role==='player' ? 'player' : 'host'; // ui.js's 'host' role is the no-controls table view
       if(!ui || ui.role!==role){
         clearUi();
         const ownerSocket=ws, ownerGeneration=uiGeneration;
+        const current=()=>ws===ownerSocket && ui && uiGeneration===ownerGeneration;
         ui=UI.create(app,{role, banner: role==='player' ? `Room ${me.code}` : `Watching ${me.code}`,
-          send:a=>send({op:'act', a}), onAgain:null, onLeave:leave,
-          onRoomAction:action=>{if(ws===ownerSocket && ui && uiGeneration===ownerGeneration) return requestRoom(action);return false;},
-          onEmote: role==='player' ? id=>{ if(EMOTE_IDS.includes(id)) send({op:'emote',id}); } : null,
+          send:a=>current() && role==='player' && send({op:'act', a}), onAgain:null, onLeave:()=>{if(current()) leave();},
+          onRoomAction:action=>current()?requestRoom(action):false,
+          onEmote: role==='player' ? id=>{ if(current() && EMOTE_IDS.includes(id)) send({op:'emote',id}); } : null,
           onSelection: role==='player' ? count=>{
-            if(Number.isInteger(count) && count>=0 && count<=3) send({op:'choice', count});
+            if(current() && Number.isInteger(count) && count>=0 && count<=choiceLimit) send({op:'choice', count});
           } : null});
       }
       ui.render(m.v,{punishment:m.punishment,scores:m.scores,matches:m.matches,fillEmptySeats:m.fillEmptySeats,...roomSnapshot});
@@ -178,9 +187,13 @@ function waiting(){
   const humans = L && Number.isInteger(L.humans) && L.humans>=0 && L.humans<=4 ? L.humans : names.length;
   const ready = lobbyReady();
   const start = !fills && !ready ? ' At least 2 connected players are needed.' : isPhoneHost() ? ' Ready when you are.' : ' Waiting for the host to start…';
+  const shifty=L && L.deckRule==='shifty';
+  const composition=shifty?'Shifty Deck · 20 cards: each round assigns 4, 6 and 8 copies to Kings, Queens and Aces, plus 2 wild Jokers. Everyone sees the counts.'
+    :'Standard · 20 cards: 6 Kings + 6 Queens + 6 Aces + 2 Jokers (wild).';
   const summary=`
     <p class="fine">Room <b>${esc(me.code)}</b>${where}.${seat}${start}</p>
     <p class="fine punishment-setting">${penalty}</p>
+    ${L && L.mode==='deck'?`<p class="fine deck-rule-summary">${composition} ${L.maxPlayCards===5?'First Out · play up to 5. Empty your hand, then survive one final challenge to win the round.':'Classic · play 1–3 cards.'}</p>`:''}
     <p class="fine party-setting">Fill empty seats: <b>${fills?'Bots':'Friends only'}</b>${!fills?` · ${humans}/4 connected`:''}</p>
     ${!fills?'<p class="fine">During a game, disconnected players have 10 seconds to return before forfeiting.</p>':''}
     ${names.length ? `<div class="plist">${names.map(n=>`<div class="pl">${esc(n)}</div>`).join('')}</div>` : ''}`;
@@ -188,6 +201,8 @@ function waiting(){
   const disabled=roomPending?'disabled':'',hostName=roomSnapshot&&roomSnapshot.phoneHostName;
   const controls=isPhoneHost() && L ? `<section class="room-settings" aria-label="Host room settings"><div class="room-host-label">You’re the host</div>
     <fieldset ${disabled}><legend>Game</legend><div class="room-segment">${['deck','poker'].map(mode=>`<button data-room="mode" data-value="${mode}" aria-pressed="${L.mode===mode}">${MODES[mode]}</button>`).join('')}</div></fieldset>
+    ${L.mode==='deck' && ['standard','shifty'].includes(L.deckRule)?`<fieldset ${disabled}><legend>Deck preset · optional</legend><div class="room-segment"><button data-room="deck-rule" data-value="standard" aria-pressed="${!shifty}">Standard</button><button data-room="deck-rule" data-value="shifty" aria-pressed="${shifty}">Shifty Deck</button></div></fieldset>`:''}
+    ${L.mode==='deck' && [3,5].includes(L.maxPlayCards)?`<fieldset ${disabled}><legend>Round rules</legend><div class="room-segment"><button data-room="play-limit" data-value="3" aria-pressed="${L.maxPlayCards!==5}">Classic (1–3)</button><button data-room="play-limit" data-value="5" aria-pressed="${L.maxPlayCards===5}">First Out (up to 5)</button></div></fieldset>`:''}
     <fieldset ${disabled}><legend>The House’s punishment</legend><div class="room-segment">${['moonshine','revolver'].map(value=>`<button data-room="punishment" data-value="${value}" aria-pressed="${L.punishment===value}">${value==='moonshine'?'Moonshine':'Revolver'}</button>`).join('')}</div></fieldset>
     <button class="room-fill" data-room="fill" ${disabled}>Fill empty seats: <b>${fills?'Bots':'Friends only'}</b><span>Change</span></button>
     <label class="room-rules"><input type="checkbox" data-room="rules" ${roomSnapshot.showRules?'checked':''} ${disabled}> Show quick rules on the TV</label>
@@ -206,6 +221,8 @@ function bindWaiting(){
     const button=e.target.closest('[data-room]');if(!button || button.disabled) return;
     const action=button.dataset.room;
     if(action==='mode') requestRoom('configure',{mode:button.dataset.value});
+    else if(action==='deck-rule') requestRoom('configure',{deckRule:button.dataset.value});
+    else if(action==='play-limit') requestRoom('configure',{maxPlayCards:Number(button.dataset.value)});
     else if(action==='punishment') requestRoom('configure',{punishment:button.dataset.value});
     else if(action==='fill') requestRoom('configure',{fillEmptySeats:lobby&&lobby.fillEmptySeats===false});
     else if(action==='start'||action==='continue'||action==='cancel') requestRoom(action);
@@ -236,10 +253,14 @@ function lost(){
 }
 
 // Phones freeze background tabs. Coming back to the page reconnects straight away (the seat is held briefly).
+function resume(){if(document.visibilityState==='visible' && me && !leaving){ retries=0; connect(); }}
 document.addEventListener('visibilitychange',()=>{
   // A suspended socket may still report OPEN after the network underneath it has disappeared.
-  if(document.visibilityState==='visible' && me && !leaving){ retries=0; connect(); }
+  resume();
 });
+// Returning Wi-Fi and Safari's back/forward cache need not produce a visibility transition.
+window.addEventListener('online',resume);
+window.addEventListener('pageshow',event=>{if(event.persisted) resume();});
 
 form();
 })();

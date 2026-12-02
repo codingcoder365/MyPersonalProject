@@ -4,16 +4,17 @@ using UnityEngine.UI;
 
 namespace LiarsDen.Presentation
 {
-    /// <summary>Public Deck reveal only: three pooled backs open on the felt before the verdict.</summary>
+    /// <summary>Public Deck reveal only: up to five pooled backs open on the felt before the verdict.</summary>
     public sealed class TableReveal : MonoBehaviour
     {
         public const float FlipStartsAt = .35f, FlipStagger = .10f;
+        public const int MaximumCards = 5;
         const float FanDuration = .30f;
-        readonly CardWidget[] widgets = new CardWidget[3];
-        readonly RectTransform[] cardRects = new RectTransform[3], bodies = new RectTransform[3];
-        readonly Image[] backs = new Image[3];
-        readonly Card[] faces = new Card[3];
-        readonly bool[] truth = new bool[3], requested = new bool[3], fanned = new bool[3];
+        readonly CardWidget[] widgets = new CardWidget[MaximumCards];
+        readonly RectTransform[] cardRects = new RectTransform[MaximumCards], bodies = new RectTransform[MaximumCards];
+        readonly Image[] backs = new Image[MaximumCards];
+        readonly Card[] faces = new Card[MaximumCards];
+        readonly bool[] truth = new bool[MaximumCards], requested = new bool[MaximumCards], fanned = new bool[MaximumCards];
         RectTransform root, canvasRoot;
         Canvas canvas;
         CanvasGroup group;
@@ -39,7 +40,9 @@ namespace LiarsDen.Presentation
                 return true;
             }
         }
-        public static float VerdictDelay(int count) => .85f + Mathf.Clamp(count - 1, 0, 2) * FlipStagger;
+        public static float VerdictDelay(int count) => .85f + Mathf.Clamp(count - 1, 0, MaximumCards - 1) * FlipStagger;
+        // Missing/unsupported values keep the original rule, including old standalone previews.
+        public static int PlayLimit(GameView view) => view?.Deck?.MaxPlayCards == MaximumCards ? MaximumCards : 3;
         public bool IsReadyFor(int sceneId) => Showing && SceneId == sceneId && VerdictReady;
 
         public static TableReveal Create(RectTransform canvasRoot, Camera camera, Vector3 tablePoint)
@@ -52,7 +55,7 @@ namespace LiarsDen.Presentation
             reveal.PilePoint = tablePoint;
             reveal.group = root.gameObject.AddComponent<CanvasGroup>();
             reveal.group.blocksRaycasts = false; reveal.group.interactable = false;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < MaximumCards; i++)
             {
                 var card = CardWidget.Create(root, 108);
                 card.name = "Card " + i;
@@ -70,7 +73,7 @@ namespace LiarsDen.Presentation
         {
             var scene = view?.Scene;
             if (view == null || view.Over || view.Mode != GameMode.Deck || scene == null || scene.Kind != SceneKind.DeckReveal ||
-                scene.Cards == null || scene.Cards.Count < 1 || scene.Cards.Count > 3 || scene.Truth == null || scene.Truth.Count != scene.Cards.Count)
+                scene.Cards == null || scene.Cards.Count < 1 || scene.Cards.Count > PlayLimit(view) || scene.Truth == null || scene.Truth.Count != scene.Cards.Count)
             { Clear(); return; }
             for (int i = 0; i < scene.Cards.Count; i++) if (!scene.Cards[i].IsDeckCard) { Clear(); return; }
             bool same = Showing && scene.Id == SceneId && CardCount == scene.Cards.Count && view.Version >= lastVersion;
@@ -81,6 +84,7 @@ namespace LiarsDen.Presentation
             if (same) return;
             Clear();
             lastVersion = view.Version; SceneId = scene.Id; CardCount = scene.Cards.Count;
+            root.sizeDelta = new Vector2(Mathf.Max(380, CardCount * 118 - 10), 170);
             Showing = true; RevealStarts++;
             for (int i = 0; i < CardCount; i++)
             {

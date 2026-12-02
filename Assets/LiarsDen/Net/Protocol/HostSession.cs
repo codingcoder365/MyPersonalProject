@@ -59,6 +59,8 @@ namespace LiarsDen.Net
         GameMode mode = GameMode.Deck;
         bool hostPlays;
         bool fillEmptySeats = true;
+        string deckRule = "standard";
+        int maxPlayCards = 3;
         readonly SessionScores scores = new SessionScores();
         int guestIdentity;
         string hostName = "Host";
@@ -86,6 +88,21 @@ namespace LiarsDen.Net
         {
             get => fillEmptySeats;
             set { if (!InGame && !BriefingActive && fillEmptySeats != value) { fillEmptySeats = value; LobbyChanged(); } }
+        }
+        /// <summary>Public Deck preset, frozen during the briefing/match and retained for the next Deck rematch.</summary>
+        public string DeckRule
+        {
+            get => deckRule;
+            set {
+                if (InGame || BriefingActive || value != "standard" && value != "shifty" || value == deckRule) return;
+                deckRule = value; LobbyChanged();
+            }
+        }
+        /// <summary>Deck-only per-action limit, frozen with the room rules. Poker always retains its own actions.</summary>
+        public int MaxPlayCards
+        {
+            get => maxPlayCards;
+            set { if (!InGame && !BriefingActive && (value == 3 || value == 5) && value != maxPlayCards) { maxPlayCards = value; LobbyChanged(); } }
         }
         /// <summary>Host-local cosmetic intent only; no indices/ranks and never included in client views.</summary>
         public IReadOnlyList<int> SelectedCardCounts { get { RefreshSelections(); return selectedCardCountsView; } }
@@ -242,6 +259,7 @@ namespace LiarsDen.Net
             RefreshPhoneHost();
             var welcome = new JsonWriter().BeginObject().Prop("op", "welcome").Prop("code", Code).Prop("you", connection);
             WritePhoneControls(welcome, p);
+            welcome.Prop("deckRule", deckRule).Prop("maxPlayCards", maxPlayCards);
             transport.Send(connection, welcome.EndObject().ToString());
             if (InGame) SendState(p, null);
             LobbyChanged();
@@ -264,7 +282,7 @@ namespace LiarsDen.Net
             RefreshSelections();
             if (!byConnection.TryGetValue(connection, out var peer) || !peer.Connected || peer.Connection != connection ||
                 !CanChoose(peer.Seat) || !Protocol.TryParseChoice(message, out var count)) return;
-            int max = Game.Mode == GameMode.Deck ? 3 : 1;
+            int max = Game.Mode == GameMode.Deck ? Game.MaxPlayCards : 1;
             if (count > max || count > Game.Players[peer.Seat].Hand.Count) return;
             SetSelection(peer.Seat, count);
         }
@@ -273,9 +291,9 @@ namespace LiarsDen.Net
         public bool SetLocalChoice(int count)
         {
             RefreshSelections();
-            if (count < 0 || count > 3 || HostSeat < 0 || HostSeat > 3) return false;
+            if (count < 0 || count > 5 || HostSeat < 0 || HostSeat > 3) return false;
             if (count != 0 && (!CanChoose(HostSeat) || count > Game.Players[HostSeat].Hand.Count ||
-                (Game.Mode == GameMode.Poker && count > 1))) return false;
+                count > (Game.Mode == GameMode.Deck ? Game.MaxPlayCards : 1))) return false;
             SetSelection(HostSeat, count);
             return true;
         }
@@ -285,7 +303,7 @@ namespace LiarsDen.Net
             if (Game == null || Game.Over || Game.Phase != Phase.Turn || seat < 0 || seat >= 4 || Game.Turn != seat) return false;
             var player = Game.Players[seat];
             if (!player.Human || !player.Alive) return false;
-            return Game.Mode == GameMode.Deck || (Game.Poker != null && !Game.Poker.Folded[seat] &&
+            return Game.Mode == GameMode.Deck && GameEngine.FinalClaim(Game) < 0 || (Game.Poker != null && !Game.Poker.Folded[seat] &&
                 !Game.Poker.Switched[seat] && Game.Poker.AllIn < 0 && Game.Poker.Stage <= 1);
         }
 
@@ -333,7 +351,8 @@ namespace LiarsDen.Net
             foreach (var p in seated) humans.Add(new HumanSeat(p.Name, p.Emoji, p.ClientId ?? ("conn" + p.Connection)));
             if (humans.Count == 0) return false;
 
-            Game = GameEngine.Create(mode, humans, now, gameRng ?? new Random(rng.Next()), fillEmptySeats);
+            Game = GameEngine.Create(mode, humans, now, gameRng ?? new Random(rng.Next()), fillEmptySeats,
+                deckRule == "shifty" ? Core.DeckRule.Shifty : Core.DeckRule.Standard, maxPlayCards);
             HostSeat = hostPlays ? 0 : -1;
             foreach (var p in peers) p.Seat = -1;
             int seat = hostPlays ? 1 : 0;
@@ -491,7 +510,7 @@ namespace LiarsDen.Net
 
         void WriteRoomMetadata(JsonWriter w, Peer recipient = null)
         {
-            w.Prop("fillEmptySeats", fillEmptySeats).Prop("matches", scores.Matches);
+            w.Prop("fillEmptySeats", fillEmptySeats).Prop("matches", scores.Matches).Prop("deckRule", deckRule).Prop("maxPlayCards", maxPlayCards);
             Protocol.WriteScores(w, scores.Rows);
             WritePhoneControls(w, recipient);
         }

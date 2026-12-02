@@ -63,6 +63,12 @@ namespace LiarsDen.Core
     [Serializable]
     public sealed class DeckView
     {
+        public int MaxPlayCards = 3;
+        /// <summary>Public emptied-hand claimant awaiting Liar or Accept; -1 otherwise.</summary>
+        public int FinalClaim = -1;
+        /// <summary>Confirmed public First Out winner for the current round, or -1 before acceptance/reveal.</summary>
+        public int RoundWinner = -1;
+        public DeckComposition Composition = new DeckComposition();
         public Card Table;
         public int Pile;
         /// <summary>The last play: who, and how many cards (never which cards). Null at the start of a round.</summary>
@@ -138,6 +144,10 @@ namespace LiarsDen.Core
             if (g.Mode == GameMode.Deck && g.Deck != null)
                 v.Deck = new DeckView
                 {
+                    Composition = g.Deck.Composition.Copy(),
+                    MaxPlayCards = g.MaxPlayCards,
+                    FinalClaim = FinalClaim(g),
+                    RoundWinner = g.Deck.RoundWinner,
                     Table = g.Deck.Table,
                     Pile = g.Deck.Pile,
                     Last = g.Deck.Last != null ? new LastPlayView { Pid = g.Deck.Last.Pid, N = g.Deck.Last.Cards.Count } : null,

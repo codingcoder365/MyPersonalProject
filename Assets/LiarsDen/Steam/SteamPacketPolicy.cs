@@ -8,7 +8,9 @@ namespace LiarsDen.Steam
     public static class SteamPacketPolicy
     {
         public const string ProjectId = "the-racket-c87d3e6f";
-        public const string ProtocolVersion = "2";
+        // v3 includes strict public deck-composition views; older PC readers cannot safely consume them.
+        public const string ProtocolVersion = "3";
+        public const byte WireVersion = 3;
         public const int HeaderSize = 5, MaxJsonBytes = 32768, MaxVoiceBytes = 16384;
         public const byte JsonKind = 1, VoiceToHostKind = 2, VoiceFromHostKind = 3;
         static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
@@ -47,7 +49,7 @@ namespace LiarsDen.Steam
         static byte[] Wrap(byte kind, byte[] payload)
         {
             var packet = new byte[HeaderSize + payload.Length];
-            packet[0] = (byte)'R'; packet[1] = (byte)'K'; packet[2] = (byte)'T'; packet[3] = 2; packet[4] = kind;
+            packet[0] = (byte)'R'; packet[1] = (byte)'K'; packet[2] = (byte)'T'; packet[3] = WireVersion; packet[4] = kind;
             Buffer.BlockCopy(payload, 0, packet, HeaderSize, payload.Length);
             return packet;
         }
@@ -56,7 +58,7 @@ namespace LiarsDen.Steam
         {
             kind = 0; payload = null;
             if (packet == null || packet.Length <= HeaderSize || packet.Length > HeaderSize + MaxJsonBytes
-                || packet[0] != 'R' || packet[1] != 'K' || packet[2] != 'T' || packet[3] != 2) return false;
+                || packet[0] != 'R' || packet[1] != 'K' || packet[2] != 'T' || packet[3] != WireVersion) return false;
             kind = packet[4];
             int count = packet.Length - HeaderSize;
             int limit = kind == JsonKind ? MaxJsonBytes : kind == VoiceToHostKind ? MaxVoiceBytes

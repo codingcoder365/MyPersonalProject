@@ -49,26 +49,45 @@ function roomScores(metadata){
     if(!row || !Number.isSafeInteger(row.id) || row.id<1 || seen.has(row.id) ||
       typeof row.name!=='string' || typeof row.emoji!=='string' || !Number.isSafeInteger(row.wins) || row.wins<0 || row.wins>metadata.matches) return false;
     seen.add(row.id);return true;
-  }).sort((a,b)=>b.wins-a.wins||a.id-b.id).slice(0,16).map(row=>({...row,name:row.name.slice(0,32),emoji:row.emoji.slice(0,16)}));
-  return {matches:metadata.matches,rows};
+  }).map(row=>({...row,name:row.name.slice(0,32),emoji:row.emoji.slice(0,16),
+    // Optional from newer hosts: placement points (max 12 per room identity per game; bot avatars can be grouped) and short award titles.
+    points:Number.isSafeInteger(row.points)&&row.points>=0&&row.points<=metadata.matches*12?row.points:0,
+    awards:Array.isArray(row.awards)?row.awards.filter(a=>typeof a==='string'&&a).slice(0,5).map(a=>a.slice(0,40)):[]}))
+    .sort((a,b)=>b.points-a.points||b.wins-a.wins||a.id-b.id).slice(0,16);
+  return {matches:metadata.matches,rows,points:rows.some(row=>row.points>0)};
+}
+// What the big number shows: placement points when the host sends them, otherwise wins (older hosts).
+function scoreTally(row,usePoints){
+  const n=usePoints?row.points:row.wins;
+  return {n,unit:usePoints?(n===1?'pt':'pts'):(n===1?'win':'wins')};
+}
+// The small line under a name: wins (when ranking by points) and any awards, e.g. "2 wins · Eagle Eye ×3".
+function scoreDetail(row,usePoints){
+  const parts=[];
+  if(usePoints && row.wins>0) parts.push(row.wins+(row.wins===1?' win':' wins'));
+  return parts.concat(row.awards||[]).join(' · ');
 }
 function scoreAvatar(emoji){
   const cast=Object.prototype.hasOwnProperty.call(SCORE_CAST,emoji)?SCORE_CAST[emoji]:null;
   return `<span class="score-avatar" aria-hidden="true"><span>${esc(emoji)}</span>${cast?`<img src="art/portraits/${cast}.png" alt="" decoding="sync" draggable="false">`:''}</span>`;
 }
-function scoreRowHTML(row,index){
-  return `<li class="score-row${index===0?' score-leader':''}" data-score-id="${row.id}" style="transform:translateY(${index*SCORE_STEP}px)" aria-posinset="${index+1}"><span class="score-rank">${index+1}</span><span class="score-face">${scoreAvatar(row.emoji)}</span><span class="score-person"><span class="score-name">${esc(row.name)}</span><small class="score-kind">${row.human===false?(row.emoji==='😈'?'The House':'House bot'):'Player'}</small></span><span class="score-change" aria-hidden="true"></span><span class="score-tally"><b class="score-wins">${row.wins}</b><small class="score-unit">${row.wins===1?'win':'wins'}</small></span></li>`;
+function scoreRowHTML(row,index,usePoints){
+  const tally=scoreTally(row,!!usePoints), detail=scoreDetail(row,!!usePoints);
+  return `<li class="score-row${index===0?' score-leader':''}" data-score-id="${row.id}" style="transform:translateY(${index*SCORE_STEP}px)" aria-posinset="${index+1}"><span class="score-rank">${index+1}</span><span class="score-face">${scoreAvatar(row.emoji)}</span><span class="score-person"><span class="score-name">${esc(row.name)}</span><small class="score-kind">${row.human===false?(row.emoji==='😈'?'The House':'House bot'):'Player'}</small><small class="score-awards"${detail?'':' hidden'}>${esc(detail)}</small></span><span class="score-change" aria-hidden="true"></span><span class="score-tally"><b class="score-wins">${tally.n}</b><small class="score-unit">${tally.unit}</small></span></li>`;
 }
-function scoreShell(matches,rows){
-  return `<section class="room-score" aria-label="Room leaderboard"><header class="score-heading"><span class="score-kicker">THE NIGHT SO FAR</span><strong>Room leaderboard</strong><span class="score-matches">${matches} ${matches===1?'game':'games'}</span></header><div class="score-scroll"><ol class="score-list" style="height:${rows.length*SCORE_STEP}px">${rows.map(scoreRowHTML).join('')}</ol></div><span class="score-announcement emote-announcement" role="status" aria-live="polite"></span></section>`;
+function scoreAwardsHTML(rows){
+  return rows.filter(row=>row.awards.length).map(row=>`<div class="score-award-person"><strong>${esc(row.name)}</strong><ul>${row.awards.map(award=>`<li>${esc(award)}</li>`).join('')}</ul></div>`).join('');
+}
+function scoreShell(matches,rows,usePoints){
+  return `<section class="room-score" aria-label="Room leaderboard"><header class="score-heading"><span class="score-kicker">THE NIGHT SO FAR</span><strong>Room leaderboard</strong><span class="score-matches">${matches} ${matches===1?'game':'games'}</span></header><div class="score-scroll"><ol class="score-list" style="height:${rows.length*SCORE_STEP}px">${rows.map((row,index)=>scoreRowHTML(row,index,usePoints)).join('')}</ol></div><details class="score-award-details"${rows.some(row=>row.awards.length)?'':' hidden'}><summary>Night awards</summary><div class="score-award-list">${scoreAwardsHTML(rows)}</div></details><span class="score-announcement emote-announcement" role="status" aria-live="polite"></span></section>`;
 }
 function roomScoreHTML(metadata){
   const value=roomScores(metadata);
-  return value && value.matches>0 && value.rows.length?scoreShell(value.matches,value.rows):'';
+  return value && value.matches>0 && value.rows.length?scoreShell(value.matches,value.rows,value.points):'';
 }
 function createRoomScore(host,options){
   const entries=new Map(), timers=new Map();
-  let last=roomScores(options&&options.baseline), mounted=false, disposed=false;
+  let last=roomScores(options&&options.baseline), mounted=false, disposed=false, awardCopy='';
   function clearTransient(id){
     clearTimeout(timers.get(id));timers.delete(id);
     const entry=entries.get(id);if(!entry) return;
@@ -77,7 +96,7 @@ function createRoomScore(host,options){
   }
   function reset(){
     for(const id of timers.keys()) clearTimeout(timers.get(id));timers.clear();
-    entries.clear();host.innerHTML='';host.hidden=true;mounted=false;
+    entries.clear();host.innerHTML='';host.hidden=true;mounted=false;awardCopy='';
   }
   function render(metadata){
     if(disposed) return;
@@ -96,7 +115,7 @@ function createRoomScore(host,options){
       const row=value.rows[index], previous=old.get(row.id);
       let entry=entries.get(row.id);
       if(!entry){
-        list.insertAdjacentHTML('beforeend',scoreRowHTML(row,previous?previous.index:index));
+        list.insertAdjacentHTML('beforeend',scoreRowHTML(row,previous?previous.index:index,value.points));
         entry={el:list.querySelector(`[data-score-id="${row.id}"]`),emoji:row.emoji};entries.set(row.id,entry);
         // Commit the previous position once when the result board first appears; ordinary updates reuse the node.
         if(previous && previous.index!==index) void entry.el.offsetWidth;
@@ -104,23 +123,31 @@ function createRoomScore(host,options){
       const el=entry.el;
       el.style.transform='translateY('+(index*SCORE_STEP)+'px)';
       el.setAttribute('aria-posinset',String(index+1));el.setAttribute('aria-setsize',String(value.rows.length));
-      el.setAttribute('aria-label',`${index+1}. ${row.name}, ${row.wins} ${row.wins===1?'win':'wins'}`);
+      const tally=scoreTally(row,value.points), detail=scoreDetail(row,value.points);
+      el.setAttribute('aria-label',`${index+1}. ${row.name}, ${tally.n} ${tally.unit}${detail?', '+detail:''}`);
       el.querySelector('.score-rank').textContent=String(index+1);
       el.querySelector('.score-name').textContent=row.name;
       el.querySelector('.score-kind').textContent=row.human===false?(row.emoji==='😈'?'The House':'House bot'):'Player';
-      el.querySelector('.score-wins').textContent=String(row.wins);
-      el.querySelector('.score-unit').textContent=row.wins===1?'win':'wins';
+      el.querySelector('.score-wins').textContent=String(tally.n);
+      el.querySelector('.score-unit').textContent=tally.unit;
+      const awards=el.querySelector('.score-awards');
+      if(awards){awards.textContent=detail;awards.hidden=!detail;}
       if(entry.emoji!==row.emoji){el.querySelector('.score-face').innerHTML=scoreAvatar(row.emoji);entry.emoji=row.emoji;}
       el.classList.toggle('score-leader',index===0);
-      const gained=previous && row.wins>previous.wins, moved=previous && index!==previous.index;
+      // A gain is new points (or a new win from an older host that sends wins only).
+      const before=previous?scoreTally(previous,value.points).n:0;
+      const gained=previous && (tally.n>before || row.wins>previous.wins), moved=previous && index!==previous.index;
       if(gained || moved){
         clearTransient(row.id);
         el.classList.toggle('score-win',!!gained);el.classList.toggle('score-up',!!moved && index<previous.index);el.classList.toggle('score-down',!!moved && index>previous.index);
-        el.querySelector('.score-change').textContent=moved?(index<previous.index?'↑':'↓')+Math.abs(previous.index-index):gained?'+'+(row.wins-previous.wins):'';
-        if(gained) announcement.push(row.name+' wins'+(index===0?' and leads the room':'')+'.');
+        el.querySelector('.score-change').textContent=moved?(index<previous.index?'↑':'↓')+Math.abs(previous.index-index):gained?'+'+Math.max(1,tally.n-before):'';
+        if(gained) announcement.push(row.name+(row.wins>(previous.wins||0)?' wins':' scores')+(index===0?' and leads the room':'')+'.');
         timers.set(row.id,setTimeout(()=>{if(!disposed) clearTransient(row.id);},1800));
       }
     }
+    const awards=scoreAwardsHTML(value.rows);
+    host.querySelector('.score-award-details').hidden=!awards;
+    if(awards!==awardCopy){host.querySelector('.score-award-list').innerHTML=awards;awardCopy=awards;}
     if(announcement.length) host.querySelector('.score-announcement').textContent=announcement.join(' ');
     last=value;
   }
@@ -273,9 +300,12 @@ function create(host, opts){
       const d=v.deck; if(!d){ t.innerHTML='<div class="lbl">Shuffling…</div>'; return; }
       const pile=Array.from({length:Math.min(d.pile,7)},(_,i)=>dCard('?','','style="transform:translate('+(i*2)+'px,'+(-i*2)+'px) rotate('+((i*37%15)-7)+'deg)"')).join('');
       const last=d.last, nm=last ? v.players[last.pid].name : '';
+      const winner=v.phase==='busy' && !v.scene && !v.over && Number.isInteger(d.roundWinner) && d.roundWinner>=0
+        ? v.players.find(p=>p.pid===d.roundWinner && p.participating!==false && p.alive) : null;
       t.innerHTML=`<div class="row"><div><div class="lbl">Table card</div>${dCard(d.table,'big')}</div>
         <div><div class="lbl">The pile (${d.pile})</div><div class="stack">${pile}</div></div></div>
-        <div class="claim">${last ? `${esc(nm)} claims <b>${last.n} ${last.n===1?E.D1[d.table]:E.DK[d.table]}</b>` : 'Waiting for the first lie…'}</div>`;
+        <div class="claim">${winner ? `<b>${esc(winner.name)}</b> wins the round. A fresh deal is coming…` : last ? `${esc(nm)} claims <b>${last.n} ${last.n===1?E.D1[d.table]:E.DK[d.table]}</b>` : 'Waiting for the first lie…'}</div>
+        <p class="deck-composition">${esc(deckComposition(d))}</p>`;
     } else {
       const P=v.poker; if(!P){ t.innerHTML='<div class="lbl">Shuffling…</div>'; return; }
       const len=P.board.length, from = len>prevBoard ? prevBoard : 99; prevBoard=len;
@@ -284,19 +314,48 @@ function create(host, opts){
         <div class="claim">${P.allin>=0 ? `<b>${esc(v.players[P.allin].name)} went all in.</b> Match with 8 ${moonshine()?'spiked shots':'bullets'} or fold.` : `${moonshine()?'Spiked shots':'Bullets'} on the table: <b>${P.pot}</b>`}</div>`;
     }
   }
+  function deckComposition(deck){
+    let c=deck.composition;
+    if(c==null){
+      if(roomMetadata && roomMetadata.deckRule==='shifty') return 'Shifty Deck · full deck counts unavailable.';
+      c={K:6,Q:6,A:6,J:2};
+    }
+    const ranks=[c.K,c.Q,c.A];
+    if(!ranks.every(Number.isInteger) || c.J!==2 ||
+      !(ranks.every(n=>n===6) || ranks.slice().sort((a,b)=>a-b).join(',')==='4,6,8')) return 'Full deck counts unavailable.';
+    return (ranks[0]===6&&ranks[1]===6&&ranks[2]===6?'':'Shifty · ')+
+      `Full 20-card deck: ${c.K} Kings · ${c.Q} Queens · ${c.A} Aces · 2 Jokers (wild).`;
+  }
+  function deckPlayLimit(){return V && V.deck && V.deck.maxPlayCards===5?5:3;}
+  // The final challenge uses only the public last player and their public card count.
+  function finalChancePlayer(){
+    if(!V || V.mode!=='deck' || V.phase!=='turn' || V.over || deckPlayLimit()!==5 || !V.deck.last) return null;
+    const last=V.deck.last, pid=Number.isInteger(V.deck.finalClaim)?V.deck.finalClaim:last.pid, player=V.players.find(p=>p.pid===pid);
+    return pid===last.pid && pid!==V.me && player && player.alive && player.participating!==false && player.cards===0 ? player : null;
+  }
+  function canActDeck(){const p=V && V.players && V.players[V.me];return role==='player' && V && V.mode==='deck' && V.myTurn && !V.over && !pending && p && p.alive && p.participating!==false;}
+  function canChooseDeck(){return canActDeck() && !finalChancePlayer();}
   function renderControls(){
     const v=V, c=q('.controls'); if(!c) return;
     const me=v.players[v.me]; if(!me){ c.innerHTML=''; return; }
     if(me.participating===false){sel.clear();picking=false;selectionChanged();c.innerHTML='<div class="turnflag">Watching this game.</div>';return;}
     const my=v.myTurn && !pending, dis=my?'':'disabled';
-    if(!v.myTurn){ sel.clear(); picking=false; }
+    if(!v.myTurn || finalChancePlayer()){ sel.clear(); picking=false; }
     selectionChanged();
     if(!me.alive){ c.innerHTML='<div class="turnflag">You’re a ghost now. Enjoy the show.</div>'; return; }
     const waitTxt = v.phase==='turn' ? `Waiting on ${esc(v.players[v.turn].name)}…` : '…';
     if(v.mode==='deck'){
       const d=v.deck; if(!d){ c.innerHTML=''; return; }
+      const finishing=finalChancePlayer();
+      if(finishing){
+        c.innerHTML=`<div class="turnflag ${v.myTurn?'you':''}">${v.myTurn?`${esc(finishing.name)} is out of cards. One final challenge.`:waitTxt}</div>
+          <div class="hand">${v.hand.map(x=>dCard(x)).join('')}</div>
+          <div class="btns"><button class="btn red" data-act="liar" ${dis}>Liar!</button>
+          <button class="btn brass" data-act="accept" ${dis}>Let ${esc(finishing.name)} win the round</button></div>`;
+        return;
+      }
       const forced=v.myTurn && !v.hand.length, canCall=my && d.last && d.last.pid!==v.me, n=sel.size;
-      const flag = v.myTurn ? (forced ? 'You’re out of cards. You have to call it.' : 'Your turn. Pick 1–3 cards, or call liar.') : waitTxt;
+      const flag = v.myTurn ? (forced ? 'You’re out of cards. You have to call it.' : `Your turn. Pick 1–${deckPlayLimit()} cards, or call liar.`) : waitTxt;
       c.innerHTML=`<div class="turnflag ${v.myTurn?'you':''}">${flag}</div>
         <div class="hand">${v.hand.map((x,i)=>dCard(x, sel.has(i)?'sel':'', `data-act="sel" data-i="${i}" aria-pressed="${sel.has(i)}" ${dis}`,'button')).join('') || '<span class="lbl">No cards left</span>'}</div>
         <div class="btns"><button class="btn brass" data-act="play" ${my&&n>0&&!forced?'':'disabled'}>Play ${n||''} as ${n===1?E.D1[d.table]:E.DK[d.table]}</button>
@@ -432,6 +491,7 @@ function create(host, opts){
     V=v;
     const context=JSON.stringify([v.mode,v.me,v.turn,v.phase,v.over,v.hand,v.poker&&v.poker.stage,v.switched]);
     if(context!==choiceContext){ sel.clear(); picking=false; choiceContext=context; selectionChanged(); }
+    if(v.mode==='deck' && sel.size>deckPlayLimit()){sel=new Set([...sel].slice(0,deckPlayLimit()));selectionChanged();}
     if(!built){ buildSeats(); built=true; }
     q('.htxt').innerHTML=`<b>The House:</b> “${esc(punishmentText(v.house))}”`;
     q('.msg').textContent=punishmentText(v.msg);
@@ -441,13 +501,16 @@ function create(host, opts){
     doBubbles(); refreshEmotes(); lastV=v.v;
   }
   function send(a){
-    if(pending) return; pending=true; renderControls();
+    const player=V && V.players && V.players[V.me];
+    if(disposed || pending || role!=='player' || !V || !V.myTurn || V.over || !player || !player.alive || player.participating===false) return;
+    pending=true; renderControls();
     clearTimeout(pendT); pendT=setTimeout(()=>{ pending=false; if(V) renderControls(); }, 3000);
     opts.send(a);
   }
   function toast(m){ const t=q('.toast'); if(!t) return; t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600); }
   function error(m){ pending=false; toast(m); if(V) renderControls(); }
   host.onclick=e=>{
+    if(disposed) return;
     const b=e.target.closest('[data-act]'); if(!b || b.disabled) return;
     const a=b.dataset.act, i=+b.dataset.i; ac();
     switch(a){
@@ -475,8 +538,9 @@ function create(host, opts){
       case 'again': return opts.onAgain && opts.onAgain();
       case 'room-again': if(ownsRoom() && V.over) return opts.onRoomAction('rematch');return;
       case 'room-invite': if(ownsRoom()) return opts.onRoomAction('invite');return;
-      case 'sel': if(!V || !V.myTurn || pending || !Number.isInteger(i) || i<0 || i>=V.hand.length) return; if(sel.has(i)) sel.delete(i); else if(sel.size<3) sel.add(i); sfx('card'); return renderControls();
-      case 'play': if(!sel.size) return; { const idx=[...sel]; sel.clear(); return send({type:'play', idx}); }
+      case 'sel': if(!canChooseDeck() || !Number.isInteger(i) || i<0 || i>=V.hand.length) return; if(sel.has(i)) sel.delete(i); else if(sel.size<deckPlayLimit()) sel.add(i); sfx('card'); return renderControls();
+      case 'play': if(!canChooseDeck() || !sel.size || sel.size>deckPlayLimit()) return; { const idx=[...sel]; sel.clear(); return send({type:'play', idx}); }
+      case 'accept': if(canActDeck() && finalChancePlayer()) return send({type:'accept'});return;
       case 'pick': picking=!picking; return renderControls();
       case 'swap': picking=false; return send({type:'switch', idx:i});
       default: return send({type:a});

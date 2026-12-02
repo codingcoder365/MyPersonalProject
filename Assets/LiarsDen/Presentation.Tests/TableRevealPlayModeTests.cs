@@ -140,13 +140,13 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(canvas.transform.Find("Overlay/Revolver Banner/Result").GetComponent<Text>().text, Is.EqualTo("Bottoms up…"));
 
             var invalid = View(47, Card.King, Card.King, Card.King, Card.King);
-            reveal.Apply(invalid); Assert.That(reveal.Showing, Is.False, "The public reveal never exceeds three played cards.");
+            reveal.Apply(invalid); Assert.That(reveal.Showing, Is.False, "A standard room still rejects more than three played cards.");
             invalid = View(48, Card.Ace); invalid.Scene.Truth.Clear();
             reveal.Apply(invalid); Assert.That(reveal.Showing, Is.False);
             invalid = View(49, Card.Queen); invalid.Mode = GameMode.Poker;
             reveal.Apply(invalid); Assert.That(reveal.Showing, Is.False);
             reveal.Apply(null); Assert.That(reveal.CardCount, Is.Zero);
-            Assert.That(reveal.GetComponentsInChildren<CardWidget>(true).Length, Is.EqualTo(3), "All reveals reuse the same small pool.");
+            Assert.That(reveal.GetComponentsInChildren<CardWidget>(true).Length, Is.EqualTo(5), "Both room limits reuse the same bounded pool.");
         }
 
         void Apply(GameView view) { overlay.Render(view); reveal.Apply(view); }

@@ -108,8 +108,9 @@ namespace LiarsDen.Net
         {
             if (InGame || briefingActive) { SendError(peer, "Table settings are locked until the lobby."); return; }
             GameMode nextMode = mode;
-            string nextPunishment = punishment;
+            string nextPunishment = punishment, nextDeckRule = deckRule;
             bool nextFill = fillEmptySeats, nextRules = showQuickRules;
+            int nextMaxPlayCards = maxPlayCards;
             foreach (var field in message)
             {
                 switch (field.Key)
@@ -121,6 +122,12 @@ namespace LiarsDen.Net
                     case "punishment":
                         if (!(field.Value is string p) || p != "moonshine" && p != "revolver") { InvalidConfiguration(peer); return; }
                         nextPunishment = p; break;
+                    case "deckRule":
+                        if (!(field.Value is string rule) || rule != "standard" && rule != "shifty") { InvalidConfiguration(peer); return; }
+                        nextDeckRule = rule; break;
+                    case "maxPlayCards":
+                        if (!(field.Value is double limit) || limit != 3 && limit != 5) { InvalidConfiguration(peer); return; }
+                        nextMaxPlayCards = (int)limit; break;
                     case "fillEmptySeats":
                         if (!(field.Value is bool fill)) { InvalidConfiguration(peer); return; }
                         nextFill = fill; break;
@@ -130,9 +137,9 @@ namespace LiarsDen.Net
                     default: InvalidConfiguration(peer); return;
                 }
             }
-            if (mode == nextMode && punishment == nextPunishment && fillEmptySeats == nextFill && showQuickRules == nextRules) return;
+            if (mode == nextMode && punishment == nextPunishment && fillEmptySeats == nextFill && showQuickRules == nextRules && deckRule == nextDeckRule && maxPlayCards == nextMaxPlayCards) return;
             // Validate every field before mutating anything, then publish one coherent lobby revision.
-            mode = nextMode; punishment = nextPunishment; fillEmptySeats = nextFill; showQuickRules = nextRules;
+            mode = nextMode; punishment = nextPunishment; fillEmptySeats = nextFill; showQuickRules = nextRules; deckRule = nextDeckRule; maxPlayCards = nextMaxPlayCards;
             PhoneRoomChanged();
         }
         void InvalidConfiguration(Peer peer) => SendError(peer, "Invalid table settings.");

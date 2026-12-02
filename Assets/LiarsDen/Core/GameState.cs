@@ -11,7 +11,7 @@ namespace LiarsDen.Core
     /// </summary>
     public enum Phase { Busy, Turn, Over }
 
-    public enum ActionType { Play, Liar, Call, Fold, Coward, AllIn, Match, Switch }
+    public enum ActionType { Play, Liar, Call, Fold, Coward, AllIn, Match, Switch, Accept }
 
     /// <summary>Sound / effect cue names (engine.js <c>fx(G, name)</c>). Lower-cased they match the JS strings.</summary>
     public enum FxKind { Deal, Card, Call, Bid, Lie, Truth, Spin, Bang, Click, End }
@@ -42,7 +42,7 @@ namespace LiarsDen.Core
     }
 
     /// <summary>
-    /// A player action (engine.js <c>{type, idx}</c>). Deck: Play (Indices = 1–3 hand indices), Liar.
+    /// A player action (engine.js <c>{type, idx}</c>). Deck: Play (1–3 or 1–5 indices), Liar, Accept (First Out final claim only).
     /// Poker: Call, Fold, Coward, AllIn, Match, Switch (Index = 0 or 1; in JS this is <c>idx</c> as a number).
     /// </summary>
     [Serializable]
@@ -53,6 +53,7 @@ namespace LiarsDen.Core
         public int Index;
 
         public static GameAction Play(params int[] indices) => new GameAction { Type = ActionType.Play, Indices = indices };
+        public static GameAction Accept() => new GameAction { Type = ActionType.Accept };
         public static GameAction Liar() => new GameAction { Type = ActionType.Liar };
         public static GameAction Call() => new GameAction { Type = ActionType.Call };
         public static GameAction Fold() => new GameAction { Type = ActionType.Fold };
@@ -93,6 +94,14 @@ namespace LiarsDen.Core
         /// <summary>Deck mode: truthful cards this player has played this round (used by bots).</summary>
         public int TruthPlayed;
         public bool CowardUsed;
+        /// <summary>
+        /// HOST-ONLY match statistics for room standings and awards. Never copied into a <see cref="GameView"/>:
+        /// LiesTold counts plays that contained a lie, including uncalled ones, so it is only published by the
+        /// room ledger after the match is over. They never affect rules, bots or randomness.
+        /// </summary>
+        public int LiesTold, LiesCaught, GoodCalls, BadCalls, ShotsSurvived, AllIns;
+        /// <summary>The <see cref="Game.RoundNumber"/> in which this player was eliminated; 0 while still in.</summary>
+        public int OutRound;
     }
 
     public sealed class LastPlay
@@ -104,6 +113,8 @@ namespace LiarsDen.Core
     /// <summary>Liar's Deck round state (engine.js <c>G.deck</c>).</summary>
     public sealed class DeckState
     {
+        public int RoundWinner = -1;
+        public DeckComposition Composition = new DeckComposition();
         public Card Table;
         public LastPlay Last;
         public int Pile;
@@ -248,6 +259,8 @@ namespace LiarsDen.Core
     public sealed class Game
     {
         public GameMode Mode;
+        public DeckRule DeckRule;
+        public int MaxPlayCards = 3;
         /// <summary>Bumped on every change (engine.js <c>v</c>). Clients can skip re-rendering when unchanged.</summary>
         public int Version = 1;
         public Player[] Players;
@@ -256,6 +269,8 @@ namespace LiarsDen.Core
         public ScheduledWait Wait;
         public Scene Scene;
         public int SceneId;
+        /// <summary>Rounds (Deck) or hands (Poker) dealt so far; eliminations in the same round tie for placement.</summary>
+        public int RoundNumber;
         public string Message = "Shuffling…";
         public Bubble[] Bubbles = new Bubble[4];
         public int BubbleCounter;

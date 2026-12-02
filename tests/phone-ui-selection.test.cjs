@@ -4,8 +4,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
-const source=fs.readFileSync(path.join(__dirname,'../Assets/StreamingAssets/phone/ui.js'),'utf8');
-const phoneRoot=path.join(__dirname,'../Assets/StreamingAssets/phone');
+const phoneRoot=process.env.RACKET_PHONE_ROOT || path.join(__dirname,'../Assets/StreamingAssets/phone');
+const source=fs.readFileSync(path.join(phoneRoot,'ui.js'),'utf8');
 const packs=['classic','house','moonshine','gilded'];
 
 function classes(){
@@ -192,14 +192,15 @@ test('a replacement sticker gets its full lifetime and expiry clears both art an
 });
 
 test('room scores update at the same game version without clearing hand selection or poker picking',()=>{
-  const scores=[{id:31,name:'Friend',emoji:'🦊',wins:1,human:true}];
+  const scores=[{id:31,name:'Friend',emoji:'🦊',wins:1,human:true,points:3,awards:['Smooth Talker ×2']}];
   const p=setup();p.click('sel',0);p.click('sel',2);
-  p.render({}, {scores,matches:1,fillEmptySeats:false});p.render({}, {scores:[{...scores[0],wins:2}],matches:2});
+  p.render({}, {scores,matches:1,fillEmptySeats:false});p.render({}, {scores:[{...scores[0],wins:2,points:6,awards:['Eagle Eye ×3']}],matches:2});
   assert.deepEqual(p.counts,[1,2]);assert.deepEqual(p.actions,[]);assert.deepEqual(p.emotes,[]);
   assert.equal((p.node('.controls').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
-  assert.doesNotMatch(p.node('.ovbox').innerHTML,/Room score|winner-exclaim/);
+  assert.doesNotMatch(p.node('.ovbox').innerHTML,/Room leaderboard|winner-exclaim|Eagle Eye|Smooth Talker/);
   p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[0,2]}]);
   const poker=setup('poker');poker.click('pick');poker.render({}, {scores,matches:1});
+  poker.render({}, {scores:[{...scores[0],points:6,awards:['High Roller ×4']}],matches:2});
   assert.deepEqual(poker.counts,[1]);assert.equal((poker.node('.controls').innerHTML.match(/data-act="swap"/g)||[]).length,2);
   poker.click('swap',0);assert.deepEqual(poker.actions,[{type:'switch',idx:0}]);
 });
@@ -353,6 +354,32 @@ test('deck selection emits counts only, caps at three and preserves intent over 
   p.click('play');assert.equal(p.counts.at(-1),0);assert.deepEqual(p.actions,[{type:'play',idx:[1,2]}]);
 });
 
+test('the full public Deck composition stays independent of private cards, pile count and selections',()=>{
+  const p=setup();assert.match(p.node('.table').innerHTML,/Full 20-card deck: 6 Kings · 6 Queens · 6 Aces · 2 Jokers/);
+  p.click('sel',0);p.click('sel',2);
+  p.render({deck:{table:'K',pile:3,last:{pid:1,n:3},composition:{K:4,Q:8,A:6,J:2}}},{deckRule:'shifty'});
+  assert.match(p.node('.table').innerHTML,/Shifty · Full 20-card deck: 4 Kings · 8 Queens · 6 Aces · 2 Jokers/);
+  assert.equal((p.node('.controls').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
+  assert.deepEqual(p.counts,[1,2]);assert.deepEqual(p.actions,[]);
+  p.render({hand:['J'],players:[0,1,2,3].map(pid=>({pid,name:'Guest',alive:pid<2,participating:pid<2,cards:pid===0?1:0,shots:0})),deck:{table:'K',pile:12,last:null,composition:{K:4,Q:8,A:6,J:2}}},{deckRule:'shifty'});
+  assert.match(p.node('.table').innerHTML,/Full 20-card deck: 4 Kings · 8 Queens · 6 Aces · 2 Jokers/,'Two players and played cards do not turn full-deck counts into remaining counts.');
+  p.render({mode:'poker',hand:[],poker:{stage:0,board:[],pot:0,allin:-1}},{deckRule:'shifty'});
+  assert.doesNotMatch(p.node('.table').innerHTML,/Full 20-card deck|Shifty/);
+});
+
+test('malformed composition is never printed or guessed; legacy hosts keep the Standard explanation',()=>{
+  const p=setup();
+  for(const composition of [{K:8,Q:8,A:8,J:2},{K:'<img src=x>',Q:6,A:6,J:2},{K:4,Q:6,A:8,J:3}]){
+    p.render({deck:{table:'K',pile:0,last:null,composition}},{deckRule:'shifty'});
+    assert.match(p.node('.table').innerHTML,/Full deck counts unavailable/);assert.doesNotMatch(p.node('.table').innerHTML,/<img src=x>/);
+  }
+  p.render({deck:{table:'K',pile:0,last:null}},{deckRule:'shifty'});
+  assert.match(p.node('.table').innerHTML,/full deck counts unavailable/);
+  p.render({deck:{table:'K',pile:0,last:null}},{});
+  assert.match(p.node('.table').innerHTML,/6 Kings · 6 Queens · 6 Aces · 2 Jokers/);
+  assert.deepEqual(p.actions,[]);
+});
+
 test('hand replacement and turn/phase changes clear UI cosmetic intent',()=>{
   const p=setup();p.click('sel',0);p.render({hand:['Q','Q','A','J']});assert.equal(p.counts.at(-1),0);
   p.click('sel',1);p.render({phase:'busy',myTurn:false});assert.equal(p.counts.at(-1),0);
@@ -362,6 +389,40 @@ test('hand replacement and turn/phase changes clear UI cosmetic intent',()=>{
 test('poker switch picker raises one back then clears on cancel or switch',()=>{
   const p=setup('poker');p.click('pick');p.click('pick');p.click('pick');p.click('swap',1);
   assert.deepEqual(p.counts,[1,0,1,0]);assert.deepEqual(p.actions,[{type:'switch',idx:1}]);
+});
+
+test('Deck play and every Poker action send once while awaiting an authoritative update',()=>{
+  const deck=setup();deck.click('sel',0);deck.click('sel',2);deck.click('play');deck.click('liar');deck.render({});deck.click('liar');
+  assert.deepEqual(deck.actions,[{type:'play',idx:[0,2]}],'A keepalive cannot unlock an already submitted action.');
+  for(const action of ['call','fold','allin','match','coward']){
+    const poker=setup('poker');poker.click(action);poker.click(action);poker.render({});poker.click(action);
+    assert.deepEqual(poker.actions,[{type:action}],action+' stays pending across same-version keepalives.');
+    poker.render({v:2,myTurn:false,turn:1});poker.click(action);
+    assert.equal(poker.actions.length,1,'A stale enabled button cannot act on another player’s turn.');
+  }
+});
+
+test('watchers, ghosts, inactive seats and disposed controls cannot emit gameplay actions',()=>{
+  for(const mode of ['deck','poker']){
+    for(const state of ['watcher','ghost','empty','over','disposed']){
+      const p=setup(mode,null,state==='watcher'?{role:'host'}:{});
+      if(state==='ghost'||state==='empty') p.render({players:[0,1,2,3].map(pid=>({pid,name:'Player'+pid,alive:pid!==0,cards:4,shots:0,bet:1,participating:state==='empty'?pid!==0:true}))});
+      if(state==='over') p.render({over:true,result:{winner:1,name:'Friend',emoji:'🦊'}});
+      const staleClick=p.host.onclick;
+      if(state==='disposed') p.ui.dispose();
+      const button={disabled:false,dataset:{act:mode==='deck'?'liar':'call'}};
+      staleClick({target:{closest:()=>button}});
+      assert.deepEqual(p.actions,[],mode+' '+state+' cannot send an action.');
+    }
+  }
+});
+
+test('phone result dialogs allow scrolling instead of clipping rematch controls on short screens',()=>{
+  const css=fs.readFileSync(path.join(phoneRoot,'style.css'),'utf8');
+  const overlay=css.match(/\.ov\{([^}]+)\}/)[1],box=css.match(/\.ovbox\{([^}]+)\}/)[1];
+  assert.match(overlay,/overflow-y:auto/);assert.match(overlay,/align-items:flex-start/);
+  assert.match(box,/margin:auto 0/);assert.match(box,/flex-shrink:0/);
+  assert.match(overlay,/safe-area-inset-bottom/);
 });
 
 test('disposing selection clears the host pose and leaves no click handler',()=>{
@@ -562,4 +623,52 @@ test('host punishment metadata is cosmetic and cannot clear selection or send an
   p.render({},{punishment:'revolver'});assert.equal(p.node('.msg').textContent,intro);
   assert.deepEqual(p.counts,[1,2]);assert.deepEqual(p.actions,[]);
   p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[1,3]}]);
+});
+
+test('First Out can select five cards; Classic and malformed limits cap at three despite room metadata',()=>{
+  const p=setup(),hand=['K','Q','A','J','K'];
+  p.render({hand,deck:{table:'K',pile:0,last:null,maxPlayCards:3}},{maxPlayCards:5});
+  for(let i=0;i<5;i++) p.click('sel',i);
+  assert.deepEqual(p.counts,[1,2,3]);assert.match(p.node('.controls').innerHTML,/Pick 1–3/);
+  p.render({deck:{table:'K',pile:0,last:null,maxPlayCards:5}},{maxPlayCards:3});p.click('sel',3);p.click('sel',4);
+  assert.deepEqual(p.counts,[1,2,3,4,5]);assert.match(p.node('.controls').innerHTML,/Pick 1–5/);
+  p.render({});assert.equal(p.counts.length,5,'Keepalives preserve five-card intent.');
+  p.click('play');p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[0,1,2,3,4]}]);
+  const clamp=setup();clamp.render({hand,deck:{table:'K',pile:0,last:null,maxPlayCards:5}});
+  for(let i=0;i<5;i++) clamp.click('sel',i);
+  clamp.render({deck:{table:'K',pile:0,last:null,maxPlayCards:9}});
+  assert.equal(clamp.counts.at(-1),3);clamp.click('play');assert.deepEqual(clamp.actions,[{type:'play',idx:[0,1,2]}]);
+  const waiting=setup();waiting.render({hand,myTurn:false,deck:{table:'K',pile:0,last:null,maxPlayCards:5}});
+  for(let i=0;i<5;i++) waiting.click('sel',i);waiting.click('play');
+  assert.deepEqual(waiting.counts,[]);assert.deepEqual(waiting.actions,[]);
+});
+
+test('First Out final challenge offers only Liar or acceptance from public state, with stale actions gated',()=>{
+  const players=[0,1,2,3].map(pid=>({pid,name:pid===1?'<b>Friend</b>':'Player'+pid,emoji:'x',alive:true,cards:pid===1?0:4,shots:0}));
+  const deck={table:'K',pile:5,last:{pid:1,n:5},maxPlayCards:5,finalClaim:1};
+  const p=setup();p.click('sel',0);p.render({players,deck});
+  const html=p.node('.controls').innerHTML;
+  assert.match(html,/Let &lt;b&gt;Friend&lt;\/b&gt; win the round/);assert.doesNotMatch(html,/data-act="sel"|data-act="play"|<b>Friend/);
+  assert.deepEqual(p.counts,[1,0]);p.click('sel',0);p.click('play');assert.deepEqual(p.actions,[]);
+  p.click('accept');p.click('accept');assert.deepEqual(p.actions,[{type:'accept'}]);
+  const challenge=setup();challenge.render({players,deck});challenge.click('liar');assert.deepEqual(challenge.actions,[{type:'liar'}]);
+  const ordinary=setup();ordinary.render({players,deck:{...deck,finalClaim:-1}});ordinary.click('accept');
+  assert.deepEqual(ordinary.actions,[]);assert.match(ordinary.node('.controls').innerHTML,/data-act="play"/);
+  ordinary.render({players,deck:{...deck,maxPlayCards:3}});ordinary.click('accept');assert.deepEqual(ordinary.actions,[]);
+  const late=setup();late.render({players,deck,myTurn:false});late.click('accept');late.click('sel',0);assert.deepEqual(late.actions,[]);
+  late.render({players,deck,myTurn:true});late.render({phase:'busy',myTurn:false,scene:null});late.click('accept');assert.deepEqual(late.actions,[]);
+});
+
+test('accepted First Out wins replace the stale claim only during the public between-round pause',()=>{
+  const p=setup(),players=[0,1,2,3].map(pid=>({pid,name:pid===1?'<b>Friend</b>':'Player'+pid,alive:true,cards:pid===1?0:4,shots:0}));
+  const deck={table:'K',pile:5,last:{pid:1,n:5},maxPlayCards:5,finalClaim:-1,roundWinner:1};
+  p.render({players,deck,phase:'busy',myTurn:false,msg:'',scene:null});
+  assert.match(p.node('.table').innerHTML,/&lt;b&gt;Friend&lt;\/b&gt;<\/b> wins the round/);
+  assert.doesNotMatch(p.node('.table').innerHTML,/claims|<b>Friend<\/b>/);assert.deepEqual(p.actions,[]);
+  p.render({deck:{...deck,roundWinner:-1}});assert.match(p.node('.table').innerHTML,/claims/);assert.doesNotMatch(p.node('.table').innerHTML,/wins the round/);
+  p.render({deck,scene:{id:9,kind:'deckReveal',accused:1,caller:0,cards:['K'],truth:[true],table:'K',lied:false}});
+  assert.doesNotMatch(p.node('.table').innerHTML,/wins the round/,'An explicit winner in the reveal snapshot cannot bypass its verdict presentation.');
+  p.render({scene:null,over:true,result:{winner:1,name:'Friend',emoji:'🦊'}});assert.doesNotMatch(p.node('.table').innerHTML,/wins the round/);
+  p.render({scene:null,over:false,phase:'turn',myTurn:true,deck:{table:'Q',pile:0,last:null,maxPlayCards:5,roundWinner:-1}});
+  assert.doesNotMatch(p.node('.table').innerHTML,/wins the round/);assert.match(p.node('.table').innerHTML,/Waiting for the first lie/);
 });

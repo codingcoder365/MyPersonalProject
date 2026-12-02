@@ -10,19 +10,20 @@ namespace LiarsDen.Core
 
         internal static void DeckRound(Game g, int starter)
         {
+            var mix = DeckComposition.ForRound(g.DeckRule, g.Rng);
             var deck = new List<Card>(20);
-            for (int i = 0; i < 6; i++) deck.Add(Card.King);
-            for (int i = 0; i < 6; i++) deck.Add(Card.Queen);
-            for (int i = 0; i < 6; i++) deck.Add(Card.Ace);
-            deck.Add(Card.Joker);
-            deck.Add(Card.Joker);
+            for (int i = 0; i < mix.Kings; i++) deck.Add(Card.King);
+            for (int i = 0; i < mix.Queens; i++) deck.Add(Card.Queen);
+            for (int i = 0; i < mix.Aces; i++) deck.Add(Card.Ace);
+            for (int i = 0; i < mix.Jokers; i++) deck.Add(Card.Joker);
             Shuffle(g.Rng, deck);
             foreach (var p in g.Players)
             {
                 p.Hand = p.Alive ? Take(deck, 5) : new List<Card>();
                 p.TruthPlayed = 0;
             }
-            g.Deck = new DeckState { Table = Pick(g.Rng, Card.DeckTableCards), Last = null, Pile = 0, Claims = new int[4] };
+            g.Deck = new DeckState { Composition = mix, Table = Pick(g.Rng, Card.DeckTableCards), Last = null, Pile = 0, Claims = new int[4] };
+            g.RoundNumber++;
             g.Turn = starter;
             g.House = Pick(g.Rng, Content.HouseLines);
             g.Scene = null;
@@ -31,19 +32,45 @@ namespace LiarsDen.Core
             BeginTurn(g);
         }
 
+        // Only public card counts determine the final chance; never the claimed cards' truth.
+        static int EmptyHandClaim(Game g)
+        {
+            if (g.Mode != GameMode.Deck || g.MaxPlayCards != 5 || g.Deck?.Last == null) return -1;
+            int id = g.Deck.Last.Pid;
+            if (id < 0 || id >= g.Players.Length || id == g.Turn) return -1;
+            var player = g.Players[id];
+            return player.Participating && player.Alive && player.Hand.Count == 0 ? id : -1;
+        }
+
+        /// <summary>Public emptied-hand claimant awaiting a decision, or -1. Does not inspect card identities.</summary>
+        public static int FinalClaim(Game g) => g != null && !g.Over && g.Phase == Phase.Turn ? EmptyHandClaim(g) : -1;
+
         static string DeckApply(Game g, int pid, GameAction a)
         {
             var p = g.Players[pid];
             var d = g.Deck;
+            int final = FinalClaim(g);
+            if (a.Type == ActionType.Accept)
+            {
+                if (final < 0) return Errors.BadAction;
+                d.RoundWinner = final;
+                g.Message = $"{g.Players[final].Name} emptied their hand and wins the round.";
+                Say(g, final, "First out!");
+                g.Scene = null;
+                Schedule(g, Timing.AllFold, WaitKind.Round);
+                g.Wait.Starter = final;
+                return null;
+            }
+            if (final >= 0 && a.Type != ActionType.Liar) return "Call liar or accept the round win.";
             if (a.Type == ActionType.Play)
             {
                 if (a.Indices == null) return Errors.BadAction;
                 // De-duplicate and keep only valid indices (JS: [...new Set(idx)].filter(...)).
-                var idx = new List<int>(3);
+                var idx = new List<int>(g.MaxPlayCards);
                 foreach (int i in a.Indices)
                     if (i >= 0 && i < p.Hand.Count && !idx.Contains(i)) idx.Add(i);
                 if (p.Hand.Count == 0) return Errors.OutOfCards;
-                if (idx.Count < 1 || idx.Count > 3) return Errors.PlayOneToThree;
+                if (idx.Count < 1 || idx.Count > g.MaxPlayCards) return g.MaxPlayCards == 3 ? Errors.PlayOneToThree : "Play 1 to 5 cards.";
                 idx.Sort((x, y) => y - x); // remove from the back so indices stay valid
                 var cards = new List<Card>(idx.Count);
                 foreach (int i in idx)
@@ -52,6 +79,7 @@ namespace LiarsDen.Core
                     p.Hand.RemoveAt(i);
                 }
                 foreach (var c in cards) if (IsTruth(g, c)) p.TruthPlayed++;
+                if (cards.Exists(c => !IsTruth(g, c))) p.LiesTold++; // host-only stat for the room awards
                 d.Last = new LastPlay { Pid = pid, Cards = cards };
                 d.Pile += cards.Count;
                 d.Claims[pid] += cards.Count;
@@ -96,9 +124,18 @@ namespace LiarsDen.Core
                 Lied = lied,
             };
             PlayFx(g, lied ? FxKind.Lie : FxKind.Truth);
+            if (lied) { g.Players[last.Pid].LiesCaught++; g.Players[ci].GoodCalls++; }
+            else g.Players[ci].BadCalls++;
             if (lied && !g.Players[last.Pid].Human) Say(g, last.Pid, Pick(g.Rng, g.Players[last.Pid].Lines.Caught));
             g.Pulls = new List<Pull> { new Pull { Pid = loser, Why = lied ? "got caught lying" : "called it wrong" } };
-            g.After = new AfterPulls { Kind = GameMode.Deck, From = loser };
+            bool firstOut = !lied && g.MaxPlayCards == 5 && g.Players[last.Pid].Participating &&
+                g.Players[last.Pid].Alive && g.Players[last.Pid].Hand.Count == 0;
+            if (firstOut)
+            {
+                d.RoundWinner = last.Pid;
+                g.Message = $"{g.Players[last.Pid].Name} told the truth and wins the round. {g.Players[ci].Name} called it wrong.";
+            }
+            g.After = new AfterPulls { Kind = GameMode.Deck, From = firstOut ? last.Pid : loser };
             Schedule(g, Timing.Reveal, WaitKind.Pulls);
         }
 
@@ -114,7 +151,7 @@ namespace LiarsDen.Core
                 foreach (var c in hand) if (IsTruth(g, c)) myTruth++;
                 int others = 0;
                 for (int i = 0; i < d.Claims.Length; i++) if (i != p.Pid) others += d.Claims[i];
-                int maxP = 8 - myTruth; // 6 table cards + 2 jokers are truthful
+                int maxP = d.Composition.Count(d.Table) + d.Composition.Jokers - myTruth; // Public full-deck truth budget, not the hidden remainder
                 double pc;
                 if (others > maxP) pc = 1;
                 else
@@ -127,6 +164,8 @@ namespace LiarsDen.Core
                 if (rng.NextDouble() < pc) return GameAction.Liar();
             }
 
+            if (FinalClaim(g) >= 0) return GameAction.Accept();
+
             var ti = new List<int>();
             var li = new List<int>();
             for (int i = 0; i < hand.Count; i++) (IsTruth(g, hand[i]) ? ti : li).Add(i);
@@ -134,15 +173,15 @@ namespace LiarsDen.Core
             if (ti.Count > 0 && rng.NextDouble() > p.Bluff * 0.35)
             {
                 Shuffle(rng, ti);
-                pick = ti.GetRange(0, 1 + rng.Next(Math.Min(3, ti.Count)));
-                if (li.Count > 0 && pick.Count < 3 && rng.NextDouble() < p.Bluff * 0.4) pick.Add(Pick(rng, li));
+                pick = ti.GetRange(0, 1 + rng.Next(Math.Min(g.MaxPlayCards, ti.Count)));
+                if (li.Count > 0 && pick.Count < g.MaxPlayCards && rng.NextDouble() < p.Bluff * 0.4) pick.Add(Pick(rng, li));
             }
             else
             {
                 var all = new List<int>(hand.Count);
                 for (int i = 0; i < hand.Count; i++) all.Add(i);
                 Shuffle(rng, all);
-                int n = rng.NextDouble() < 0.65 ? 1 : Math.Min(2, hand.Count);
+                int n = rng.NextDouble() < 0.65 ? 1 : Math.Min(g.MaxPlayCards == 3 ? 2 : g.MaxPlayCards, hand.Count);
                 pick = all.GetRange(0, Math.Min(n, all.Count));
             }
             return GameAction.Play(pick.ToArray());
