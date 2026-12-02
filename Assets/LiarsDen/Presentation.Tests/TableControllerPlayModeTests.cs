@@ -430,7 +430,9 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(heldCards.GetComponentsInChildren<SpriteRenderer>().Count(sr => sr.name == "Seat " + actingSeat + " card"), Is.EqualTo(4),
                 "The held fan shows the public count without a redundant HUD box.");
             Assert.That(ComponentAt<Text>("HUD/Message").text, Is.EqualTo(Ui.FixYou(Ui.Esc(controller.Game.Message))));
-            Assert.That(ComponentAt<Text>("HUD/World Layer/Table Layer/Table Readout/Claim").text, Does.StartWith("Phone" + actingSeat + " claims"));
+            Assert.That(ComponentAt<Text>("HUD/World Layer/Table Layer/Table Readout/Last Move/Body/Who").text, Is.EqualTo("Phone" + actingSeat + " claims"));
+            Assert.That(ComponentAt<Text>("HUD/World Layer/Table Layer/Table Readout/Last Move/Body/Claim").text, Does.StartWith("1 × "),
+                "The felt card shows the public count from the phone's play, never which card.");
 
             var session = controller.Session;
             string roomCode = session.Code;

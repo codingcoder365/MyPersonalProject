@@ -27,6 +27,14 @@ namespace LiarsDen.Presentation
         string verdictTitle, verdictFooter;
         Color verdictColor;
         int deckSceneId = -1;
+        const float DeckStripWidth = 700, DeckFaceSize = 64;
+        /// <summary>Title top offset: centered in the strip while it stands alone, raised above the footer at the verdict.</summary>
+        const float CallTitleY = -21, VerdictTitleY = -5;
+        float deckTextX;
+        Image deckFace;
+        Sprite verdictFace;
+        /// <summary>The portrait on the Deck call/verdict strip (the caller, then whoever pays).</summary>
+        public Image DeckFace => deckFace;
 
         public Action OnAgain, OnLeave;
         /// <summary>The table fan owns the flip clock; only show a verdict once its last face has settled.</summary>
@@ -97,14 +105,20 @@ namespace LiarsDen.Presentation
             var deckBg = Ui.Panel(root, "Deck Verdict", new Color(PlaceholderArt.Panel.r, PlaceholderArt.Panel.g, PlaceholderArt.Panel.b, .78f));
             deckBg.raycastTarget = false;
             deckBanner = deckBg.rectTransform;
-            deckBanner.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 200), new Vector2(640, 84));
+            deckBanner.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 200), new Vector2(DeckStripWidth, 84));
             deckGroup = deckBanner.gameObject.AddComponent<CanvasGroup>();
             deckGroup.blocksRaycasts = false; deckGroup.interactable = false;
+            // Who is on the spot: the caller while the cards turn, then whoever pays once the verdict lands.
+            deckFace = CastPortrait.CreateFrame(deckBanner, "Face", DeckFaceSize, out var deckFaceFrame);
+            deckFaceFrame.Place(new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(12, 0), Vector2.one * DeckFaceSize);
+            const float textLeft = 12 + DeckFaceSize + 10, textWidth = DeckStripWidth - textLeft - 14;
+            float textX = deckTextX = textLeft + textWidth * .5f - DeckStripWidth * .5f;
             deckTitle = Ui.Label(deckBanner, "Title", "", 34, PlaceholderArt.Bone, TextAnchor.MiddleCenter);
             deckTitle.font = Ui.DisplayFont;
-            deckTitle.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -5), new Vector2(620, 42));
+            deckTitle.rectTransform.Place(new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(textX, VerdictTitleY), new Vector2(textWidth, 42));
             deckFooter = Ui.Label(deckBanner, "Footer", "", 23, PlaceholderArt.Bone, TextAnchor.MiddleCenter);
-            deckFooter.rectTransform.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 6), new Vector2(620, 31));
+            deckFooter.rectTransform.Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(textX, 6), new Vector2(textWidth, 31));
+            deckFooter.resizeTextForBestFit = true; deckFooter.resizeTextMinSize = 16; deckFooter.resizeTextMaxSize = 23;
 
             dealerIntro = Ui.Panel(root, "House Action", new Color(.04f,.05f,.045f,.78f), false).rectTransform;
             dealerIntro.Place(new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,246),new Vector2(650,44));
@@ -123,6 +137,7 @@ namespace LiarsDen.Presentation
             panelIn = bannerIn = deckIn = 0f;
             verdictAt = verdictIn = resultIn = -1;
             deckSceneId = -1;
+            verdictFace = null; SetDeckFace(null);
             panel.gameObject.SetActive(false);
             banner.gameObject.SetActive(false);
             deckBanner.gameObject.SetActive(false);
@@ -196,6 +211,16 @@ namespace LiarsDen.Presentation
 
         string Name(GameView v, int pid) => pid >= 0 && pid < v.Players.Length ? Ui.Esc(v.Players[pid].Name) : "?";
 
+        static Sprite Face(GameView v, int pid, string expression) =>
+            v.Players != null && pid >= 0 && pid < v.Players.Length ? CastPortrait.For(v.Players[pid].Emoji, expression) : null;
+
+        void SetDeckFace(Sprite sprite)
+        {
+            if (!deckFace) return;
+            deckFace.sprite = sprite;
+            deckFace.enabled = sprite != null;
+        }
+
         void Reset(string t, Color c, string b)
         {
             Ui.Clear(rows);
@@ -223,7 +248,14 @@ namespace LiarsDen.Presentation
             bool firstOut = !lied && TableReveal.PlayLimit(v) == 5 && s.Accused >= 0 && s.Accused < v.Players.Length &&
                 v.Players[s.Accused].Participating && v.Players[s.Accused].Alive && v.Players[s.Accused].Cards == 0;
             if (firstOut) verdictFooter = $"<b>{Name(v, s.Accused)}</b> wins the round. " + verdictFooter;
-            deckTitle.text = "Cards on the table…"; deckTitle.color = PlaceholderArt.Bone; deckTitle.fontSize = 26;
+            // Until the last card has turned only the public call is known: the caller looks pleased with themself.
+            // Whoever pays is chosen from the verdict only after the flip, never earlier.
+            int payer = lied ? s.Accused : s.Caller;
+            SetDeckFace(Face(v, s.Caller, "smug"));
+            verdictFace = Face(v, payer, "worried");
+            string caller = s.Caller == v.Me ? "You call" : Name(v, s.Caller) + " calls";
+            deckTitle.text = caller + " <color=#e0342b>Liar!</color>"; deckTitle.color = PlaceholderArt.Bone; deckTitle.fontSize = 30;
+            deckTitle.rectTransform.anchoredPosition = new Vector2(deckTextX, CallTitleY);
             deckFooter.text = ""; deckFooter.gameObject.SetActive(false);
             deckSceneId = s.Id; deckOn = true;
             // Standalone previews have a bounded fallback. In a game, TableReveal is the sole timing authority.
@@ -404,6 +436,8 @@ namespace LiarsDen.Presentation
             {
                 verdictAt = -1; verdictIn = 0;
                 deckTitle.text = verdictTitle; deckTitle.color = verdictColor; deckTitle.fontSize = 34;
+                deckTitle.rectTransform.anchoredPosition = new Vector2(deckTextX, VerdictTitleY);
+                SetDeckFace(verdictFace);
                 deckFooter.text = Ui.FixYou(verdictFooter.Replace("<b>You</b>", "You"));
                 deckFooter.gameObject.SetActive(true);
             }

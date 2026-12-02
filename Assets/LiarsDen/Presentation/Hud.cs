@@ -31,6 +31,11 @@ namespace LiarsDen.Presentation
         bool focus;
         GameMode? readoutMode;
         Text house, message, readoutTitle, readoutClaim, deckComposition, pileLabel, toastText;
+        LastMoveCard lastMove;
+        /// <summary>Top of the Deck last-move card, below the pile card, relative to the felt's center.</summary>
+        const float LastMoveTop = -68f;
+        /// <summary>The felt's "who just played" card in Liar's Deck.</summary>
+        public LastMoveCard LastMove => lastMove;
         Text room;
         CanvasGroup toastGroup, bangGroup;
         RectTransform bangRoot;
@@ -83,6 +88,17 @@ namespace LiarsDen.Presentation
             deckComposition = Ui.Label(readout,"Deck Composition","",17,new Color(.94f,.88f,.76f,.78f),TextAnchor.MiddleCenter,FontStyle.Normal,true);
             deckComposition.rectTransform.Place(Vector2.one*.5f,new Vector2(.5f,1),new Vector2(0,-94),new Vector2(520,24));
             deckComposition.supportRichText = false;
+            // No bare text on the felt: every readout line sits in a pill hugging its text. The title (a Poker stage or
+            // "Shuffling…") is a brass chip like the last-move card's rank chip.
+            readoutTitle.color = PlaceholderArt.Ink;
+            if (readoutTitle.TryGetComponent<Shadow>(out var titleShadow)) titleShadow.enabled = false;
+            TextBacking.Attach(readoutTitle, PlaceholderArt.Brass, 16, 3);
+            TextBacking.Attach(readoutClaim, TextBacking.Dark, 16, 4);
+            TextBacking.Attach(pileLabel, TextBacking.Dark, 12, 4);
+            TextBacking.Attach(deckComposition, TextBacking.Dark, 12, 3);
+            // Liar's Deck: the rank chip and who just played (face + claim) replace the plain title and claim lines.
+            lastMove = LastMoveCard.Create(readout);
+            lastMove.GetComponent<RectTransform>().Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, LastMoveTop), lastMove.GetComponent<RectTransform>().sizeDelta);
 
             // One compact tag over each head (name + one risk chip); the felt stays free for cards and props.
             // Speech bubbles pop above the tag so neither hides the other.
@@ -132,6 +148,10 @@ namespace LiarsDen.Presentation
             hintGroup = lookHint.gameObject.AddComponent<CanvasGroup>();
             hintGroup.blocksRaycasts = false;
             hintT = LookHintSeconds;
+            // Fixed HUD text sits in pills too; the hint's pill fades with the hint.
+            TextBacking.Attach(house, TextBacking.Dark, 16, 5);
+            TextBacking.Attach(room, TextBacking.Dark, 14, 5);
+            TextBacking.Attach(lookHint, new Color(PlaceholderArt.Panel.r, PlaceholderArt.Panel.g, PlaceholderArt.Panel.b, .6f), 12, 3);
             // One quiet row of icons on the right (fullscreen and music are added by DisplaySettings/MusicControl).
             ToolbarButton.Create(root, "Leave", GlyphShape.Door, "Leave table", () => OnLeave?.Invoke(), ToolbarButton.LeaveSlot);
             muteButton = ToolbarButton.Create(root, "Mute", GlyphShape.Speaker, "Sound: on", ToggleMute, ToolbarButton.SoundSlot);
@@ -140,6 +160,7 @@ namespace LiarsDen.Presentation
             inviteButton.gameObject.SetActive(false);
             message = Ui.Label(root, "Message", "", 21, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
             message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 216), new Vector2(1000, 30));
+            TextBacking.Attach(message, TextBacking.Dark, 18, 6);
 
             var toast = Ui.Panel(root, "Toast", PlaceholderArt.HellRed);
             toast.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 224), new Vector2(720, 48));
@@ -225,17 +246,18 @@ namespace LiarsDen.Presentation
                 // Keep captions below the cards, clear of the jug and inner seat details.
                 if (v.Mode == GameMode.Deck)
                 {
-                    // Title, then the one deck fact that matters for this rank (quiet), then the live claim.
+                    // Pile card, the last-move card (rank chip + who played what), then the one quiet deck fact.
+                    // "Shuffling…" between rounds still uses the plain title line in the card's place.
                     readoutRow.anchoredPosition = new Vector2(0, -3);
                     readoutTitle.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -66), new Vector2(520, 30));
-                    deckComposition.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -94), new Vector2(520, 24));
                     readoutClaim.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -120), new Vector2(650, 30));
                 }
                 else
                 {
                     readoutRow.anchoredPosition = new Vector2(0, -42);
                     readoutTitle.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -105), new Vector2(520, 30));
-                    readoutClaim.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -137), new Vector2(650, 30));
+                    // A little lower than the old bare line so the stage chip and pot pill don't touch.
+                    readoutClaim.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 1), new Vector2(0, -147), new Vector2(650, 30));
                 }
             }
             // The public reveal owns the felt's center until its cards and verdict have finished.
@@ -246,6 +268,10 @@ namespace LiarsDen.Presentation
             foreach (var c in readoutCards) c.gameObject.SetActive(false);
             pileLabel.gameObject.SetActive(false);
             deckComposition.gameObject.SetActive(v.Mode == GameMode.Deck && v.Deck != null);
+            bool deckCard = v.Mode == GameMode.Deck && v.Deck != null;
+            readoutTitle.gameObject.SetActive(!deckCard);
+            readoutClaim.gameObject.SetActive(!deckCard);
+            if (deckCard) lastMove.Render(v); else lastMove.Clear();
             if (v.Mode == GameMode.Deck)
             {
                 var d = v.Deck;
@@ -255,19 +281,15 @@ namespace LiarsDen.Presentation
                     readoutClaim.text = "";
                     return;
                 }
-                readoutTitle.text = "TABLE · " + Names.DeckPlural(d.Table).ToUpperInvariant();
+                readoutTitle.text = "";
+                readoutClaim.text = "";
                 deckComposition.text = DeckCaption(d.Table, d.Composition);
+                // The quiet deck fact sits just under whatever the card shows (only the chip before the first play).
+                deckComposition.rectTransform.anchoredPosition = new Vector2(0, LastMoveTop - lastMove.VisibleHeight - 4);
                 readoutCards[0].gameObject.SetActive(true);
                 readoutCards[0].ShowFace(d.Table);
                 pileLabel.gameObject.SetActive(d.Pile > 0);
                 pileLabel.text = d.Pile > 0 ? $"{d.Pile} in pile" : "";
-                if (d.Last != null)
-                {
-                    string claim = d.Last.N == 1 ? Names.DeckSingular(d.Table) : Names.DeckPlural(d.Table);
-                    string who = d.Last.Pid == v.Me ? "You claim" : $"{Ui.Esc(v.Players[d.Last.Pid].Name)} claims";
-                    readoutClaim.text = $"{who} <b>{d.Last.N} {claim}</b>";
-                }
-                else readoutClaim.text = "";
             }
             else
             {

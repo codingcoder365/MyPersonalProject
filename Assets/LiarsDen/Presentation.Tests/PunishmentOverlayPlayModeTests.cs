@@ -83,16 +83,21 @@ namespace LiarsDen.Presentation.Tests
         public IEnumerator RevealFooterUsesTheChosenPenalty_AndHideCancelsItsPendingVerdict()
         {
             var view = View();
+            view.Players[0].Emoji = "🐭";
             view.Scene = new LiarsDen.Core.Scene { Id = 8, Kind = SceneKind.DeckReveal, Accused = 0, Caller = 1,
                 Lied = true, Table = Card.King, Cards = new List<Card> { Card.Queen }, Truth = new List<bool> { false } };
             overlay.Render(view);
             double deadline = Time.realtimeSinceStartupAsDouble + 4;
             var footer = Label("Deck Verdict/Footer");
             Assert.That(canvas.transform.Find("Overlay/Panel").gameObject.activeSelf, Is.False, "Deck reveals leave the acting and table visible.");
-            Assert.That(Label("Deck Verdict/Title").text, Is.EqualTo("Cards on the table…"));
+            Assert.That(Label("Deck Verdict/Title").text, Is.EqualTo(view.Players[1].Name + " calls <color=#e0342b>Liar!</color>"));
+            Assert.That(overlay.DeckFace.enabled, Is.True);
+            Assert.That(overlay.DeckFace.sprite, Is.SameAs(CastPortrait.For(view.Players[1].Emoji, "smug")),
+                "While the cards turn, only the caller is shown; the strip does not hint at who will pay.");
             while (!footer.gameObject.activeSelf && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             Assert.That(footer.gameObject.activeSelf, Is.True);
             Assert.That(Label("Deck Verdict/Title").text, Is.EqualTo("Lied."));
+            Assert.That(overlay.DeckFace.sprite, Is.SameAs(CastPortrait.For("🐭", "worried")), "At the verdict the liar's worried face takes over.");
             Assert.That(footer.text, Does.Contain("must drink a shot"));
             PunishmentSettings.SetStyle(PunishmentStyle.Revolver);
             view.Scene.Id++;
@@ -103,6 +108,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(canvas.transform.Find("Overlay/Panel").gameObject.activeSelf, Is.False);
             Assert.That(canvas.transform.Find("Overlay/Revolver Banner").gameObject.activeSelf, Is.False);
             Assert.That(canvas.transform.Find("Overlay/Deck Verdict").gameObject.activeSelf, Is.False);
+            Assert.That(overlay.DeckFace.enabled, Is.False, "Hiding clears the strip's portrait.");
         }
 
         Text Label(string path) => canvas.transform.Find("Overlay/" + path).GetComponent<Text>();

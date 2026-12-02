@@ -810,6 +810,8 @@ namespace LiarsDen.Presentation
             UpdateToyHint(null, point, Time.unscaledTime);
         }
 
+        TextBacking toyHintPill;
+
         void UpdateToyHint(string hoverText, Vector3 hoverPoint, float now)
         {
             bool response = now < hintUntil;
@@ -825,6 +827,7 @@ namespace LiarsDen.Presentation
                 toyHint.rectTransform.Place(new Vector2(.5f, .5f), new Vector2(.5f, 0), Vector2.zero, new Vector2(380, 52));
                 toyHintGroup = toyHint.gameObject.AddComponent<CanvasGroup>();
                 toyHintGroup.blocksRaycasts = toyHintGroup.interactable = false; toyHintGroup.alpha = 0;
+                toyHintPill = TextBacking.Attach(toyHint, TextBacking.Dark, 14, 6); // No bare text over the barn; fades with the hint.
             }
             if (!toyHint || !toyHintGroup) return;
             if (text != null && toyHint.text != text) toyHint.text = text;
@@ -848,6 +851,7 @@ namespace LiarsDen.Presentation
         void OnDestroy()
         {
             if (toyHint) Destroy(toyHint.gameObject);
+            if (toyHintPill) Destroy(toyHintPill.gameObject);
             RenderSettings.ambientMode = oldAmbientMode; RenderSettings.ambientLight = oldAmbient;
             foreach (var state in oldLights) if (state.Light) { state.Light.color = state.Color; state.Light.intensity = state.Intensity; state.Light.enabled = state.Enabled; }
             foreach (var pair in originalMaterials) if (pair.Key) pair.Key.sharedMaterials = pair.Value;

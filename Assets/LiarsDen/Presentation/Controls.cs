@@ -16,6 +16,7 @@ namespace LiarsDen.Presentation
         RectTransform root, handRow;
         Text flag, hint;
         Text handCaption;
+        TextBacking flagPill;
         Image turnLine;
         readonly Button[] main = new Button[3];
         readonly Button[] chips = new Button[2];
@@ -47,14 +48,18 @@ namespace LiarsDen.Presentation
             turnLine.rectTransform.pivot = new Vector2(0.5f, 1);
             turnLine.rectTransform.anchoredPosition = Vector2.zero;
             turnLine.rectTransform.sizeDelta = new Vector2(0, 1);
-            handCaption = Ui.Label(root, "HandCaption", "YOUR HAND", 18, new Color(0.65f, 0.77f, 0.72f), TextAnchor.MiddleCenter, FontStyle.Bold);
-            handCaption.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-450, 11), new Vector2(660, 22));
+            // A small tab under the hand, clear of the cards' lower edge (the hand row sits a few units higher for it).
+            handCaption = Ui.Label(root, "HandCaption", "YOUR HAND", 13, new Color(0.65f, 0.77f, 0.72f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            handCaption.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(-450, 12), new Vector2(660, 18));
+            TextBacking.Attach(handCaption, TextBacking.Dark, 10, 1);
 
             flag = Ui.Label(root, "Turn Flag", "", 28, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, false);
-            flag.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(395, -9), new Vector2(820, 40));
+            flag.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(395, -11), new Vector2(820, 40));
+            // The turn line is a pill: brass with dark text when it's your move, dark while you wait.
+            flagPill = TextBacking.Attach(flag, TextBacking.Dark, 20, 2);
 
             handRow = Ui.Rect("Hand", root);
-            handRow.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-450, 26), new Vector2(660, 168));
+            handRow.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-450, 31), new Vector2(660, 168));
             Ui.Row(handRow, 10f, TextAnchor.LowerCenter);
             for (int i = 0; i < 5; i++)
             {
@@ -65,8 +70,10 @@ namespace LiarsDen.Presentation
                 cards.Add(c);
             }
 
-            hint = Ui.Label(root, "Hint", "", 21, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal);
-            hint.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(395, 142), new Vector2(720, 28));
+            hint = Ui.Label(root, "Hint", "", 20, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal);
+            // Between the turn pill and the buttons, with a small gap to each.
+            hint.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(395, 139), new Vector2(720, 28));
+            TextBacking.Attach(hint, TextBacking.Dark, 14, 2);
 
             for (int i = 0; i < 3; i++)
             {
@@ -145,6 +152,7 @@ namespace LiarsDen.Presentation
 
             hint.text = "";
             bool hasHand = me != null && me.Alive && !v.Over;
+            handCaption.enabled = hasHand && handCount > 0; // No tab under an empty hand (dealing, ghosts, game over).
             for (int i = 0; i < cards.Count; i++)
                 if (!hasHand || i >= handCount) cards[i].gameObject.SetActive(false);
 
@@ -153,10 +161,10 @@ namespace LiarsDen.Presentation
                 foreach (var b in main) b.gameObject.SetActive(false);
                 foreach (var b in chips) b.gameObject.SetActive(false);
             }
-            if (me == null || v.Over) { flag.text = ""; return; }
+            if (me == null || v.Over) { SetFlag("", false); return; }
             if (!me.Alive)
             {
-                flag.text = "You’re a ghost · Enjoy the show.";
+                SetFlag("You’re a ghost · Enjoy the show.", false);
                 return;
             }
             string waitTxt = v.Phase == Phase.Turn && v.Turn >= 0 && v.Turn < v.Players.Length
@@ -171,16 +179,16 @@ namespace LiarsDen.Presentation
             main[2].gameObject.SetActive(false);
             foreach (var b in chips) b.gameObject.SetActive(false);
             var d = v.Deck;
-            if (d == null) { HideActions(); flag.text = ""; return; }
+            if (d == null) { HideActions(); SetFlag("", false); return; }
             bool forced = v.MyTurn && v.Hand.Count == 0;
             bool canCall = v.MyTurn && d.Last != null && d.Last.Pid != v.Me;
             int finalClaim = FinalClaim(v);
             bool finalChallenge = finalClaim >= 0;
             string finisher = finalChallenge ? Ui.Esc(v.Players[finalClaim].Name) : "";
-            flag.text = v.MyTurn
-                ? Ui.Colored(finalChallenge ? finisher + " is out · Call liar or let them win."
-                    : forced ? "No cards left · Call liar." : selected.Count == 0 ? $"Your turn · Pick 1–{TableReveal.PlayLimit(v)} cards." : selected.Count + " selected · Make your claim.", PlaceholderArt.Bone)
-                : waitTxt;
+            SetFlag(v.MyTurn
+                ? finalChallenge ? finisher + " is out · Call liar or let them win."
+                    : forced ? "No cards left · Call liar." : selected.Count == 0 ? $"Your turn · Pick 1–{TableReveal.PlayLimit(v)} cards." : selected.Count + " selected · Make your claim."
+                : waitTxt, v.MyTurn);
 
             for (int i = 0; i < v.Hand.Count && i < cards.Count; i++)
             {
@@ -211,14 +219,14 @@ namespace LiarsDen.Presentation
         void RenderPoker(GameView v, PlayerView me, string waitTxt)
         {
             var P = v.Poker;
-            if (P == null) { HideActions(); flag.text = ""; return; }
+            if (P == null) { HideActions(); SetFlag("", false); return; }
             int n = me.Bet;
             bool moonshine = PunishmentSettings.Style == PunishmentStyle.Moonshine;
-            if (me.Folded) flag.text = me.Coward ? "Folded · Safe this hand." : $"Folded · {n}/8 " + (moonshine ? "spiked." : "loaded.");
+            if (me.Folded) SetFlag(me.Coward ? "Folded · Safe this hand." : $"Folded · {n}/8 " + (moonshine ? "spiked." : "loaded."), false);
             else if (v.MyTurn)
-                flag.text = Ui.Colored(P.AllIn >= 0 ? "All in · Match or fold."
-                    : picking ? "Choose a card to swap." : "Your turn · Call or fold.", PlaceholderArt.Bone);
-            else flag.text = waitTxt;
+                SetFlag(P.AllIn >= 0 ? "All in · Match or fold."
+                    : picking ? "Choose a card to swap." : "Your turn · Call or fold.", true);
+            else SetFlag(waitTxt, false);
 
             for (int i = 0; i < v.Hand.Count && i < cards.Count; i++)
             {
@@ -261,6 +269,17 @@ namespace LiarsDen.Presentation
             Ui.SetButton(chips[1], v.Switched ? "Switch card · used" : picking ? "Choose your card…" : "Switch card · once per hand", canSwitch);
             Style(chips[1], picking ? PlaceholderArt.Brass : new Color(1, 1, 1, 0.12f), picking ? PlaceholderArt.Ink : PlaceholderArt.Bone);
         }
+
+        /// <summary>The turn line: a brass pill with dark text for your move, a dark pill with light text otherwise.</summary>
+        void SetFlag(string text, bool yourMove)
+        {
+            flag.text = text;
+            flag.color = yourMove ? PlaceholderArt.Ink : PlaceholderArt.Bone;
+            if (flagPill) flagPill.Color = yourMove ? PlaceholderArt.Brass : TextBacking.Dark;
+        }
+
+        /// <summary>The pill behind the turn line (for tests).</summary>
+        public TextBacking TurnPill => flagPill;
 
         void HideActions()
         {

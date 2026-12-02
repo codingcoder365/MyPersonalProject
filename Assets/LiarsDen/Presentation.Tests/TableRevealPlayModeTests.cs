@@ -54,7 +54,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(reveal.GetComponent<CanvasGroup>().blocksRaycasts, Is.False);
             Assert.That(Panel().activeSelf, Is.False, "The old central modal must not obscure the cast.");
             for (int i = 0; i < 3; i++) AssertHidden(CardAt(i));
-            Assert.That(Title().text, Is.EqualTo("Cards on the table…"));
+            Assert.That(Title().text, Does.EndWith(" calls <color=#e0342b>Liar!</color>"), "Before the flip only the public call is named.");
             yield return Until(() => reveal.Age >= .43f, () => {
                 for (int i = 0; i < 3; i++) AssertHidden(CardAt(i));
                 Assert.That(Footer().gameObject.activeSelf, Is.False);
