@@ -418,3 +418,12 @@ test('selection transport uses the latest public game limit, never a stale room 
   callback(1);assert.deepEqual(p.latest().sent.at(-1),{op:'choice',count:1});
   p.receive(roomState({v:{v:4,me:0,mode:'deck',deck:{},hand:[]}}));callback(5);assert.equal(p.latest().sent.length,count+1);
 });
+
+test('reconnecting after a Poker swap restores the authoritative used flag and never resends the old switch',()=>{
+  const p=phone();p.connect();p.receive({op:'state',role:'player',v:{v:4,mode:'poker',me:2,myTurn:true,turn:2,phase:'turn',switched:false,poker:{stage:1,allin:-1,board:[]},hand:[{r:13,s:1},{r:2,s:0}]}});
+  const old=p.options.at(-1);old.send({type:'switch',idx:1});assert.deepEqual(p.latest().sent.at(-1),{op:'act',a:{type:'switch',idx:1}});
+  p.wake();p.latest().open();p.receive({op:'state',role:'player',v:{v:5,mode:'poker',me:2,myTurn:true,turn:2,phase:'turn',switched:true,poker:{stage:1,allin:-1,board:[]},hand:[{r:13,s:1},{r:14,s:3}]}});
+  assert.equal(p.views.at(-1).switched,true);assert.equal(p.views.at(-1).myTurn,true);assert.equal(p.views.at(-1).poker.stage,1);
+  assert.notEqual(p.options.at(-1),old);const sent=p.latest().sent.length;old.send({type:'switch',idx:0});
+  assert.equal(p.latest().sent.length,sent);assert.deepEqual(p.latest().sent.map(m=>m.op),['hello'],'Reconnect restores state without replaying a switch.');
+});

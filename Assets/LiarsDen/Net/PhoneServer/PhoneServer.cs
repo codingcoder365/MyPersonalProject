@@ -29,6 +29,9 @@ namespace LiarsDen.Net
             public EventKind Kind;
             public int Connection;
             public string Text;
+            // Monotonic receipt time is trusted transport metadata, never supplied in client JSON.
+            internal long ReceivedTimestamp, HelloSequence;
+            internal string HelloId, HelloCode;
         }
 
         const string WsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -41,13 +44,16 @@ namespace LiarsDen.Net
         };
 
         readonly ConcurrentQueue<Event> events = new ConcurrentQueue<Event>();
+        readonly ConcurrentDictionary<long, Event> pendingHellos = new ConcurrentDictionary<long, Event>();
         readonly ConcurrentDictionary<int, Conn> conns = new ConcurrentDictionary<int, Conn>();
         readonly ConcurrentDictionary<int, TcpClient> clients = new ConcurrentDictionary<int, TcpClient>();
         readonly object lifecycle = new object();
         TcpListener listener;
         Thread acceptThread;
         volatile bool running;
-        int nextId;
+        int nextId, queuedMessages, queuedEvents;
+        long nextHelloSequence;
+        internal const int MaxPendingMessages = 512, MaxPendingEvents = 1024, MaxClients = 64;
 
         /// <summary>Folder the phone page is served from.</summary>
         public string WebRoot { get; }
@@ -123,7 +129,43 @@ namespace LiarsDen.Net
 
         public void Dispose() => Stop();
 
-        public bool TryDequeue(out Event e) => events.TryDequeue(out e);
+        public bool TryDequeue(out Event e)
+        {
+            if (!events.TryDequeue(out e)) return false;
+            if (e.HelloSequence != 0) pendingHellos.TryRemove(e.HelloSequence, out _);
+            Interlocked.Decrement(ref queuedEvents);
+            if (e.Kind == EventKind.Message) Interlocked.Decrement(ref queuedMessages);
+            return true;
+        }
+
+        // Only hello metadata is snapshotted; its count cannot exceed the bounded message queue.
+        internal KeyValuePair<long, Event>[] PendingHellos() => pendingHellos.ToArray();
+        internal int PendingMessageCount => Volatile.Read(ref queuedMessages);
+
+        internal bool Post(EventKind kind, int connection, string text = null, long receivedTimestamp = 0)
+        {
+            if (kind == EventKind.Message && Interlocked.Increment(ref queuedMessages) > MaxPendingMessages)
+            { Interlocked.Decrement(ref queuedMessages); return false; }
+            var e = new Event { Kind=kind,Connection=connection,Text=text,
+                ReceivedTimestamp=receivedTimestamp == 0 ? System.Diagnostics.Stopwatch.GetTimestamp() : receivedTimestamp };
+            if (kind == EventKind.Message)
+            {
+                // Parse just once on the reader for the small reconnect look-ahead. Main-thread authority
+                // still validates the original message; no room or game state is touched here.
+                var m = JsonReader.TryParseObject(text);
+                if (m != null && m.TryGetValue("op",out var op) && op is string operation && operation == "hello"
+                    && m.TryGetValue("id",out var rawId) && rawId is string id && id.Length > 0)
+                {
+                    e.HelloId = id.Length > 64 ? id.Substring(0,64) : id;
+                    m.TryGetValue("code",out var code); e.HelloCode=Protocol.CleanCode(code);
+                    e.HelloSequence = Interlocked.Increment(ref nextHelloSequence);
+                    pendingHellos.TryAdd(e.HelloSequence,e);
+                }
+            }
+            Interlocked.Increment(ref queuedEvents);
+            events.Enqueue(e);
+            return true;
+        }
 
         public int ConnectionCount => conns.Count;
 
@@ -150,6 +192,10 @@ namespace LiarsDen.Net
                 lock (lifecycle)
                 {
                     if (!running || !ReferenceEquals(listener, boundListener)) { client.Close(); return; }
+                    // Bound readers and lifecycle-event backlog as well as messages; ordinary browser asset
+                    // parallelism fits comfortably. Rejected sockets never enter room/session state.
+                    if (clients.Count >= MaxClients || Volatile.Read(ref queuedEvents) >= MaxPendingEvents)
+                    { client.Close(); continue; }
                     id = Interlocked.Increment(ref nextId);
                     clients[id] = client;
                 }
@@ -191,7 +237,7 @@ namespace LiarsDen.Net
                         if (!running || !ReferenceEquals(listener, boundListener)) return;
                         conn = new Conn(this, id, client, stream);
                         conns[id] = conn;
-                        events.Enqueue(new Event { Kind = EventKind.Connected, Connection = id });
+                        Post(EventKind.Connected,id);
                         conn.StartWriter();
                     }
                     stream.ReadTimeout = ReceiveTimeoutMs; // fixed-timer pings elicit pongs even from spectators
@@ -353,7 +399,7 @@ namespace LiarsDen.Net
                                 try { text = utf8.GetString(message.GetBuffer(), 0, (int)message.Length); }
                                 catch (DecoderFallbackException) { conn.CloseAfterFlush(1007); return; }
                                 message.SetLength(0);
-                                events.Enqueue(new Event { Kind = EventKind.Message, Connection = conn.Id, Text = text });
+                                if (!Post(EventKind.Message,conn.Id,text)) { conn.CloseAfterFlush(1008); return; }
                             }
                             break;
                         case 0x8: // close: answer with a close frame, then hang up
@@ -529,7 +575,7 @@ namespace LiarsDen.Net
                 try { outgoing.CompleteAdding(); } catch { }
                 try { client.Close(); } catch { }
                 server.conns.TryRemove(Id, out _);
-                server.events.Enqueue(new Event { Kind = EventKind.Disconnected, Connection = Id });
+                server.Post(EventKind.Disconnected,Id);
             }
         }
     }

@@ -672,3 +672,62 @@ test('accepted First Out wins replace the stale claim only during the public bet
   p.render({scene:null,over:false,phase:'turn',myTurn:true,deck:{table:'Q',pile:0,last:null,maxPlayCards:5,roundWinner:-1}});
   assert.doesNotMatch(p.node('.table').innerHTML,/wins the round/);assert.match(p.node('.table').innerHTML,/Waiting for the first lie/);
 });
+
+test('Poker swap works for a later seat on its own pre-flop or flop turn, without ending that turn',()=>{
+  for(const stage of [0,1]){
+    const p=setup('poker'),poker={stage,board:[],pot:4,allin:-1};
+    p.render({me:2,turn:0,myTurn:false,poker});p.click('pick');
+    assert.deepEqual(p.counts,[]);assert.deepEqual(p.actions,[]);
+    assert.match(p.node('.controls').innerHTML,/Swap on your turn, before you Call, Fold or go All in/);
+    p.render({v:2,turn:2,myTurn:true,poker});
+    const html=p.node('.controls').innerHTML,button=html.match(/<button[^>]*data-act="pick"[^>]*>/)[0];
+    assert.doesNotMatch(button,/disabled/);assert.match(html,/Replace 1 private card at random/);
+    assert.ok(html.indexOf('data-act="pick"')<html.indexOf('data-act="call"'),'The optional swap comes before the turn-ending actions.');
+    p.click('pick');assert.match(p.node('.controls').innerHTML,/Cancel swap/);assert.deepEqual(p.counts,[1]);
+    p.click('swap',1);assert.deepEqual(p.actions,[{type:'switch',idx:1}]);
+    assert.match(p.node('.controls').innerHTML,/Waiting for the table to confirm/);
+    p.render({v:3,switched:true,hand:[{r:13,s:0},{r:14,s:2}],myTurn:true,turn:2});
+    assert.match(p.node('.controls').innerHTML,/Already swapped this hand/);p.click('pick');
+    assert.deepEqual(p.counts,[1,0]);p.click('call');assert.deepEqual(p.actions,[{type:'switch',idx:1},{type:'call'}]);
+  }
+});
+
+test('Poker swap gives the actual restriction and clears a picker when its eligibility changes',()=>{
+  const cases=[
+    {change:{switched:true},reason:/Already swapped this hand/},
+    {change:{poker:{stage:1,board:[],pot:8,allin:1}},reason:/Swap closes when anyone goes all-in/},
+    {change:{poker:{stage:2,board:[],pot:4,allin:-1}},reason:/Swap closes after the flop \(the first 3 shared cards\)/},
+    {change:{poker:{stage:3,board:[],pot:4,allin:-1}},reason:/Swap closes after the flop/},
+    {change:{phase:'busy',myTurn:false},reason:/Swap on your turn/},
+    {change:{players:[0,1,2,3].map(pid=>({pid,name:'Player'+pid,alive:true,participating:true,folded:pid===0,bet:1,cards:2,shots:0}))},reason:/You folded this hand/}
+  ];
+  for(const {change,reason} of cases){
+    const p=setup('poker');p.click('pick');p.render(change);
+    const html=p.node('.controls').innerHTML;assert.match(html,reason);
+    assert.doesNotMatch(html,/data-act="swap"/);assert.deepEqual(p.counts,[1,0]);
+    p.click('pick');p.click('swap',0);assert.deepEqual(p.actions,[]);
+  }
+});
+
+test('Poker swap rejects stale picker taps, repeated submissions and invalid private-card indices',()=>{
+  const p=setup('poker');p.click('swap',0);assert.deepEqual(p.actions,[],'A stale card element cannot swap when the picker is closed.');
+  p.click('pick');for(const index of [-1,2,1.5,NaN]) p.click('swap',index);
+  assert.deepEqual(p.actions,[]);assert.deepEqual(p.counts,[1]);
+  p.render({poker:{stage:0,board:[],pot:8,allin:1}});p.click('swap',1);assert.deepEqual(p.actions,[],'A stale picker is no authority after an all-in.');
+  p.render({poker:{stage:0,board:[],pot:4,allin:-1}});p.click('pick');p.click('swap',0);p.click('pick');p.click('swap',1);
+  assert.deepEqual(p.actions,[{type:'switch',idx:0}]);p.render({});assert.deepEqual(p.actions,[{type:'switch',idx:0}]);
+  assert.doesNotMatch(p.node('.controls').innerHTML,/data-act="swap"/);
+});
+
+test('Poker swap acknowledgement, error and timeout restore controls without an automatic replay',()=>{
+  const p=setup('poker');p.click('pick');p.click('swap',0);p.render({});
+  assert.match(p.node('.controls').innerHTML,/Waiting for the table to confirm/);p.advance(2999);
+  p.click('pick');assert.doesNotMatch(p.node('.controls').innerHTML,/data-act="swap"/);
+  p.advance(1);assert.match(p.node('.controls').innerHTML,/Replace 1 private card at random/);assert.equal(p.actions.length,1);
+  p.click('pick');p.click('swap',1);p.ui.error('Cannot switch now.');
+  assert.equal(p.actions.length,2);assert.match(p.node('.controls').innerHTML,/Replace 1 private card at random/);
+  p.render({v:2,switched:true,hand:[{r:2,s:0},{r:14,s:3}]});p.advance(4000);p.click('pick');p.click('swap',0);
+  assert.equal(p.actions.length,2);assert.match(p.node('.controls').innerHTML,/Already swapped this hand/);
+  p.render({v:3,switched:false,poker:{stage:0,board:[],pot:4,allin:-1},hand:[{r:10,s:0},{r:8,s:3}]});
+  p.click('pick');assert.match(p.node('.controls').innerHTML,/data-act="swap"/,'A fresh hand restores its one swap.');
+});

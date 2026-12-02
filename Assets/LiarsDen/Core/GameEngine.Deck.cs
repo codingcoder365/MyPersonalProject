@@ -170,19 +170,23 @@ namespace LiarsDen.Core
             var li = new List<int>();
             for (int i = 0; i < hand.Count; i++) (IsTruth(g, hand[i]) ? ti : li).Add(i);
             List<int> pick;
-            if (ti.Count > 0 && rng.NextDouble() > p.Bluff * 0.35)
+            if (ti.Count > 0)
             {
+                // An available honest play is the safe default. Never turn that group into a
+                // lie by appending an unrelated card, particularly when it could finish a hand.
                 Shuffle(rng, ti);
-                pick = ti.GetRange(0, 1 + rng.Next(Math.Min(g.MaxPlayCards, ti.Count)));
-                if (li.Count > 0 && pick.Count < g.MaxPlayCards && rng.NextDouble() < p.Bluff * 0.4) pick.Add(Pick(rng, li));
+                int n = g.MaxPlayCards == 5 ? ti.Count : 1 + rng.Next(Math.Min(g.MaxPlayCards, ti.Count));
+                pick = ti.GetRange(0, n);
             }
             else
             {
-                var all = new List<int>(hand.Count);
-                for (int i = 0; i < hand.Count; i++) all.Add(i);
-                Shuffle(rng, all);
-                int n = rng.NextDouble() < 0.65 ? 1 : Math.Min(g.MaxPlayCards == 3 ? 2 : g.MaxPlayCards, hand.Count);
-                pick = all.GetRange(0, Math.Min(n, all.Count));
+                // With no truthful card left, bluff modestly: one card usually, two more
+                // often for bolder characters. Public survived-shot risk makes them cautious.
+                // This uses no opponents' hidden cards and never the loaded chamber.
+                Shuffle(rng, li);
+                double twoCardChance = (0.1 + Math.Max(0, Math.Min(1, p.Bluff)) * 0.35) * (p.Gun.Shots >= 3 ? 0.5 : 1);
+                int n = li.Count > 1 && rng.NextDouble() < twoCardChance ? 2 : 1;
+                pick = li.GetRange(0, Math.Min(n, li.Count));
             }
             return GameAction.Play(pick.ToArray());
         }

@@ -140,7 +140,7 @@ namespace LiarsDen.Presentation
 
             // Fixed HUD: the House at top-left, buttons top-right, message line above the controls.
             house = Ui.Label(root, "House", "", 24, PlaceholderArt.Bone, TextAnchor.UpperLeft, FontStyle.Normal, true);
-            house.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -22), new Vector2(1200, 40));
+            house.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -22), new Vector2(900, 40));
             room = Ui.Label(root, "Room", "", 18, PlaceholderArt.Bone, TextAnchor.UpperLeft, FontStyle.Bold, true);
             room.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28, -62), new Vector2(1250, 38));
             var lookHint = Ui.Label(root, "Look Hint", "Right-drag to look  ·  Home to center", 16, new Color(.8f,.78f,.68f,.75f), TextAnchor.UpperRight);
@@ -150,7 +150,7 @@ namespace LiarsDen.Presentation
             muteButton = Ui.Button(root, "Mute", "Sound: on", PlaceholderArt.Panel, PlaceholderArt.Bone, ToggleMute, 22);
             ((RectTransform)muteButton.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-156, -18), new Vector2(160, 48));
             inviteButton = Ui.Button(root, "Invite", "Invite", PlaceholderArt.Panel, PlaceholderArt.Bone, () => OnInvite?.Invoke(), 21);
-            ((RectTransform)inviteButton.transform).Place(Vector2.one, Vector2.one, new Vector2(-540, -18), new Vector2(168, 48));
+            ((RectTransform)inviteButton.transform).Place(Vector2.one, Vector2.one, new Vector2(-712, -18), new Vector2(168, 48));
             inviteButton.gameObject.SetActive(false);
             message = Ui.Label(root, "Message", "", 21, PlaceholderArt.Bone, TextAnchor.MiddleCenter, FontStyle.Normal, true);
             message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 216), new Vector2(1000, 30));

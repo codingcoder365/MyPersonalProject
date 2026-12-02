@@ -1,11 +1,11 @@
 # Game night quick start
 
-**Use this build:** `Downloads\TheRacket-GameNight\TheRacket.exe`.
+**Latest test build:** `Downloads\TheRacket-PlaytestFixes\TheRacket.exe`. This intermediate build still has the crowded table UI; Claude's cleanup is pending. Windows Application Control blocked the automated launch, so its exported-player checks are incomplete. The previous `TheRacket-GameNight` build remains available.
 If Windows asks about the firewall for this new build, allow **Private networks**. Keep every phone on the same home Wi-Fi, not a guest network with device isolation. Try one phone join before everyone sits down.
 
 ## Set up (2 minutes)
 
-1. Plug the PC into the TV, open `TheRacket.exe`, press **F11** for fullscreen if needed, and turn the TV sound up.
+1. Plug the PC into the TV, open `TheRacket.exe`, press **F11** for fullscreen if needed, and turn the TV sound up. Check both **Sound: on** and **Music: on** at the top.
 2. On the menu, click **Host a table**. The TV shows a QR code and a room code.
 3. Everyone joins on their phone over the **same Wi-Fi** (not mobile data): scan the QR code, type a name, tap **Join**.
 4. **The first phone to join is the host.** The host's phone has the settings:
@@ -20,12 +20,16 @@ If Windows asks about the firewall for this new build, allow **Private networks*
 
 ## How to play Liar's Deck (say this out loud if anyone's lost)
 
-- The TV shows the **table card** (Kings, Queens or Aces). Jokers count as anything.
+- The TV shows the **table card** (Kings, Queens or Aces). Every play claims that rank until the fresh deal; you do not change it on your turn. Jokers count as that rank.
 - On your turn, pick **1–3 cards** on your phone and **claim** they're all the table card. You can lie.
 - The next player either plays their own cards or hits **LIAR!**. The cards flip on the TV:
   if anyone lied, the liar drinks; if not, the accuser drinks.
 - Drinking: the Devil spiked **one of your six shots**. 1 in 6, then 1 in 5… Get the spiked one and you're out.
-- No cards left? You have to call LIAR. **Last one standing wins.**
+- In **Classic**, emptying your hand is not a win: when your turn returns, you must call LIAR. In **First Out**, the next player gets a final challenge or accepts your round win. **Last one standing wins the match.**
+
+## Poker swap reminder
+
+Swap is optional **on your turn**, before Call/Fold/All-in. It randomly replaces one private card and keeps your turn. You get one swap per hand, only pre-flop or on the flop, before any all-in. The phone states why it is unavailable.
 
 ## Between games
 
@@ -39,7 +43,7 @@ If Windows asks about the firewall for this new build, allow **Private networks*
 - **Phone disconnected:** reopen the page or rescan the QR code within **10 seconds** to keep your seat.
   After that, a bot takes over (or, in *Friends only*, that player forfeits the game).
 - **Someone joins late:** they can scan in and watch, then play the next game.
-- **No music:** click the jukebox in the room; the **Sound** button turns everything on or off.
-- **Totally stuck:** **Leave**, then **Host a table** again. Everyone rescans the new code.
+- **No music:** check **Music: on** and **Sound: on** at the top. The room jukebox changes the same Music setting. **Music: muted** means the master Sound switch is off.
+- **Totally stuck:** **Leave**, then **Host a table** again. Everyone rescans the new code. If the PC itself freezes, keep `Player.log` and the `Diagnostics` folder from `%USERPROFILE%\AppData\LocalLow\DefaultCompany\The Racket` before the next run. The freeze cause is still under investigation.
 
 For what to watch and ask during the night, see `docs/PLAYTEST_KIT.md`.

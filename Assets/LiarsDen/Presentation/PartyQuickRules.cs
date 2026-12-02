@@ -63,9 +63,9 @@ namespace LiarsDen.Presentation
             {
                 SetStep(0,"Follow the table card",shifty
                     ? "Each round publicly assigns 4, 6 and 8 copies to Kings, Queens and Aces. Every play claims the table’s rank. Jokers are wild."
-                    : "Each round is Kings, Queens or Aces. Every card you play claims that rank. Jokers are wild.");
+                    : "If the table says Kings, every play claims Kings until the fresh deal. The rank stays fixed. Jokers are wild.");
                 int limit = maxPlayCards == 5 ? 5 : 3;
-                SetStep(1,limit == 5 ? "First Out · play 1–5" : "Classic · play 1–3","On your turn, send 1–" + limit + " cards face down from your phone. They can match… or you can bluff.");
+                SetStep(1,limit == 5 ? "First Out · play 1–5" : "Classic · play 1–3","On your turn, send 1–" + limit + " cards face down. They can match or be a bluff." + (limit == 3 ? " Emptying your hand is not a win: call Liar when your turn returns." : " You can send your whole hand."));
                 SetStep(2,limit == 5 ? "Empty hand? Final challenge" : "Call the last bluff",limit == 5
                     ? "Play your last card: the next player must call Liar or let you win this round. Truthful? The caller faces the risk first. Then deal again; last survivor wins the match."
                     : "Instead of playing, call the previous play. One wrong card catches the liar; all matching means you called it wrong.");
@@ -75,7 +75,7 @@ namespace LiarsDen.Presentation
             }
             else
             {
-                SetStep(0,"Build your best five","Combine your 2 private cards with the 5 table cards. Switch one private card once, before or on the flop, before any all-in.");
+                SetStep(0,"Build your best five","Use your 2 cards + 5 table cards. On your turn, you may swap 1 card before betting: once per hand, before/on the flop and before any all-in. Swapping keeps your turn.");
                 SetStep(1,"Call to raise your risk",moonshine
                     ? "Start at 1 spiked shot out of 8. Each Call adds one. All-in bets all 8; everyone else must match or fold."
                     : "Start at 1 bullet out of 8. Each Call adds one. All-in bets all 8; everyone else must match or fold.");

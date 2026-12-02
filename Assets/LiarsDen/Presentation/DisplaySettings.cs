@@ -25,7 +25,7 @@ namespace LiarsDen.Presentation
             if (!instance || !instance.root || instance.tutorialLayout == active) return;
             instance.tutorialLayout = active;
             var anchor = active ? Vector2.up : Vector2.one;
-            instance.root.Place(anchor, anchor, active ? new Vector2(24, -18) : new Vector2(-328, -18), new Vector2(200, 48));
+            instance.root.Place(anchor, anchor, active ? new Vector2(24, -18) : new Vector2(-500, -18), new Vector2(200, 48));
         }
 
 
@@ -61,7 +61,7 @@ namespace LiarsDen.Presentation
             if (root && root.parent == canvasRoot) return;
             if (root) Destroy(root.gameObject);
             root = Ui.Rect("Display Settings", canvasRoot);
-            root.Place(Vector2.one, Vector2.one, new Vector2(-328, -18), new Vector2(200, 48));
+            root.Place(Vector2.one, Vector2.one, new Vector2(-500, -18), new Vector2(200, 48));
             var layer = root.gameObject.AddComponent<Canvas>();
             layer.overrideSorting = true;
             layer.sortingOrder = 300; // Still reachable above modal menus/tutorial/scene overlays.

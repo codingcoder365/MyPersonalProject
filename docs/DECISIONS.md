@@ -150,3 +150,11 @@ The displayed counts describe the full deck, never the actual hands or undealt r
 
 ### First Out remains an optional round rule
 Classic permits one to three cards and keeps the original rules. First Out permits up to five and gives the next player a final challenge when a hand empties. The host validates Liar or Accept; Accept announces the public round winner and deals again after the existing short notice. Neither acceptance nor an emptied hand records a match win or placement points. Only the last-survivor match result updates the room ledger. All five challenged cards must finish flipping before the verdict and reactions.
+
+
+## Family playtest clarity and recovery — 2026-12-01
+The family's expectation of Indian Bluff is treated as a teaching issue, not an automatic rule redesign. Classic's fixed table rank and empty-hand behavior, First Out's final challenge/round win, and Poker's own-turn optional swap are explicit. Phone swap controls state their actual restriction and reject stale picker actions. Bots preserve available honest plays; First Out takes a complete truthful finish. Private-information boundaries and punishment odds are unchanged.
+
+A visible Music control follows the saved jukebox state in every screen, including a distinct master-muted label. The physical jukebox and toolbar remain synchronized; no silent preference reset. The first name/count/risk readability pass was rejected as too crowded. Claude owns the replacement table layout; those pending changes are separate from the reliability checkpoint.
+
+The family freezes have no confirmed cause. Standalone diagnostics record only public scalar stage/heartbeat context on a bounded background writer, with no main-thread file writes. Healthy vsync remains unchanged. An exact observed Unity broken-vsync warning enables a60fps software cap once, with explicit logging and an A/B opt-out. This is a mitigation and evidence collection, not a claim that native freezes are solved. See PLAYTEST_FIXES_2026-12-01.md for evidence and validation.

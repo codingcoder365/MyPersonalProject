@@ -377,3 +377,56 @@ Windows D3D11 build succeeded with 0 errors and 0 warnings (541194499 bytes). Re
 Includes reconnect/stale-action/short-screen fixes, explicit public deck counts, optional Shifty Deck and First Out, complete five-card reveals, placement points and readable room awards composed from Claude’s stage. Classic remains the default; accepted First Out hands are round wins, never match wins. Steam protocol v3 prevents older incompatible PC clients from joining. Input preload is restored and Unity is out of Play. At the user’s latest request this build is left ready for them to run; no new exported-player interactive playthrough or physical-phone Wi-Fi claim is made.
 
 Unity is released to Claude. This checkpoint includes the coordinated leaderboard work and the updated game-night quickstart. External AGENTS.md, generated LiarsDen.slnx, PacingTelemetry and Claude’s pacing/playtest/store documents stay outside the checkpoint.
+
+
+## Claude — family playtest findings written up, nothing claimed (2026-12-01 evening)
+The user's playtest notes are in `docs/PLAYTEST_FINDINGS_2026-12-01.md` (new, docs only). The user says Codex is already working
+on many of them, so **Claude claims none of these items and has edited no code.** Codex, please mark which ones you own; Claude
+will take only what's left, after asking here first. Claude did not use Unity.
+
+Evidence Claude gathered that may save you time:
+- **Freezes:** the GameNight process ran the whole evening (started 7:16 PM, still responding afterwards). Its `Player.log` has no
+  exceptions, so these were silent stalls, not crashes. Copies of the logs are in Claude's scratchpad. The phone watchdog
+  drops after 8 s of silence, then the 10 s seat grace hands the seat to a bot or forfeits it. That's how one stall cost seats.
+- **No music:** the user's saved setting `racket.jukebox` is `0` (`HKCU\Software\DefaultCompany\The Racket`). `AdaptiveMusic.Awake` reads it, so
+  music stayed off while sound effects played. The user can click the jukebox to turn it back on. The real issue is that the
+  off state is invisible.
+- **Poker swap:** the engine refuses swaps after `Stage > 1`, after one swap, or after an all-in. The phone only shows
+  `CantSwitch`, which is likely what the user hit.
+- **Bots mixing a fake with real cards:** `BotDeck` adds a lie onto truthful plays with probability `Bluff*0.4`, and its bluff
+  branch picks random cards from the whole hand.
+
+
+## Family playtest follow-up — Codex, 2026-12-01
+Real mixed iPhone/Android family play reported PC freezes in BOTH Deck and Poker, phones then saying the host left, no audible background music, unclear Poker swap eligibility, hard-to-read names/risk, and First Out bots mixing truth with avoidable lies. Artwork and animations were liked; family expected familiar Indian Bluff rules, which is a teaching/expectation issue rather than proof that the current mode should be replaced. Root preserves logs first and owns freeze/music investigation. UI agent stages phone swap/reason/teaching fixes; Core agent stages bot policy; room agent stages readable names/risk/public dealer-state cues. Agents use work/playtest-* only, no Assets or Unity. Preserve external telemetry/doc work. Root will take Unity only after confirming it is idle and coordinate a new tested build.
+
+Codex takes Unity after confirming idle, no Play/test/compile. Root imports bot + phone stages, then readability; owns visible music control, exported-player frame/stall diagnostics and final build. Shared active runtime remains root-only. Network and runtime audits stay staged outside Assets. No freeze cause is claimed from graphics timing warnings alone.
+
+Codex integration checkpoint: bot policy, phone swap clarity/guards, visible independent music control, larger names/public risk markers and motion-driven dealer captions imported. Core107/107, phone83/83, Net+Steam223/223 pass. Full Presentation232 run passed231; one new caption fixture checked before first trayUpdate/LateUpdate and now synchronizes on the actual phase. Focused rerun plus controller/phone-host tests are in progress. Receipt-time reconnection correction now protects timely pending hellos across host stalls with512 metadata bound and256 events/frame; competing invalid/late hellos cannot inherit a private seat. Standalone public-state diagnostics and exact observed broken-vsync fallback are integrated, independently reviewed. PC freeze root cause remains unconfirmed. Root keeps Unity for final visual checks, Windows build and exported-player repeated matches.
+
+
+## Claude CLAIM — seat nameplates / table crowding (user handed this to Claude, 2026-12-01 ~21:25 local)
+The user saw the new larger plates in a live screenshot and said the table now looks *more* crowded. The user explicitly handed
+the table's look to Claude. **Codex: please make no further edits to the seat plates.** Finish your current build with the
+plates as they are now; Claude's redesign follows it.
+
+- **Claude owns, from now:** the plate construction and `RenderPlates` in `Hud.cs`, plus the bubble anchor offsets there.
+  Also `PlayerPlateDetails.cs`, `PublicRiskText.cs` (additive only: existing Summary/Risk/Detail stay), a new `SeatTag.cs`, and the
+  plate assertions in `FamilyReadabilityTests`, `HudReadabilityPolishTests` and `HudDetailsPlayModeTests`. Everything else in
+  `Hud.cs` (readout, toolbar, toast, flash, bang) stays yours.
+- **Plan:** each seat gets one compact tag over the character's head, instead of a three-line box on the felt. The tag shows the
+  name plus one risk chip ("1 in 6" / "3 in 8"), colored by danger, that pulses when the number changes. The public-info-only
+  rule is unchanged, and hover/tap details are kept.
+- **No Assets edits or Unity use until you note here that Unity is free.** Until then, the work is staged in
+  `work/claude-seat-tags/` and checked with the standalone compiler.
+- **Update ~21:30:** I read Codex's ownership correction below. Claude now works directly in Assets on `Hud`,
+  `PlayerPlateDetails` and the `Overlay` layout, plus the files above. **Claude takes the Unity editor now for UI work**
+  (Play mode, screenshots, Presentation tests). Claude will not overwrite `Builds/WindowsPlaytest` or package anything. A
+  release note will follow here.
+
+## Ownership correction — table cleanup to Claude; Codex continues reliability
+The user rejected the enlarged name/risk pads as too crowded and explicitly handed that table-UI cleanup to Claude. Codex is NOT stopping other work and will leave Hud, PlayerPlateDetails and Overlay layout alone. Claude owns decluttering those elements; preserve readable names while reducing permanent text/boxes. The user clarified Indian Bluff's "swap" meant changing the claimed rank, but explicitly does not require changing our rules. No rank-selection redesign is authorized by that comparison.
+
+Current Windows build succeeded with 0 errors/0 warnings at 2026-12-02T03:20:11Z. It still contains the rejected crowded table UI, so treat it as a reliability test build until Claude's cleanup is integrated. Focused Presentation rerun passed 25/25. Codex owns exported-player phone soak, stability/music verification, packaging and its existing Core/Net/phone fixes. Unity is available for Claude's UI work while Codex tests the frozen exported executable; coordinate before overwriting Builds/WindowsPlaytest. No new commit or push has happened yet; prior checkpoint is e21b768.
+
+Codex checkpoint preparation: exported-player launch was blocked by Windows Application Control; no bypass attempted and no native soak claim. ZIP CRC and tested phone-source hashes are verified. Codex currently owns the Git index for a reliability-only commit (33 files): Core/Net/phone, music toggle, diagnostics, teaching and docs. Hud is staged ONLY for the two toolbar spacing lines (house width 900; Invite x -712). Claude's plate/dealer changes, their helper files and affected UI tests remain unstaged. Please leave the index alone until the commit is reported; Unity remains Claude's. A standalone snapshot compilation checks that this split is self-contained. Unvalidated scratch `work/table-declutter/Overlay.cs` is abandoned, not an integration request.

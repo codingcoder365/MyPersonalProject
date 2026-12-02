@@ -38,6 +38,7 @@ namespace LiarsDen.Presentation
         DealerShadow dealerShadow;
         Sfx sfx;
         AdaptiveMusic music;
+        MusicControl musicControl;
         CasinoAtmosphere atmosphere;
         Hud hud;
         Overlay overlay;
@@ -67,6 +68,7 @@ namespace LiarsDen.Presentation
 
         void Start()
         {
+            PlayerDiagnostics.Mark(PlayerWorkStage.Startup);
             Application.targetFrameRate = 60;
             atmosphere = CasinoAtmosphere.Ensure();
             mode = startMode;
@@ -141,6 +143,8 @@ namespace LiarsDen.Presentation
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var canvasRoot = (RectTransform)canvasGo.transform;
             DisplaySettings.Attach(canvasRoot);
+            musicControl = canvasGo.AddComponent<MusicControl>();
+            musicControl.Build(canvasRoot, music);
 
             hud = canvasGo.AddComponent<Hud>();
             hud.Build(canvasRoot, chars, gun, readoutPoint);
@@ -195,6 +199,7 @@ namespace LiarsDen.Presentation
 
         void ShowMenu()
         {
+            PlayerDiagnostics.ObserveMenu();
             CancelRevealCues();
             tableReveal?.Clear();
             roomInvite?.Close();
@@ -272,6 +277,7 @@ namespace LiarsDen.Presentation
 
         void ShowLobby()
         {
+            PlayerDiagnostics.ObserveMenu();
             CancelRevealCues();
             tableReveal?.Clear();
             roomInvite?.Close();
@@ -403,34 +409,37 @@ namespace LiarsDen.Presentation
 
         void Update()
         {
-            bool lessonVisible = tutorial && tutorial.Active;
-            DisplaySettings.AvoidTutorial(lessonVisible);
-            hud.SetHouseLineVisible(!lessonVisible && !RevealCuesPending);
-            bool changed = false;
-            long now = NowMs();
-            UpdateComms();
-            if (remote != null) return;
-            if (session != null)
+            PlayerDiagnostics.Mark(PlayerWorkStage.NetworkEvents);
+            try
             {
-                // Socket threads never touch Unity or the engine. Apply their events on this thread.
-                int budget = 256;
-                while (server != null && budget-- > 0 && server.TryDequeue(out var e))
+                bool lessonVisible = tutorial && tutorial.Active;
+                DisplaySettings.AvoidTutorial(lessonVisible);
+                musicControl.AvoidTutorial(lessonVisible);
+                hud.SetHouseLineVisible(!lessonVisible && !RevealCuesPending);
+                bool changed = false;
+                long now = NowMs();
+                UpdateComms();
+                if (remote != null) return;
+                if (session != null)
                 {
-                    if (e.Kind == PhoneServer.EventKind.Message) session.OnMessage(e.Connection, e.Text, now);
-                    else if (e.Kind == PhoneServer.EventKind.Disconnected) session.OnDisconnected(e.Connection, now);
+                    // Socket threads never touch Unity or the engine. Apply their events on this thread.
+                    session.ProcessPhoneEvents(server, now);
+                    PlayerDiagnostics.Mark(PlayerWorkStage.CoreTick);
+                    changed = session.Tick(now);
+                    game = session.Game;
+                    if (game == null && lastLobbyVersion != session.LobbyVersion)
+                    {
+                        if (onlineMode) RenderOnlineWaiting(); else RenderPhoneLobby();
+                        lastLobbyVersion = session.LobbyVersion;
+                    }
                 }
-                changed = session.Tick(now);
-                game = session.Game;
-                if (game == null && lastLobbyVersion != session.LobbyVersion)
-                {
-                    if (onlineMode) RenderOnlineWaiting(); else RenderPhoneLobby();
-                    lastLobbyVersion = session.LobbyVersion;
-                }
+                else if (game != null) { PlayerDiagnostics.Mark(PlayerWorkStage.CoreTick); changed = GameEngine.Tick(game, now); }
+                if (game == null) { PlayerDiagnostics.ObserveMenu(); return; }
+                if (changed || dirty || game.Version != lastVersion) Refresh();
+                if (autoPlay && Seat >= 0) AutoPlayStep();
+
             }
-            else if (game != null) changed = GameEngine.Tick(game, now);
-            if (game == null) return;
-            if (changed || dirty || game.Version != lastVersion) Refresh();
-            if (autoPlay && Seat >= 0) AutoPlayStep();
+            finally { PlayerDiagnostics.Mark(PlayerWorkStage.Idle); }
         }
 
         void AutoPlayStep()
@@ -465,18 +474,27 @@ namespace LiarsDen.Presentation
 
         void RenderView(GameView v)
         {
+            PlayerDiagnostics.Mark(PlayerWorkStage.RenderView);
+            int participating = 0;
+            for (int i = 0; i < v.Players.Length; i++) if (v.Players[i].Participating) participating++;
+            PlayerDiagnostics.Observe(v.Mode, v.Phase, v.Version, participating,
+                v.Scene == null ? (SceneKind?)null : v.Scene.Kind,
+                v.Scene == null ? (PullStage?)null : v.Scene.Stage);
             bool first = lastVersion < 0;
             TrackRevealCues(v);
 
+            PlayerDiagnostics.Mark(PlayerWorkStage.WorldPresentation);
             music.Apply(v);
             atmosphere.Apply(v);
             castReactions.Apply(v);
             dealerShadow.Apply(v);
             if (moonshineGame) moonshine.Apply(v, chars);
+            PlayerDiagnostics.Mark(PlayerWorkStage.UiPresentation);
             hud.Render(v);
             if (Seat >= 0) controls.Render(v);
             ShowPartyScores();
             overlay.Render(v);
+            PlayerDiagnostics.Mark(PlayerWorkStage.WorldPresentation);
             tableCards.Render(v);
             tableReveal.Apply(v);
             if (session != null)
@@ -490,6 +508,7 @@ namespace LiarsDen.Presentation
                     if (i != Seat) tableCards.SetSelectedCount(i, remote.SelectedCardCounts[i]);
             }
 
+            PlayerDiagnostics.Mark(PlayerWorkStage.SceneEvents);
             if (v.Fx != null)
             {
                 if (first) lastFx = v.Fx.N;
@@ -524,6 +543,7 @@ namespace LiarsDen.Presentation
                 Capture("GameOver");
             }
             lastVersion = v.Version;
+            PlayerDiagnostics.Mark(PlayerWorkStage.Idle);
         }
 
         [Tooltip("Testing aid: save a screenshot to <project>/Captures shortly after every reveal, showdown, revolver stage and game over.")]

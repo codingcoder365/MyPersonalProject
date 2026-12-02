@@ -335,12 +335,27 @@ function create(host, opts){
   }
   function canActDeck(){const p=V && V.players && V.players[V.me];return role==='player' && V && V.mode==='deck' && V.myTurn && !V.over && !pending && p && p.alive && p.participating!==false;}
   function canChooseDeck(){return canActDeck() && !finalChancePlayer();}
+  function pokerSwapState(){
+    const p=V && V.players && V.players[V.me], poker=V && V.poker;
+    let reason='';
+    if(!V || V.mode!=='poker' || role!=='player' || !p || !p.alive || p.participating===false) reason='Only players still in the hand can swap.';
+    else if(V.over) reason='This match is over.';
+    else if(p.folded) reason='You folded this hand.';
+    else if(V.switched) reason='Already swapped this hand. Available again after the next deal.';
+    else if(!poker || !Number.isInteger(poker.stage) || poker.stage<0) reason='Waiting for your cards.';
+    else if(poker.allin>=0) reason='Swap closes when anyone goes all-in.';
+    else if(poker.stage>1) reason='Swap closes after the flop (the first 3 shared cards).';
+    else if(pending) reason='Waiting for the table to confirm your action…';
+    else if(!V.myTurn || V.phase!=='turn') reason='Swap on your turn, before you Call, Fold or go All in.';
+    return {allowed:!reason,reason};
+  }
   function renderControls(){
     const v=V, c=q('.controls'); if(!c) return;
     const me=v.players[v.me]; if(!me){ c.innerHTML=''; return; }
     if(me.participating===false){sel.clear();picking=false;selectionChanged();c.innerHTML='<div class="turnflag">Watching this game.</div>';return;}
     const my=v.myTurn && !pending, dis=my?'':'disabled';
     if(!v.myTurn || finalChancePlayer()){ sel.clear(); picking=false; }
+    if(v.mode==='poker' && !pokerSwapState().allowed) picking=false;
     selectionChanged();
     if(!me.alive){ c.innerHTML='<div class="turnflag">You’re a ghost now. Enjoy the show.</div>'; return; }
     const waitTxt = v.phase==='turn' ? `Waiting on ${esc(v.players[v.turn].name)}…` : '…';
@@ -367,17 +382,19 @@ function create(host, opts){
       if(meP.folded) flag = meP.coward ? 'You coward-folded. Safe this hand.' : moonshine()?`You folded. ${n} of 8 shots spiked.`:`You folded. You’ll pull with ${n} bullet${n===1?'':'s'}.`;
       else if(v.myTurn) flag = P.allin>=0 ? 'Someone’s all in. Match or fold.' : picking ? 'Tap the card you want to swap.' : 'Your turn. Call or fold.';
       else flag=waitTxt;
-      const canSwitch = my && P.allin<0 && P.stage<=1 && !v.switched;
-      const cards=v.hand.map((x,i)=> picking&&my ? pCard(x,'pickable',`data-act="swap" data-i="${i}"`,'button') : pCard(x)).join('');
+      const swap=pokerSwapState(), canSwitch=swap.allowed;
+      const swapHint=swap.reason || (picking?'Tap one private card to replace it. Your turn will continue.':'Replace 1 private card at random, once per hand. Swap first; your turn continues.');
+      const cards=v.hand.map((x,i)=> picking&&canSwitch ? pCard(x,'pickable',`data-act="swap" data-i="${i}"`,'button') : pCard(x)).join('');
       const btns = P.allin>=0 && P.allin!==v.me
         ? `<button class="btn red" data-act="match" ${dis}>${moonshine()?'Match: all 8 spiked':'Match: 8 bullets'}</button><button class="btn ghost" data-act="fold" ${dis}>${moonshine()?`Fold: ${n}/8 spiked`:`Fold, pull with ${n}`}</button>`
         : `<button class="btn brass" data-act="call" ${dis}>Call: ${n} → ${Math.min(8,n+1)}</button><button class="btn ghost" data-act="fold" ${dis}>${moonshine()?`Fold: ${n}/8 spiked`:`Fold, pull with ${n}`}</button><button class="btn red" data-act="allin" ${dis}>All in</button>`;
       c.innerHTML=`<div class="turnflag ${v.myTurn?'you':''}">${flag}</div>
         <div class="hand">${cards}</div>
         <div class="hint">${v.hand.length ? `Your best hand: ${E.handName(E.bestHand([...v.hand,...P.board]))}` : ''}</div>
+        <div class="swap-control"><button class="chip ${picking?'on':''}" data-act="pick" aria-describedby="swap-hint" aria-pressed="${picking}" ${canSwitch?'':'disabled'}>${picking?'Cancel swap':'Swap a card'}</button>
+        <div class="hint swap-hint" id="swap-hint">${esc(swapHint)}</div></div>
         <div class="btns">${btns}</div>
-        <div class="cats"><button class="chip" data-act="coward" ${my&&!v.cowardUsed?'':'disabled'}>Coward’s fold ${v.cowardUsed?'(used)':'(once per game)'}</button>
-        <button class="chip ${picking?'on':''}" data-act="pick" ${canSwitch?'':'disabled'}>Switch a card ${v.switched?'(used)':'(once per hand)'}</button></div>`;
+        <div class="cats"><button class="chip" data-act="coward" ${my&&!v.cowardUsed?'':'disabled'}>Coward’s fold ${v.cowardUsed?'(used)':'(once per game)'}</button></div>`;
     }
   }
   function overHTML(v){
@@ -541,8 +558,8 @@ function create(host, opts){
       case 'sel': if(!canChooseDeck() || !Number.isInteger(i) || i<0 || i>=V.hand.length) return; if(sel.has(i)) sel.delete(i); else if(sel.size<deckPlayLimit()) sel.add(i); sfx('card'); return renderControls();
       case 'play': if(!canChooseDeck() || !sel.size || sel.size>deckPlayLimit()) return; { const idx=[...sel]; sel.clear(); return send({type:'play', idx}); }
       case 'accept': if(canActDeck() && finalChancePlayer()) return send({type:'accept'});return;
-      case 'pick': picking=!picking; return renderControls();
-      case 'swap': picking=false; return send({type:'switch', idx:i});
+      case 'pick': if(!pokerSwapState().allowed) return; picking=!picking; return renderControls();
+      case 'swap': if(!picking || !pokerSwapState().allowed || !Number.isInteger(i) || i<0 || i>1 || i>=V.hand.length) return; picking=false; return send({type:'switch', idx:i});
       default: return send({type:a});
     }
   };

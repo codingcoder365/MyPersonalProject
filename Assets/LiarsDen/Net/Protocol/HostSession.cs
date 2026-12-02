@@ -185,12 +185,14 @@ namespace LiarsDen.Net
 
         // ---------- transport events ----------
 
-        public void OnMessage(int connection, string text, long now)
+        public void OnMessage(int connection, string text, long now) => OnMessage(connection,text,now,now);
+
+        void OnMessage(int connection, string text, long now, long receivedAt)
         {
             if (text == null || text.Length > 32768) return;
             var m = JsonReader.TryParseObject(text);
             if (m == null || !m.TryGetValue("op", out var opObj) || !(opObj is string op)) return;
-            if (op == "hello") Hello(connection, m, now);
+            if (op == "hello") Hello(connection, m, now, receivedAt);
             else if (op == "act") ClientAct(connection, m, now);
             else if (op == "choice") ClientChoice(connection, m);
             else if (op == "emote" || op == "chat") ClientSocial(connection, m, op, now);
@@ -205,19 +207,39 @@ namespace LiarsDen.Net
             p.Connection = -1;
             p.Connected = false;
             p.AwaySince = now;
+            RefreshReconnectReservation(p);
             SetSelection(p.Seat, 0);
             LobbyChanged();
         }
 
-        void Hello(int connection, Dictionary<string, object> m, long now)
+        void Hello(int connection, Dictionary<string, object> m, long now, long receivedAt)
         {
-            ExpireDisconnected(now); // enforce the deadline even when network events precede Tick
+            // A queued hello may be processed well after it reached the socket during a host stall.
+            // Recheck its own deadline after earlier disconnect events; unrelated pending hellos stay reserved.
+            m.TryGetValue("id",out var pendingId);
+            m.TryGetValue("code",out var pendingCode);
+            var pending = pendingId is string idText && idText.Length > 0
+                ? peers.Find(x=>x.ClientId == (idText.Length > 64 ? idText.Substring(0,64) : idText)) : null;
+            bool timely = pending != null && !pending.Connected && Protocol.CleanCode(pendingCode) == Code
+                && receivedAt >= pending.AwaySince && receivedAt - pending.AwaySince < ReconnectGraceMs;
+            bool temporaryReservation = timely && pendingReconnectPeers.Add(pending);
+            ExpireDisconnected(now); // late receipts retain the existing ten-second policy
+            if (temporaryReservation) pendingReconnectPeers.Remove(pending);
             if (byConnection.ContainsKey(connection)) return;
             m.TryGetValue("code", out var code);
             if (Protocol.CleanCode(code) != Code)
             {
                 transport.Send(connection, new JsonWriter().BeginObject().Prop("op", "reject")
                     .Prop("reason", "That’s not the room code on the TV.").EndObject().ToString());
+                transport.Close(connection);
+                return;
+            }
+            // Another queued, timely hello may reserve this identity. A late connection must neither
+            // invalidate that reservation nor inherit the protected private seat.
+            if(pending != null && !pending.Connected && !timely && pendingReconnectPeers.Contains(pending))
+            {
+                transport.Send(connection,new JsonWriter().BeginObject().Prop("op","reject")
+                    .Prop("reason","That connection is out of date. Rejoin the room.").EndObject().ToString());
                 transport.Close(connection);
                 return;
             }
@@ -431,7 +453,7 @@ namespace LiarsDen.Net
             for (int i = peers.Count - 1; i >= 0; i--)
             {
                 var p = peers[i];
-                if (p.Connected || now - p.AwaySince < ReconnectGraceMs) continue;
+                if (p.Connected || pendingReconnectPeers.Contains(p) || now - p.AwaySince < ReconnectGraceMs) continue;
                 if (InGame && p.Seat >= 0)
                 {
                     if (fillEmptySeats) GameEngine.Botify(Game, p.Seat, now);
