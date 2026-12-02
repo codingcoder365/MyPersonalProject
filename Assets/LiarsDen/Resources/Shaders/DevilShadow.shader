@@ -4,6 +4,7 @@ Shader "TheRacket/DevilShadow"
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _BlurRadiusUV ("Diffuse Radius", Range(0.005,0.08)) = 0.034
+        _HornFocus ("Horn Penumbra Scale", Range(0.35,1)) = 0.42
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor ("Renderer Color", Color) = (1,1,1,1)
         [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
@@ -49,6 +50,7 @@ Shader "TheRacket/DevilShadow"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float _BlurRadiusUV;
+                float _HornFocus;
             CBUFFER_END
 
             Varyings ShadowVertex(Attributes input)
@@ -70,7 +72,12 @@ Shader "TheRacket/DevilShadow"
                 // Unlike inward feathering, transparent texels outside the original silhouette receive a
                 // smooth falloff. Full-rectangle sprite geometry leaves room for that real penumbra.
                 const float weights[5] = { 0.054489, 0.244201, 0.402620, 0.244201, 0.054489 };
-                float radius = clamp(_BlurRadiusUV, 0.005, 0.08) * 0.5;
+                // The thin tips need a smaller penumbra than the broad body. This remains
+                // a true blur (including outside texels), never an alpha cutout or outline.
+                // Smoothly preserve the gap between horns while the shoulders stay diffuse.
+                float hornBand = smoothstep(0.74, 0.86, input.uv.y);
+                float focus = lerp(1.0, clamp(_HornFocus, 0.35, 1.0), hornBand);
+                float radius = clamp(_BlurRadiusUV * focus, 0.005, 0.08) * 0.5;
                 float alpha = 0;
                 [unroll] for (int y = 0; y < 5; y++)
                 {

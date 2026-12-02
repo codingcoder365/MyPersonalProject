@@ -58,7 +58,7 @@ namespace LiarsDen.Presentation.Tests
             score.Observe(view, .3f, 10);
             Assert.That(score.Theme, Is.EqualTo(MusicTheme.LastCall));
             view.Over = true; score.Observe(view, 1, 11);
-            Assert.That(score.Theme, Is.EqualTo(MusicTheme.Menu)); Assert.That(score.StartingPlayers, Is.Zero);
+            Assert.That(score.Theme, Is.EqualTo(MusicTheme.Resolution)); Assert.That(score.StartingPlayers, Is.Zero);
             view = View(2); view.Mode = GameMode.Poker; view.Players[0].Shots = 5;
             view.Poker = new PokerView { AllIn = -1 };
             score.Observe(view, .1f, 12); score.Advance(20);

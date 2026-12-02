@@ -1,0 +1,119 @@
+{
+  "original": "Original Blender geometry authored in code for The Racket; no third-party assets or image-model output.",
+  "builder": "tools/art/build_shot_glass_v1.py",
+  "source": "ArtSource/Props/v1/ShotGlass-v1.blend",
+  "units": "metres",
+  "source_up": "+Z",
+  "source_front": "-Y",
+  "export_up": "+Y",
+  "export_front": "-Z",
+  "mesh_names": [
+    "GlassShell",
+    "AmberVolume",
+    "AmberSurface"
+  ],
+  "origin": "Bottom centre for all three meshes; identity transforms.",
+  "dimensions_unity_xyz": [
+    0.075,
+    0.13,
+    0.075
+  ],
+  "liquid_surface_y": 0.1065,
+  "inner_rim_diameter": 0.0674,
+  "minimum_shell_wall_m": 0.0026,
+  "materials": {
+    "SG_Glass_C4DDD7": {
+      "srgb": "#C4DDD7",
+      "purpose": "Transparent main glass wall"
+    },
+    "SG_GlassEdge_EAF0D8": {
+      "srgb": "#EAF0D8",
+      "purpose": "Thicker rolled rim/base; same glass shader, somewhat stronger edge"
+    },
+    "SG_AmberVolume_A96420": {
+      "srgb": "#A96420",
+      "purpose": "Ordinary contained amber liquid; opaque or softly translucent"
+    },
+    "SG_AmberSurface_DAA04A": {
+      "srgb": "#DAA04A",
+      "purpose": "Ordinary amber top/meniscus; receives public green ripple above y=.1065"
+    }
+  },
+  "empty_state": "Disable AmberVolume and AmberSurface only; keep GlassShell enabled.",
+  "privacy": "Every glass is identical. No poisoned variant, marks, random offsets or hidden-state fields.",
+  "preview": "Cycles studio inspection illustrates form, not Unity shader appearance. Preview context/lights/cameras are excluded from FBX.",
+  "statistics": {
+    "GlassShell": {
+      "vertices": 1666,
+      "faces": 1728,
+      "triangles": 3328,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 9.536570406333726e-05,
+      "dimensions_blender_xyz": [
+        0.07500000298023224,
+        0.07500000298023224,
+        0.12999999523162842
+      ]
+    },
+    "AmberVolume": {
+      "vertices": 450,
+      "faces": 512,
+      "triangles": 896,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 0.0002261213481058991,
+      "dimensions_blender_xyz": [
+        0.06279999762773514,
+        0.06279999762773514,
+        0.08820000290870667
+      ]
+    },
+    "AmberSurface": {
+      "vertices": 386,
+      "faces": 448,
+      "triangles": 768,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 1.641967602025044e-06,
+      "dimensions_blender_xyz": [
+        0.06369999796152115,
+        0.06369999796152115,
+        0.0010000020265579224
+      ]
+    }
+  },
+  "exported": true,
+  "fbx_audit": {
+    "fbx_version": 7400,
+    "UnitScaleFactor": 100.0,
+    "model_transforms": {
+      "AmberSurface": {},
+      "AmberVolume": {},
+      "GlassShell": {}
+    },
+    "geometry_bounds": {
+      "AmberSurface": {
+        "size": [
+          0.06369999796152115,
+          0.0010000020265579224,
+          0.06369999796152115
+        ]
+      },
+      "AmberVolume": {
+        "size": [
+          0.06279999762773514,
+          0.08820000290870667,
+          0.06279999762773514
+        ]
+      },
+      "GlassShell": {
+        "size": [
+          0.07500000298023224,
+          0.12999999523162842,
+          0.07500000298023224
+        ]
+      }
+    }
+  },
+  "fbx_sha256": "272bbd71d11f78fd2181317f641f9683efff2c28226dabb4a6bc34855f0a80f6",
+  "source_sha256": "65e5da2fde1e3159df7475d99e6e20c83316bba0d11c52900569f129cb0c843e",
+  "builder_sha256": "0dd2392f67004c70fc96e80fc56696596008954788cb3944205648b796cfe31e"
+}

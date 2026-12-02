@@ -3,8 +3,8 @@ using LiarsDen.Core;
 
 namespace LiarsDen.Presentation
 {
-    public enum MusicTheme { Menu, AfterHours, HeldBreath, LastCall }
-    public enum MusicContext { Menu, Table, RisingStakes, Accusation, Reveal, Showdown, Pull, Aftermath, Recovery, Finale }
+    public enum MusicTheme { Menu, AfterHours, HeldBreath, LastCall, Resolution }
+    public enum MusicContext { Menu, Table, RisingStakes, Accusation, Reveal, Showdown, Pull, Aftermath, Recovery, Finale, Resolution }
 
     /// <summary>
     /// Public-event musical pacing, independent of Unity/audio. It retains only decisions and clocks,
@@ -28,7 +28,8 @@ namespace LiarsDen.Presentation
             if (!ValidClock(now)) return;
             if (view == null || view.Over)
             {
-                Theme = MusicTheme.Menu; Context = MusicContext.Menu;
+                Theme = view == null ? MusicTheme.Menu : MusicTheme.Resolution;
+                Context = view == null ? MusicContext.Menu : MusicContext.Resolution;
                 riskLatched = eventActive = finaleLatched = false;
                 StartingPlayers = 0;
                 risingSince = calmSince = double.NaN; holdUntil = heldSince = 0;
@@ -57,7 +58,7 @@ namespace LiarsDen.Presentation
             if (visibleHighStakes || publicDanger >= RiskEnter) riskLatched = true;
             else if (publicDanger <= RiskExit) riskLatched = false;
 
-            if (Theme == MusicTheme.Menu) Theme = MusicTheme.AfterHours;
+            if (Theme == MusicTheme.Menu || Theme == MusicTheme.Resolution) Theme = MusicTheme.AfterHours;
             if (eventActive)
             {
                 EnterTense(now);
@@ -80,7 +81,7 @@ namespace LiarsDen.Presentation
         /// <summary>Called every frame so one stable snapshot can complete a rise/recovery hold.</summary>
         public void Advance(double now)
         {
-            if (!ValidClock(now) || Theme == MusicTheme.Menu) return;
+            if (!ValidClock(now) || Theme == MusicTheme.Menu || Theme == MusicTheme.Resolution) return;
             if (!eventActive && finaleLatched)
             {
                 // Public reveals/pulls retain their immediate held-breath cue, then the match's

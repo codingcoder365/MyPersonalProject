@@ -29,6 +29,7 @@ namespace LiarsDen.Presentation
         Color oldAmbient;
         Material ink, wall, panel, velvet, wood, brass, ivory, warm, felt, redChip, tealChip, iron, moon;
         Material[] boardWood;
+        Shader feltLitShader, feltClothShader;
         GameObject propKit;
         Material jukeboxGlow;
         Color jukeboxGlowColor;
@@ -63,6 +64,16 @@ namespace LiarsDen.Presentation
         string hintMessage;
         public float Tension => danger;
         public bool ToysAvailable => toysAllowed;
+        /// <summary>Local material comparison switch; preserves the same felt colour/texture and all lighting.</summary>
+        public bool FeltSheenEnabled
+        {
+            get => felt && feltClothShader && felt.shader == feltClothShader;
+            set
+            {
+                if (!felt || !feltLitShader) return;
+                felt.shader = value && feltClothShader && feltClothShader.isSupported ? feltClothShader : feltLitShader;
+            }
+        }
 
         public void Apply(GameView view)
         {
@@ -106,6 +117,9 @@ namespace LiarsDen.Presentation
             ivory = Mat("Stained paper", "cdbb94"); warm = Mat("Warm bulb glass", "d3aa72", 0, 0, true);
             iron = Mat("Rusted iron", "3c3d40", .25f, .18f); moon = Mat("Moonlit opening", "43586b", 0, 0, true);
             felt = Mat("Worn green felt", "496c57");
+            feltLitShader = felt.shader;
+            feltClothShader = Resources.Load<Shader>("Shaders/FeltCloth");
+            FeltSheenEnabled = true;
             redChip = Mat("Red enamel", "b5524f", .1f, .3f); tealChip = Mat("Teal enamel", "40998e", .1f, .3f);
             BuildSurfaceTextures();
             propKit = Resources.Load<GameObject>("Environment/CasinoProps");

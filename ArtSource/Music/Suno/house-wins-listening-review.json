@@ -1,0 +1,16 @@
+[
+  {
+    "id": "59b5d26c-84c0-410f-9672-6b0ce5323318",
+    "audio_id": "93d559df-14e7-4a24-8888-cea743c59f37",
+    "status": "complete",
+    "created_at": "2026-12-01T23:29:29Z",
+    "answer": "Yes\u00e2\u20ac\u201dthis is a cheerful, bouncy instrumental with ragtime/Dixieland character: honky-tonk piano, plucked bass, banjo, light brass/reed fills, and crisp but fairly soft swing percussion. No vocals, audible dead-air dropouts, or harsh hits stand out; measured audio has no clipping, though its peak is close to 0 dBFS, so leave headroom under UI and card sounds. A stable candidate loop is approximately 27.7\u00e2\u20ac\u201c62.1 seconds (about 16 bars); verify the seam in implementation. Overall, it suits a celebratory end screen, with a lively but light texture.\n\n```json\n{\"suitable\":true,\"vocals\":false,\"dropouts\":false,\"energy\":\"Cheerful, bouncy, lively but light; ragtime/Dixieland piano, plucked bass, banjo, light brass/reed fills, soft swing percussion\",\"loop_start_seconds\":27.7,\"loop_end_seconds\":62.1,\"notes\":\"No obvious harsh hits or clipping. Peak is close to 0 dBFS, so leave headroom. Candidate 16-bar loop; verify seam. Beat tracker reads double-time relative to the perceived swing feel.\"}\n```"
+  },
+  {
+    "id": "00ff4b49-0dd8-4d8a-9c23-9a954590630d",
+    "audio_id": "761676e3-3384-4660-97e8-6b675f9e55eb",
+    "status": "complete",
+    "created_at": "2026-12-01T23:29:28Z",
+    "answer": "Suitable: yes\u00e2\u20ac\u201dit's a lively, cheerful acoustic swing instrumental with a steady moderate-up groove, led by muted brass over plucked string rhythm, bass, and light drums. No vocals, major dropouts, or harsh hits are apparent; it has a definite outro, so avoid looping through the ending. It is not clipping, though the peak is close to 0 dBFS. A good candidate 16-bar window is 16\u00e2\u20ac\u201c50.5 seconds (about 34.5 seconds at 111.2 BPM in 4/4); confirm the loop seam in context, as the window is an approximate phrase-based choice.\n\n```json\n{\"suitable\":true,\"vocals\":\"none detected\",\"dropouts\":\"no major dropouts; definite outro near the end\",\"energy\":\"lively, cheerful, moderately energetic acoustic swing; muted brass lead, plucked rhythm strings, bass, light drums\",\"loop_start_seconds\":16,\"loop_end_seconds\":50.5,\"notes\":\"No harsh hits or clipping detected; peak is close to 0 dBFS. Approximate 16-bar loop window; check seam in context.\"}`"
+  }
+]

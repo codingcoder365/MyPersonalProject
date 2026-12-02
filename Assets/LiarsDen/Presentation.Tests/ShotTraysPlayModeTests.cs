@@ -70,7 +70,7 @@ namespace LiarsDen.Presentation.Tests
             Assert.That(trays.Devil.Busy, Is.False);
             Assert.That(trays.ServingHand.Visible, Is.False);
             Assert.That(trays.DisplayedFullGlasses, Is.EqualTo(6));
-            Assert.That(trays.GlassRenderers.All(r => r.color == Color.white), Is.True,
+            Assert.That(trays.GlassModels.All(r => r.Tint == Color.white), Is.True,
                 "No permanent green mark may reveal the theatrical poisoned glass after shuffling.");
             Assert.That(controller.Game.Version, Is.EqualTo(version));
             Assert.That(controller.Game.Now, Is.EqualTo(time), "Intro and shuffle are presentation only.");
@@ -206,6 +206,10 @@ namespace LiarsDen.Presentation.Tests
         static void AssertOneSet(ShotTrays trays)
         {
             Assert.That(trays.VisibleTrays, Is.EqualTo(1));
+            Assert.That(trays.GlassModels.Count, Is.EqualTo(6));
+            Assert.That(trays.GlassModels.All(g => g.HasModel), Is.True, "Every serving glass needs the imported shell and both liquid meshes.");
+            Assert.That(trays.GlassModels.All(g => g.Shell.sharedMaterials.All(m => m.shader.name == "TheRacket/HouseGlass")), Is.True);
+            Assert.That(trays.GlassModels.All(g => g.GetComponentsInChildren<SpriteRenderer>().Length == 0), Is.True, "World glasses must not retain flat card-like sprites.");
             Assert.That(trays.GlassRenderers.Count, Is.EqualTo(6));
             Assert.That(trays.GlassRenderers.Count(r => r && r.gameObject.activeInHierarchy), Is.EqualTo(6));
             Assert.That(trays.GetComponentsInChildren<MeshFilter>().Count(m => m.name == "Shared serving plank"), Is.EqualTo(1));

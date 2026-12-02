@@ -75,7 +75,8 @@ House rules: Moonshine is the default; Revolver uses the same game rules and odd
 The Devil spikes one shared serving tray, then shuffles and passes it to the drinker.
 The green ripple fades before the shuffle. Remaining shots still belong to each player.
 The tray shuffles before each serve; the sip happens when the glass reaches the mouth.
-The Devil reaches in from the bottom-right; his shadow follows the same gesture.
+The glasses are hollow Blender models with thick rims, amber liquid and lamp highlights.
+The Devil reaches in from the bottom-right; his soft horned shadow follows the same gesture.
 The optional revolver spins, locks and holds for tension before a public shot or click.
 Cards: cycle Classic, House, Moonshine and Gilded from the menu.
 The larger hand and table cards include clear rank/suit indices.
@@ -84,6 +85,8 @@ Music: separate menu, table and tension arrangements; accusations, reveals,
 punishment and late-game risk change the score. The jukebox toggles music alone.
 Last Call adds a finale groove after half the starting table is eliminated, or
 when a player survives three shots in a two-player Deck game.
+House Wins celebrates the completed match. Suspense keeps an audible music bed;
+interrupted loops recover automatically while respecting pause and sound settings.
 Hover the bell, dice or jukebox for a small interaction hint. Optional toy sounds
 stay quieter than game cues, and room toys pause during reveals and punishments.
 
@@ -94,7 +97,7 @@ Host migration is not implemented; if the host leaves, return to online play.
 This is a development build. A production Steam App ID is required for release.
 
 Credits and licenses are in Licenses and the source repository's docs/CONTENT_SOURCES.md.
-Music: four Suno instrumental loop edits, with source provenance in the repository.
+Music: five Suno instrumental loop edits, with source provenance in the repository.
 """, encoding="utf-8")
 
 args.output.parent.mkdir(parents=True, exist_ok=True)

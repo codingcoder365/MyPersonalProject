@@ -30,7 +30,7 @@ namespace LiarsDen.Presentation
         sealed class Glass
         {
             public Transform T;
-            public SpriteRenderer Sr;
+            public ShotGlassModel Model;
             public int Slot;
             public GlassState State = GlassState.Full;
             public float From, MoveT = 1, ArcUp, ArcOut, PopAt = -1, Flash, Lit;
@@ -42,18 +42,18 @@ namespace LiarsDen.Presentation
         Transform tray;
         Text caption;
         readonly List<Glass> glasses = new List<Glass>();
-        readonly List<SpriteRenderer> glassRenderers = new List<SpriteRenderer>();
+        readonly List<Renderer> glassRenderers = new List<Renderer>();
+        readonly List<ShotGlassModel> glassModels = new List<ShotGlassModel>();
         readonly int[] survived = new int[4];
         readonly bool[] alive = new bool[4];
         readonly string[] names = new string[4];
         DevilSpike devil;
         DealerTrayHand hand;
         PoisonRipple ripple;
-        Material boardMaterial;
+        Material boardMaterial, glassMaterial, glassEdgeMaterial, liquidMaterial, liquidSurfaceMaterial;
         AudioSource voice;
         AudioClip clink, drip, sip;
         Sfx sfx;
-        static Sprite[] sprites;
         readonly System.Random shuffle = new System.Random();
 
         bool showing, introPending, devilSent;
@@ -113,7 +113,8 @@ namespace LiarsDen.Presentation
         public DealerPresence Presence => hand && hand.Presence.Active ? hand.Presence
             : devil ? devil.Presence : default;
         public PoisonRipple Ripple => ripple;
-        public IReadOnlyList<SpriteRenderer> GlassRenderers => glassRenderers;
+        public IReadOnlyList<Renderer> GlassRenderers => glassRenderers;
+        public IReadOnlyList<ShotGlassModel> GlassModels => glassModels;
         public int DisplayedEmptyGlasses => Count(GlassState.Empty);
         public int DisplayedFullGlasses => Count(GlassState.Full);
         public bool ResultPoisonVisible => resultAt >= 0 && drinkSpiked && drinkGlass != null;
@@ -144,6 +145,18 @@ namespace LiarsDen.Presentation
             t.boardMaterial = new Material(shader) { name = "Shared shot tray / weathered plank", color = PlaceholderArt.Hex("6b3a22") };
             if (t.boardMaterial.HasProperty("_BaseColor")) t.boardMaterial.SetColor("_BaseColor", t.boardMaterial.color);
             if (t.boardMaterial.HasProperty("_Smoothness")) t.boardMaterial.SetFloat("_Smoothness", .15f);
+            var glassShader = Resources.Load<Shader>("Shaders/HouseGlass");
+            t.glassMaterial = new Material(glassShader) { name = "House glass / clear walls" };
+            t.glassEdgeMaterial = new Material(glassShader) { name = "House glass / rolled rim and heavy base" };
+            t.glassEdgeMaterial.SetColor("_BaseColor", new Color(.78f, .86f, .8f, 1));
+            t.glassEdgeMaterial.SetFloat("_EdgeDensity", .12f);
+            t.liquidMaterial = new Material(glassShader) { name = "House moonshine / amber body", renderQueue = 2990 };
+            t.liquidMaterial.SetFloat("_Liquid", 1);
+            t.liquidMaterial.SetColor("_BaseColor", new Color(.8f, .35f, .035f, .65f));
+            t.liquidMaterial.SetFloat("_Smoothness", .84f);
+            t.liquidSurfaceMaterial = new Material(t.liquidMaterial) { name = "House moonshine / golden meniscus" };
+            t.liquidSurfaceMaterial.SetColor("_BaseColor", new Color(1f, .62f, .12f, .88f));
+            t.liquidSurfaceMaterial.SetFloat("_Smoothness", .92f);
             t.BuildTray();
             t.BuildAudio();
             t.Hide();
@@ -163,12 +176,11 @@ namespace LiarsDen.Presentation
             board.GetComponent<Renderer>().sharedMaterial = boardMaterial;
             for (int i = 0; i < ShotsPerTray; i++)
             {
-                var go = new GameObject("Shot " + i);
-                go.transform.SetParent(tray, false);
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = Sprites[(int)GlassState.Full];
-                glasses.Add(new Glass { T = go.transform, Sr = sr, Slot = i, From = SlotX(i) });
-                glassRenderers.Add(sr);
+                var model = ShotGlassModel.Create(tray, glassMaterial, glassEdgeMaterial,
+                    liquidMaterial, liquidSurfaceMaterial, i);
+                glasses.Add(new Glass { T = model.transform, Model = model, Slot = i, From = SlotX(i) });
+                glassRenderers.Add(model.Shell);
+                glassModels.Add(model);
             }
             var label = new GameObject("Who is being served", typeof(RectTransform), typeof(Canvas));
             label.transform.SetParent(tray, false);
@@ -374,7 +386,7 @@ namespace LiarsDen.Presentation
         Vector3 ServicePosition(int seat)
         {
             var spot = cast != null && seat < cast.Length && cast[seat] ? cast[seat].TableSpot : tableCenter;
-            // Seat positions are world-space. Camera orbit only affects glass billboarding.
+            // Seat positions are world-space. The serving plank faces the current camera.
             Vector3 fwd = Vector3.forward;
             float dx = spot.x - tableCenter.x;
             bool inner = Mathf.Abs(dx) < 1;
@@ -430,7 +442,7 @@ namespace LiarsDen.Presentation
             resultAt = Now; drinkSpiked = spiked;
             if (drinkGlass != null)
             {
-                drinkGlass.Sr.sprite = Sprites[(int)(spiked ? GlassState.Poisoned : GlassState.Clean)];
+                drinkGlass.Model.SetState(spiked ? GlassState.Poisoned : GlassState.Clean);
                 drinkGlass.Flash = spiked ? 1 : 0;
             }
             Play(clink, spiked ? .15f : .3f);
@@ -480,7 +492,7 @@ namespace LiarsDen.Presentation
 
         static void SetState(Glass g, GlassState state)
         {
-            g.State = state; g.Sr.sprite = Sprites[(int)state]; g.T.gameObject.SetActive(true);
+            g.State = state; g.Model.SetState(state); g.T.gameObject.SetActive(true);
         }
 
         void Relayout()
@@ -579,7 +591,8 @@ namespace LiarsDen.Presentation
                     tip = Mathf.Lerp(tip, 2.2f, slip);
                 }
                 world = Vector3.Lerp(world, mouth, fly) + Vector3.up * Mathf.Sin(fly * Mathf.PI) * .12f;
-                rotation = Quaternion.AngleAxis(-75 * tip, cam ? cam.transform.forward : Vector3.forward) * rotation;
+                // A real glass tips toward the mouth, not sideways in the old sprite plane.
+                rotation = Quaternion.AngleAxis(75 * tip, Vector3.Cross(Vector3.up, -toCamera)) * rotation;
                 scale *= Mathf.Lerp(1, 1.15f, fly);
             }
             g.T.SetPositionAndRotation(world, rotation);
@@ -587,7 +600,7 @@ namespace LiarsDen.Presentation
             g.Flash = Mathf.Max(0, g.Flash - dt * (g == drinkGlass ? .4f : 1.6f));
             var color = Color.Lerp(Color.white, new Color(.55f, 1, .35f, 1), g.Flash);
             if (g.State == GlassState.Empty && g != drinkGlass) color *= new Color(.8f, .8f, .8f, .75f);
-            g.Sr.color = color;
+            g.Model.SetTint(color);
         }
 
         float CurrentX(Glass g) => Mathf.Lerp(g.From, SlotX(g.Slot), Mathf.SmoothStep(0, 1, g.MoveT));
@@ -597,18 +610,6 @@ namespace LiarsDen.Presentation
             const float c1 = 1.70158f, c3 = c1 + 1;
             float u = x - 1;
             return 1 + c3 * u * u * u + c1 * u * u;
-        }
-
-        static Sprite[] Sprites
-        {
-            get
-            {
-                if (sprites != null && sprites[0]) return sprites;
-                sprites = new Sprite[4];
-                for (int i = 0; i < sprites.Length; i++)
-                    sprites[i] = ShotGlassRow.MakeGlassSprite((GlassState)i, ShotGlassArt.Height / GlassHeight, new Vector2(.5f, 0));
-                return sprites;
-            }
         }
 
         void BuildAudio()
@@ -663,6 +664,10 @@ namespace LiarsDen.Presentation
         void OnDestroy()
         {
             if (boardMaterial) Destroy(boardMaterial);
+            if (glassMaterial) Destroy(glassMaterial);
+            if (glassEdgeMaterial) Destroy(glassEdgeMaterial);
+            if (liquidMaterial) Destroy(liquidMaterial);
+            if (liquidSurfaceMaterial) Destroy(liquidSurfaceMaterial);
             if (clink) Destroy(clink);
             if (drip) Destroy(drip);
             if (sip) Destroy(sip);

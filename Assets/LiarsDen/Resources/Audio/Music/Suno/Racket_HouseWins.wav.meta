@@ -1,0 +1,23 @@
+fileFormatVersion: 2
+guid: 1178af8ebe50477c930d418ff29053fc
+AudioImporter:
+  externalObjects: {}
+  serializedVersion: 7
+  defaultSettings:
+    serializedVersion: 2
+    loadType: 0
+    sampleRateSetting: 0
+    sampleRateOverride: 48000
+    compressionFormat: 0
+    quality: 1
+    conversionMode: 0
+  platformSettingOverrides: {}
+  forceToMono: 0
+  normalize: 0
+  preloadAudioData: 1
+  loadInBackground: 1
+  ambisonic: 0
+  3D: 0
+  userData: Authorized Suno Pro download; ArtSource/Music/Suno/house-wins.manifest.json
+  assetBundleName:
+  assetBundleVariant:

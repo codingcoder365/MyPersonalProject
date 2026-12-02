@@ -75,7 +75,8 @@ namespace LiarsDen.Presentation.Tests
         public IEnumerator PullSelectsAndDucksTheTenseMix_WithoutRepeatingItsResult()
         {
             var view = View();
-            yield return Until(() => decks.Sum(source => source.volume) > .15f, "the menu score settles above its initial fade-in");
+            // Measure the duck against a settled menu bed, not the midpoint of its startup fade.
+            yield return Until(() => decks.Sum(source => source.volume) > .285f, "the menu score reaches at least 95% of its normal level before measuring ducking");
             music.Apply(view);
             yield return Until(() => music.IsTransitioning && decks.All(source => source.isPlaying),
                 "menu and gameplay songs briefly overlap during the whole-mix crossfade");
@@ -86,8 +87,8 @@ namespace LiarsDen.Presentation.Tests
             float normal = decks.Sum(source => source.volume);
             view.Scene = Pull(1, PullStage.Spin);
             music.Apply(view);
-            yield return Until(() => decks.Sum(source => source.volume) < normal * .25f, "spin ducks both complete mixes");
-            Assert.That(decks.All(source => source.volume < normal * .25f), Is.True);
+            yield return Until(() => decks.Sum(source => source.volume) < normal * .50f, "spin makes room for the public effect without silencing the score");
+            Assert.That(decks.All(source => source.volume < normal * .50f), Is.True);
             yield return Settled("Racket_HeldBreath");
             yield return Observe(.3f, () =>
             {
@@ -96,6 +97,7 @@ namespace LiarsDen.Presentation.Tests
                 Assert.That(music.CurrentTheme, Is.EqualTo("Racket_HeldBreath"));
                 Assert.That(music.IsTransitioning, Is.False);
                 Assert.That(answer.isPlaying, Is.False);
+                Assert.That(decks.Sum(source => source.volume), Is.InRange(.095f, .15f), "Suspense retains an audible bounded bed.");
             });
 
             view.Scene.Stage = PullStage.Result;
@@ -164,6 +166,104 @@ namespace LiarsDen.Presentation.Tests
             yield return null;
             Assert.That(owned.All(source => !source), Is.True, "destroying just the score cleans up all of its owned sources");
             Assert.That(host, Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator UnexpectedStoppedLoopRecoversItsPhrase_ButMuteAndJukeboxStaySilent()
+        {
+            music.Apply(View()); yield return Settled("Racket_AfterHours");
+            var active = decks.Single(source => source.isPlaying);
+            yield return Until(() => active.timeSamples > active.clip.frequency * 2, "the phrase progresses before interruption");
+            int position = active.timeSamples, recoveries = music.PlaybackRecoveries;
+            var clip = active.clip;
+            active.Stop();
+            yield return Until(() => music.PlaybackRecoveries > recoveries && active.isPlaying && active.timeSamples > position - clip.frequency / 5,
+                "an unexpectedly stopped loop recovers instead of remaining silent", 1);
+            Assert.That(active.clip, Is.SameAs(clip));
+            Assert.That(active.timeSamples, Is.GreaterThan(position - clip.frequency / 5), "Recovery resumes the phrase near its last observed position.");
+            Assert.That(decks.Count(source => source.isPlaying), Is.EqualTo(1), "An unused deck must stay stopped.");
+            Assert.That(host.GetComponents<AudioSource>().Length, Is.EqualTo(3));
+
+            music.SetMuted(true); active.Stop(); recoveries = music.PlaybackRecoveries;
+            yield return Observe(.4f, () => Assert.That(music.PlaybackRecoveries, Is.EqualTo(recoveries), "Master mute is deliberate silence."));
+            Assert.That(active.isPlaying, Is.False);
+            music.SetMuted(false);
+            yield return Until(() => active.isPlaying && music.PlaybackRecoveries > recoveries, "Restoring sound repairs its loop", 1);
+            music.SetJukeboxEnabled(false); active.Stop(); recoveries = music.PlaybackRecoveries;
+            yield return Observe(.4f, () => Assert.That(music.PlaybackRecoveries, Is.EqualTo(recoveries), "The physical jukebox stays off."));
+            music.SetJukeboxEnabled(true);
+            yield return Until(() => active.isPlaying, "Re-enabling the jukebox repairs its loop", 1);
+            Assert.That(answer.isPlaying, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator AudioDeviceResetDuringFadeReusesDecks_AndDiscardsPendingResultStings()
+        {
+            var view = View(); music.Apply(view); yield return Settled("Racket_AfterHours");
+            view.Scene = Pull(31, PullStage.Spin); music.Apply(view);
+            yield return Until(() => music.IsTransitioning && decks.All(source => source.isPlaying), "Both full mixes are active before a simulated device loss");
+            view.Scene.Stage = PullStage.Result; view.Scene.Dead = true; music.Apply(view);
+            foreach (var source in decks) source.Stop();
+            music.SendMessage("OnAudioConfigurationChanged", true);
+            yield return Until(() => music.PlaybackRecoveries >= 2 && decks.Any(source => source.isPlaying), "Both expected voices are rescheduled after device loss", 1);
+            yield return Settled("Racket_HeldBreath");
+            yield return Observe(1.1f, () =>
+            {
+                Assert.That(answer.isPlaying, Is.False, "A device reset cannot replay a queued historical result.");
+                Assert.That(decks.Sum(source => source.volume), Is.LessThanOrEqualTo(.3801f));
+                Assert.That(host.GetComponents<AudioSource>().Length, Is.EqualTo(3));
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator ListenerPauseDefersRecovery_AndResumeRestoresOnlyMusic()
+        {
+            bool priorPause = AudioListener.pause;
+            try
+            {
+                music.Apply(View()); yield return Settled("Racket_AfterHours");
+                var active = decks.Single(source => source.isPlaying);
+                AudioListener.pause = true; active.Stop();
+                int recoveries = music.PlaybackRecoveries;
+                music.SendMessage("OnAudioConfigurationChanged", false);
+                yield return Observe(.4f, () => Assert.That(music.PlaybackRecoveries, Is.EqualTo(recoveries), "Listener pause is not a playback failure."));
+                AudioListener.pause = false;
+                yield return Until(() => active.isPlaying && music.PlaybackRecoveries > recoveries, "The paused music can resume after device recovery", 1);
+                Assert.That(answer.isPlaying, Is.False);
+            }
+            finally { AudioListener.pause = priorPause; }
+        }
+
+        [UnityTest]
+        public IEnumerator ResultScreenUsesOptionalResolution_OrFinaleFallback_UntilMenu()
+        {
+            var field = typeof(AdaptiveMusic).GetField("themes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var themes = (AudioClip[])field.GetValue(music);
+            var shipped = themes[(int)MusicTheme.Resolution];
+            AudioClip synthetic = null;
+            try
+            {
+                themes[(int)MusicTheme.Resolution] = null;
+                var view = View(); music.Apply(view); yield return Settled("Racket_AfterHours");
+                view.Over = true; music.Apply(view);
+                yield return Settled("Racket_LastCall");
+                Assert.That(music.RequestedTheme, Is.EqualTo(MusicTheme.Resolution), "Missing optional art never turns game-over into the menu.");
+                synthetic = AudioClip.Create("Synthetic resolution test", 48000, 1, 48000, false);
+                themes[(int)MusicTheme.Resolution] = synthetic;
+                music.Apply(view); yield return Settled(synthetic.name);
+                yield return Observe(.25f, () =>
+                {
+                    music.Apply(view);
+                    Assert.That(music.IsTransitioning, Is.False, "Repeated result snapshots must not restart the ending.");
+                    Assert.That(music.CurrentTheme, Is.EqualTo(synthetic.name));
+                });
+                music.Apply(null); yield return Settled("Racket_CheapSuits");
+            }
+            finally
+            {
+                themes[(int)MusicTheme.Resolution] = shipped;
+                if (synthetic) UnityEngine.Object.Destroy(synthetic);
+            }
         }
 
         IEnumerator Settled(string theme, float timeout = 6)

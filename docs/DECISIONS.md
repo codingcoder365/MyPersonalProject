@@ -132,3 +132,11 @@ The latest user instruction replaces decision49's destination-side entry. Each g
 
 ## 66. Metadata repaints preserve cosmetic deals and role eligibility
 A held fan follows character motion continuously, while only a public card-count change restarts its layout transition. Repeated snapshots must preserve deal delays and opacity. Captions and community cards stay clear of player risk labels. Spectator voice controls explain seat eligibility and cannot opt in or mute through stale callbacks; receiving a seat never supplies microphone consent.
+
+
+### Music continuity and material polish — 2026-12-01
+The four liked Suno arrangements stay. Public match completion selects a fifth, House Wins, with Last Call/After Hours as a missing-resource fallback; returning to the menu selects Cheap Suits. The end-of-match cue never depends on hidden cards or future punishment outcomes. Suspense ducking rises from 12% to 34%, with a 46% result bed and the same .38 whole-mix ceiling. The old sparse arrangement could fall close to inaudible. Owned stopped loops recover near their saved sample without allocating extra sources or replaying old stings; intentional mute, jukebox-off and pause remain respected. A particular user's audio-device interruption was not reproduced.
+
+World shot glasses use one original, editable Blender model with a hollow rolled rim, heavy base and separate liquid meshes. Shell and translucent amber share the included URP shader, with a fixed liquid-before-shell order and material-property-block cosmetic tints. Every glass uses the same ordinary asset; no hidden poison mark is retained after the initial ripple. Drinking tips the real glass toward the mouth. Phone/UI shot counters remain compact icons.
+
+Shader scope is focused: light-responsive glass, subtle normal/roughness variation on the existing felt texture, and a soft horn silhouette driven by the same dealer pose. No screen blur, extra lights, postprocess stack or package dependency. Felt sheen can be disabled independently. Runtime sources and older Blender models remain preserved.

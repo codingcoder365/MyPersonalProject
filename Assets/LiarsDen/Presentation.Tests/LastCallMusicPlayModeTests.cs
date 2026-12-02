@@ -55,7 +55,7 @@ namespace LiarsDen.Presentation.Tests
             music.Apply(view);
             Assert.That(music.RequestedTheme, Is.EqualTo(MusicTheme.HeldBreath));
             yield return Settled("Racket_HeldBreath", 1.5f);
-            Assert.That(decks.Sum(s => s.volume), Is.LessThan(.07f), "Public suspense retains the existing quiet held-breath bed.");
+            Assert.That(decks.Sum(s => s.volume), Is.InRange(.095f, .15f), "Public suspense retains a quieter but audible held-breath bed.");
             view.Scene = null; music.Apply(view);
             yield return Settled("Racket_LastCall", 4);
             music.SetMuted(true);

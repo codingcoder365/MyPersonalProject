@@ -133,7 +133,27 @@ namespace LiarsDen.Presentation.Tests
             score.Observe(View(), .1f, .2); score.Advance(.3);
             Assert.That(score.Theme, Is.EqualTo(MusicTheme.AfterHours));
             view.Over = true; score.Observe(view, .99f, .4);
+            Assert.That(score.Theme, Is.EqualTo(MusicTheme.Resolution));
+            score.Advance(60);
+            Assert.That(score.Theme, Is.EqualTo(MusicTheme.Resolution), "The result screen keeps its ending arrangement.");
+            Assert.That(score.Context, Is.EqualTo(MusicContext.Resolution));
+            score.Observe(null, 0, 61);
             Assert.That(score.Theme, Is.EqualTo(MusicTheme.Menu));
+        }
+
+        [Test]
+        public void ResolutionUsesOnlyThePublicOverFlag_AndDoesNotChooseWinnerOrOutcomeMusic()
+        {
+            var a = new MusicReactionState(); var b = new MusicReactionState();
+            var first = View(); var second = View(); first.Over = second.Over = true;
+            first.Result = new GameResult { Winner = 0 }; second.Result = new GameResult { Winner = 3 };
+            first.Hand = new List<Card> { Card.Ace }; second.Hand = new List<Card> { Card.Joker };
+            second.Scene = new Scene { Kind = SceneKind.Pull, Stage = PullStage.Result, Dead = true, Jam = true };
+            a.Observe(first, 0, 1); b.Observe(second, 1, 1);
+            Assert.That(a.Theme, Is.EqualTo(MusicTheme.Resolution));
+            Assert.That(b.Theme, Is.EqualTo(a.Theme)); Assert.That(b.Context, Is.EqualTo(a.Context));
+            second.Over = false; second.Scene = null; b.Observe(second, .1f, 2);
+            Assert.That(b.Theme, Is.EqualTo(MusicTheme.AfterHours), "A new game starts without a stale resolution hold.");
         }
 
         static GameView View()

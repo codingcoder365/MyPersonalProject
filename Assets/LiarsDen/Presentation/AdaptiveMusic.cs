@@ -12,8 +12,18 @@ namespace LiarsDen.Presentation
     public sealed class AdaptiveMusic : MonoBehaviour
     {
         const string ResourceRoot = "Audio/Music/";
-        const float SpinBed = .12f;
+        // Leave room for the cork/click without making the sparse arrangement disappear.
+        const float SpinBed = .34f, ResultBed = .46f;
+        const double PlaybackGrace = .30, RecoveryFade = .12;
         readonly MusicReactionState reactions = new MusicReactionState();
+        sealed class LoopWatch
+        {
+            public AudioSource Source;
+            public AudioClip Clip;
+            public int Sample;
+            public double RetryAt, RecoveredAt = -100;
+        }
+        readonly System.Collections.Generic.List<LoopWatch> loopWatches = new System.Collections.Generic.List<LoopWatch>(3);
 
         // Only the selected architecture allocates sources or loads its long audio clips.
         AudioSource[] decks;
@@ -21,7 +31,7 @@ namespace LiarsDen.Presentation
         AudioSource room, pulse, edge, answer;
         AudioClip relief, bust, pendingAnswer, currentClip;
         bool generated, muted, jukeboxEnabled = true, quiet = true, started, hasView;
-        bool transitioning, finishingEarly;
+        bool transitioning, finishingEarly, applicationPaused, audioConfigurationChanged;
         MusicTheme wantedTheme = MusicTheme.Menu;
         int activeDeck, incomingDeck = -1, lastScene = -1;
         SceneKind lastKind;
@@ -39,6 +49,7 @@ namespace LiarsDen.Presentation
         public bool IsTransitioning => transitioning;
         public MusicTheme RequestedTheme => wantedTheme;
         public MusicContext Context => reactions.Context;
+        public int PlaybackRecoveries { get; private set; }
         public bool IsReady => generated ? Loaded(Resolve(wantedTheme)) : Loaded(room) && Loaded(pulse) && Loaded(edge);
 
         void Awake()
@@ -46,8 +57,8 @@ namespace LiarsDen.Presentation
             var sfx = GetComponent<Sfx>();
             muted = sfx && sfx.Muted;
             jukeboxEnabled = PlayerPrefs.GetInt("racket.jukebox", 1) != 0;
-            themes = new[] { Load("Suno/Racket_CheapSuits"), Load("Suno/Racket_AfterHours"), Load("Suno/Racket_HeldBreath"), Load("Suno/Racket_LastCall") };
-            generated = themes[0] || themes[1] || themes[2] || themes[3];
+            themes = new[] { Load("Suno/Racket_CheapSuits"), Load("Suno/Racket_AfterHours"), Load("Suno/Racket_HeldBreath"), Load("Suno/Racket_LastCall"), Load("Suno/Racket_HouseWins") };
+            generated = themes[0] || themes[1] || themes[2] || themes[3] || themes[4];
             if (generated)
                 decks = new[] { MakeSource(null, true), MakeSource(null, true) };
             else
@@ -71,6 +82,7 @@ namespace LiarsDen.Presentation
             source.priority = loop ? 230 : 215;
             source.volume = 0;
             source.clip = resource == null ? null : Load(resource);
+            if (loop) loopWatches.Add(new LoopWatch { Source = source });
             return source;
         }
 
@@ -88,11 +100,13 @@ namespace LiarsDen.Presentation
         {
             if (themes == null) return null;
             if (themes[(int)theme]) return themes[(int)theme];
+            if (theme == MusicTheme.Resolution && themes[(int)MusicTheme.LastCall]) return themes[(int)MusicTheme.LastCall];
             if (theme == MusicTheme.LastCall && themes[(int)MusicTheme.HeldBreath]) return themes[(int)MusicTheme.HeldBreath];
             // A partially installed soundtrack stays usable without mixing unrelated fallback stems into it.
             if (themes[(int)MusicTheme.AfterHours]) return themes[(int)MusicTheme.AfterHours];
             if (themes[(int)MusicTheme.Menu]) return themes[(int)MusicTheme.Menu];
-            return themes[(int)MusicTheme.HeldBreath] ? themes[(int)MusicTheme.HeldBreath] : themes[(int)MusicTheme.LastCall];
+            if (themes[(int)MusicTheme.HeldBreath]) return themes[(int)MusicTheme.HeldBreath];
+            return themes[(int)MusicTheme.LastCall] ? themes[(int)MusicTheme.LastCall] : themes[(int)MusicTheme.Resolution];
         }
 
         /// <summary>Null is menu/lobby. Only public stakes and scenes are read; no view/hand reference is retained.</summary>
@@ -172,7 +186,16 @@ namespace LiarsDen.Presentation
             if (answer) answer.mute = silent;
         }
 
-        void OnEnable() => StartPlayback();
+        void OnEnable()
+        {
+            AudioSettings.OnAudioConfigurationChanged += OnAudioConfigurationChanged;
+            StartPlayback();
+        }
+
+        // Unity may reset its DSP clock/device while this component remains enabled.
+        // Defer all source work to Update; never recreate sources or replay a result sting.
+        void OnAudioConfigurationChanged(bool deviceWasChanged) => audioConfigurationChanged = true;
+        void OnApplicationPause(bool value) { applicationPaused = value; }
 
         void StartPlayback()
         {
@@ -194,17 +217,19 @@ namespace LiarsDen.Presentation
                 room.PlayScheduled(at);
                 pulse.PlayScheduled(at);
                 edge.PlayScheduled(at);
+                ArmLoop(room); ArmLoop(pulse); ArmLoop(edge);
             }
             started = true;
         }
 
-        static void PlayPhrase(AudioSource source, AudioClip clip)
+        void PlayPhrase(AudioSource source, AudioClip clip)
         {
             source.Stop();
             source.volume = 0;
             source.clip = clip;
             source.timeSamples = 0;
             source.PlayScheduled(AudioSettings.dspTime + .04);
+            ArmLoop(source);
         }
 
         void Update()
@@ -214,7 +239,8 @@ namespace LiarsDen.Presentation
             reactions.Advance(Time.unscaledTimeAsDouble);
             wantedTheme = reactions.Theme;
             bool resultBeat = Time.unscaledTime < duckUntil;
-            float breath = Suspense ? SpinBed : resultBeat ? .28f : 1f;
+            float breath = Suspense ? SpinBed : resultBeat ? ResultBed : 1f;
+            MaintainPlayback();
             if (generated) UpdateGenerated(breath);
             else
             {
@@ -222,6 +248,7 @@ namespace LiarsDen.Presentation
                 Mix(pulse, (quiet ? .06f : Mathf.Lerp(.20f, .34f, Tension)) * (Suspense ? 0 : breath));
                 Mix(edge, quiet || Suspense ? 0 : Mathf.SmoothStep(0, .40f, Tension) * breath);
             }
+            ApplyRecoveryFade();
             if (pendingAnswer && Time.unscaledTime >= answerAt)
             {
                 if (!muted && jukeboxEnabled && Loaded(pendingAnswer))
@@ -301,8 +328,82 @@ namespace LiarsDen.Presentation
             source.volume = Mathf.Lerp(source.volume, target, 1 - Mathf.Exp(-rate * Time.unscaledDeltaTime));
         }
 
+        void ArmLoop(AudioSource source)
+        {
+            foreach (var watch in loopWatches) if (watch.Source == source)
+            {
+                watch.Clip = source.clip; watch.Sample = 0;
+                watch.RetryAt = Time.unscaledTimeAsDouble + PlaybackGrace;
+                watch.RecoveredAt = -100;
+                return;
+            }
+        }
+
+        void MaintainPlayback()
+        {
+            if (audioConfigurationChanged)
+            {
+                pendingAnswer = null;
+                if (answer) answer.Stop();
+            }
+            if (applicationPaused || AudioListener.pause) return;
+            double now = Time.unscaledTimeAsDouble;
+            bool fallbackStopped = false;
+            foreach (var watch in loopWatches)
+            {
+                var source = watch.Source;
+                if (!source || !source.clip || !ExpectedLoop(source)) continue;
+                if (source.isPlaying && !audioConfigurationChanged) watch.Sample = source.timeSamples;
+                else if (source.enabled && now >= watch.RetryAt) fallbackStopped = true;
+            }
+            // An intentional quiet room stays quiet. A stopped loop may recover when sound is restored.
+            if (muted || !jukeboxEnabled) return;
+            bool force = audioConfigurationChanged;
+            if (!generated && (force || fallbackStopped))
+            {
+                // Authored fallback stems share a single downbeat even after a device interruption.
+                int sample = loopWatches.Count > 0 ? loopWatches[0].Sample : 0;
+                double at = AudioSettings.dspTime + .04;
+                foreach (var watch in loopWatches) RecoverLoop(watch, sample, at, now);
+            }
+            else if (generated)
+                foreach (var watch in loopWatches)
+                {
+                    var source = watch.Source;
+                    if (source && source.enabled && source.clip && ExpectedLoop(source) &&
+                        (force || !source.isPlaying && now >= watch.RetryAt))
+                        RecoverLoop(watch, watch.Sample, AudioSettings.dspTime + .04, now);
+                }
+            audioConfigurationChanged = false;
+        }
+
+        bool ExpectedLoop(AudioSource source) => !generated || decks != null &&
+            (source == decks[activeDeck] || transitioning && incomingDeck >= 0 && source == decks[incomingDeck]);
+
+        void RecoverLoop(LoopWatch watch, int sample, double at, double now)
+        {
+            var source = watch.Source;
+            if (!source || !source.enabled || !Loaded(source)) return;
+            if (watch.Clip != source.clip) sample = 0;
+            source.Stop(); source.volume = 0;
+            source.timeSamples = Mathf.Clamp(sample, 0, Mathf.Max(0, source.clip.samples - 1));
+            source.PlayScheduled(at);
+            watch.Clip = source.clip; watch.Sample = sample;
+            watch.RetryAt = now + PlaybackGrace; watch.RecoveredAt = now;
+            PlaybackRecoveries++;
+        }
+
+        void ApplyRecoveryFade()
+        {
+            double now = Time.unscaledTimeAsDouble;
+            foreach (var watch in loopWatches)
+                if (watch.Source && now - watch.RecoveredAt < RecoveryFade)
+                    watch.Source.volume *= Mathf.Clamp01((float)((now - watch.RecoveredAt) / RecoveryFade));
+        }
+
         void OnDisable()
         {
+            AudioSettings.OnAudioConfigurationChanged -= OnAudioConfigurationChanged;
             StopAll();
             pendingAnswer = null;
             duckUntil = 0;
@@ -312,6 +413,7 @@ namespace LiarsDen.Presentation
             finishingEarly = false;
             incomingDeck = -1;
             currentClip = null;
+            audioConfigurationChanged = false;
             duck = Suspense ? SpinBed : 1;
             generatedLevel = 0;
         }
