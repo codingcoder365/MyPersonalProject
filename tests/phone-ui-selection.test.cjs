@@ -8,6 +8,26 @@ const phoneRoot=process.env.RACKET_PHONE_ROOT || path.join(__dirname,'../Assets/
 const source=fs.readFileSync(path.join(phoneRoot,'ui.js'),'utf8');
 const packs=['classic','house','moonshine','gilded'];
 
+test('compact options and emotes never compete or change selected private cards',()=>{
+  const p=setup();p.click('sel',0);p.click('sel',2);
+  p.node('.phone-options').open=true;p.node('.emote-tray').hidden=true;
+  p.click('emotes');assert.equal(p.node('.phone-options').open,false);assert.equal(p.node('.emote-tray').hidden,false);
+  p.click('options');assert.equal(p.node('.emote-tray').hidden,true);
+  p.click('pack');p.click('mute');
+  assert.deepEqual(p.counts,[1,2]);assert.deepEqual(p.actions,[]);
+  p.click('play');assert.deepEqual(p.actions,[{type:'play',idx:[0,2]}]);
+});
+
+test('Escape closes compact drawers without canceling a Poker swap and its listener is disposed',()=>{
+  const p=setup('poker');p.click('pick');
+  p.node('.phone-options').open=true;p.node('.emote-tray').hidden=false;
+  const escape=p.listeners.get('keydown');assert.equal(typeof escape,'function');
+  escape({key:'Escape'});assert.equal(p.node('.phone-options').open,false);assert.equal(p.node('.emote-tray').hidden,true);
+  assert.deepEqual(p.counts,[1]);assert.deepEqual(p.actions,[]);
+  p.click('swap',1);assert.deepEqual(p.actions,[{type:'switch',idx:1}]);
+  p.ui.dispose();assert.equal(p.listeners.has('keydown'),false);
+});
+
 function classes(){
   const values=new Set();
   return {add:value=>values.add(value),remove:value=>values.delete(value),contains:value=>values.has(value),

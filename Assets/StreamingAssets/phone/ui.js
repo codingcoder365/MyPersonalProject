@@ -199,12 +199,13 @@ function pCard(c,extra,attrs,tag){ tag=tag||'div'; const rank=E.rl(c.r);
 function create(host, opts){
   const role=opts.role;
   host.innerHTML=`<div class="g ${role==='host'?'g-host':''}">
-    <div class="top"><div class="house"><span aria-hidden="true">😈</span><span class="htxt"></span></div>
-      ${opts.banner?`<div class="banner">${esc(opts.banner)}</div>`:''}
+    <div class="top">${opts.banner?`<div class="banner">${esc(opts.banner)}</div>`:''}
+      <details class="phone-options"><summary class="icon-btn" data-act="options">Options</summary><div class="phone-options-panel">
+      <div class="house"><span aria-hidden="true">😈</span><span class="htxt"></span></div>
       <button class="icon-btn card-pack" data-act="pack" title="Change card artwork on this phone">Cards: ${packName()}</button>
       <button class="icon-btn" data-act="mute" aria-label="Toggle sound">${muted?'🔇':'🔊'}</button>
       <button class="icon-btn room-invite" data-act="room-invite" hidden title="Show the join QR on the shared screen">Invite · TV QR</button>
-      <button class="icon-btn" data-act="leave">Leave</button></div>
+      <button class="icon-btn" data-act="leave">Leave</button></div></details></div>
     <div class="seats"></div><div class="table"></div><div class="msg" aria-live="polite"></div>
     <div class="emote-dock"><button class="icon-btn emote-open" data-act="emotes" aria-expanded="false" aria-controls="emote-tray">☺ Emotes</button>
       <div class="emote-tray" id="emote-tray" hidden>
@@ -464,6 +465,12 @@ function create(host, opts){
     q('.emote-tray').hidden=true;
     q('[data-act="emotes"]').setAttribute('aria-expanded','false');
   }
+  function closeOptionsOnEscape(e){
+    if(e.key!=='Escape') return;
+    q('.phone-options').open=false;
+    closeEmotes();
+  }
+  host.addEventListener('keydown',closeOptionsOnEscape);
   function refreshEmotes(){
     const cooling=Date.now()<nextEmote, enabled=canEmote();
     for(const id of Object.keys(EMOTES)) q(`[data-emote="${id}"]`).disabled=!enabled || cooling;
@@ -506,6 +513,7 @@ function create(host, opts){
     const first=lastV<0;
     if(v.v!==lastV){ pending=false; clearTimeout(pendT); }
     V=v;
+    q('.g').setAttribute('data-mode',v.mode==='poker'?'poker':'deck');
     const context=JSON.stringify([v.mode,v.me,v.turn,v.phase,v.over,v.hand,v.poker&&v.poker.stage,v.switched]);
     if(context!==choiceContext){ sel.clear(); picking=false; choiceContext=context; selectionChanged(); }
     if(v.mode==='deck' && sel.size>deckPlayLimit()){sel=new Set([...sel].slice(0,deckPlayLimit()));selectionChanged();}
@@ -531,7 +539,9 @@ function create(host, opts){
     const b=e.target.closest('[data-act]'); if(!b || b.disabled) return;
     const a=b.dataset.act, i=+b.dataset.i; ac();
     switch(a){
+      case 'options': closeEmotes(); return;
       case 'emotes': {
+        q('.phone-options').open=false;
         const tray=q('.emote-tray'); tray.hidden=!tray.hidden;
         b.setAttribute('aria-expanded',String(!tray.hidden)); refreshEmotes(); return;
       }
@@ -574,6 +584,7 @@ function create(host, opts){
     V=null;
     host.removeEventListener('load',imageLoaded,true);
     host.removeEventListener('error',imageError,true);
+    host.removeEventListener('keydown',closeOptionsOnEscape);
     host.onclick=null;
   }
   return {role, render, toast, error, dispose, emote};
