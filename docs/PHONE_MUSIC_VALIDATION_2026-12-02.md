@@ -31,3 +31,13 @@ At the end of live play, Unity had one active AudioListener, music enabled and u
 Windows D3D11 build succeeded from 10:52:08 to 10:53:41 UTC with 0 errors and 185 warnings in the installed inference/Sentis compute shaders. Delivered `C:/Users/ghosh/Downloads/TheRacket-PhoneMusic/TheRacket.exe` and `C:/Users/ghosh/Downloads/TheRacket-PhoneMusic.zip`; older Downloads copies remain. The ZIP contains 410 entries, passed CRC validation, and every packaged phone file matches the current source. Source freshness was checked against build start.
 
 Archive size: 365,145,073 bytes. SHA256: `74a083fc29aeb025600a3299d898f20443116708383d51d2e7487cea35346afb`. The new executable was not launched to work around the earlier App Control block; native and physical-phone verification remain outstanding.
+
+## Follow-up: the user heard an abrupt stakes rise
+
+The prior audition and functional tests did not establish subjective smoothness for every live interruption. The follow-up separates ordinary rising risk (3.2-second Held Breath entrance) from an urgent public scene (1.05 seconds), preserves a nonurgent existing overlap, removes the .16-second forced handoff and softens the spin duck attack. Urgency during the same slow tense entrance accelerates its remaining fade from the current weight and sample position, without replaying the opening. Recordings, public-state rules, finale timing, mix ceiling and final duck levels are unchanged.
+
+All 48 focused music tests passed, including two new regressions for gradual risk during an existing overlap and repeated urgent snapshots during the same incoming phrase. These measure actual Unity AudioSource playback, mix weights, sample progression, volume bounds and completion. Local `work/music-transition-followup/before.wav` and `after.wav` use identical source positions with the respective envelope equations: stakes rise at 6 seconds and spin ducking at 14 seconds. They are offline auditions, not captured Unity output; both peak at -16.512 dBFS with no clipping. No additional Suno generation or download was used.
+
+The follow-up Windows D3D11 build succeeded at 11:33:47 UTC with 0 errors and 0 warnings. The earlier native-player and physical-phone limits still apply.
+
+Delivered `C:/Users/ghosh/Downloads/TheRacket-SmoothMusic/TheRacket.exe` and matching ZIP, preserving earlier builds. ZIP: 410 entries, 365,145,302 bytes, CRC passed and packaged phone files unchanged/matching. SHA256: `175acbea86d3450f4049f61dc2cfa0b70b2764dae70a91877e6c76592ef6394d`.

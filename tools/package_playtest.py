@@ -101,6 +101,8 @@ Music: separate menu, table and tension arrangements; accusations, reveals,
 punishment and late-game risk change the score. The jukebox toggles music alone.
 Crooked Smile joins the original table music in two-hand blocks. Returning from
 suspense resumes the table/finale phrase instead of replaying its opening.
+General rising stakes fade into suspense over 3.2 seconds. Reveals respond faster,
+and an urgent cue accelerates the existing phrase without restarting the track.
 Last Call adds a finale groove after half the starting table is eliminated, or
 when a player survives three shots in a two-player Deck game.
 House Wins celebrates the completed match. Suspense keeps an audible music bed;

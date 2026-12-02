@@ -272,7 +272,9 @@ namespace LiarsDen.Presentation
             {
                 case MusicTheme.Menu: return 1.1f;
                 case MusicTheme.Resolution: return .65f;
-                case MusicTheme.HeldBreath: return 1.05f;
+                // A gradual rise is about one bar of the original table/suspense arrangements.
+                // Public accusations and reveals still answer promptly.
+                case MusicTheme.HeldBreath: return reactions.Context == MusicContext.RisingStakes ? 3.2f : 1.05f;
                 case MusicTheme.LastCall: return returning ? 1.15f : 1.8f;
                 default: return returning ? .65f : 1.15f;
             }
@@ -309,7 +311,7 @@ namespace LiarsDen.Presentation
         void UpdateGenerated(float breath)
         {
             float dt = Time.unscaledDeltaTime;
-            duck = Mathf.Lerp(duck, breath, 1 - Mathf.Exp(-(breath < duck ? 16f : 2.2f) * dt));
+            duck = Mathf.Lerp(duck, breath, 1 - Mathf.Exp(-(breath < duck ? 5.5f : 2.2f) * dt));
             float targetLevel = quiet ? .30f : Mathf.Lerp(.38f, .32f, Tension);
             generatedLevel = Mathf.Lerp(generatedLevel, targetLevel, 1 - Mathf.Exp(-2.5f * dt));
 
@@ -317,14 +319,21 @@ namespace LiarsDen.Presentation
             // An old-match fade may still be playing when a new table starts. It cannot restore
             // or repopulate the new match's bookmarks, even when the requested recording is the same.
             bool freshPhrase = Bookmarkable(next) && currentPhraseGeneration != phraseGeneration;
-            if (transitioning && (next != currentClip || freshPhrase) && !finishingEarly)
+            bool urgent = UrgentContext(reactions.Context);
+            if (transitioning && (next != currentClip || freshPhrase) && !finishingEarly &&
+                (urgent || quiet || freshPhrase))
             {
-                // A public accusation may arrive during the menu fade. Finish that overlap smoothly
-                // in 160ms, then enter the tense phrase; never wait eight seconds or allocate a third deck.
-                incomingStartWeight = BlendWeight();
-                transitionStartedAt = Time.unscaledTime;
-                transitionDuration = .16f;
+                // Ordinary stakes/track rotation may finish their current phrase entrance.
+                // A real event or leaving the table gets a bounded handoff, never a gain jump.
+                LimitRemainingTransition(.35f);
                 finishingEarly = true;
+            }
+            else if (transitioning && !finishingEarly && !freshPhrase && next == currentClip &&
+                wantedTheme == MusicTheme.HeldBreath && urgent)
+            {
+                // A reveal can arrive while the same tense recording is still fading in slowly.
+                // Accelerate from its current weight without restarting either recording.
+                LimitRemainingTransition(1.05f);
             }
             if (!transitioning)
             {
@@ -370,6 +379,18 @@ namespace LiarsDen.Presentation
         {
             float progress = Mathf.Clamp01((Time.unscaledTime - transitionStartedAt) / transitionDuration);
             return Mathf.Lerp(incomingStartWeight, 1, Mathf.SmoothStep(0, 1, progress));
+        }
+
+        static bool UrgentContext(MusicContext context) => context == MusicContext.Accusation ||
+            context == MusicContext.Reveal || context == MusicContext.Showdown ||
+            context == MusicContext.Pull || context == MusicContext.Aftermath;
+
+        void LimitRemainingTransition(float seconds)
+        {
+            if (transitionDuration - (Time.unscaledTime - transitionStartedAt) <= seconds) return;
+            incomingStartWeight = BlendWeight();
+            transitionStartedAt = Time.unscaledTime;
+            transitionDuration = seconds;
         }
 
         static void Mix(AudioSource source, float target)

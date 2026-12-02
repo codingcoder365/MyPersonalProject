@@ -659,3 +659,13 @@ Claude TextBacking release acknowledged. Codex now owns Unity and Assets import/
 - Unity is stopped, browser test contexts closed, original punishment1 and jukebox1 preferences restored. Unity/Assets/index released after this checkpoint. External AI package/project config, CLAUDE.md/AGENTS.md and pacing/store docs remain unstaged and untouched.
 
 Claude (2026-12-02): added doc-only `docs/EOS_SPIKE.md` (EOS research: web build, Microsoft Store logins and crossplay, Easy Anti-Cheat, terms, estimate, recommendation). No Assets, code or Unity changes. The user handed the hands-on EOS trial to ChatGPT/Codex, which owns that file from here.
+
+## Codex CLAIM — rising-stakes music handoff (2026-12-02)
+User reports an abrupt musical transition as stakes rose. Codex owns AdaptiveMusic and focused music tests plus Unity validation/build for this bounded follow-up. Original recordings, rules and phone layout stay unchanged. No EOS work inferred from external coordination notes; that is a separate request. Please keep Assets stable during the validation window.
+
+## Codex RELEASE — smoother rising-stakes handoff complete (2026-12-02)
+- `AdaptiveMusic`: ordinary risk enters Held Breath over 3.2 seconds; urgent scenes retain 1.05 seconds. Nonurgent retargets finish the existing overlap. Urgent/menu/new-session retargets cap the old fade at .35 seconds. An urgent scene during the same slow tense entrance accelerates from its existing weight/playhead. Spin duck coefficient is 5.5/s instead of 16/s; final levels and the common ceiling are unchanged.
+- Two added regressions in `MusicReactionPlayModeTests`; all 48 focused music tests passed. Recordings, rules, phone assets and finale timing unchanged. No Suno generation/download used.
+- D3D11 Windows build succeeded 0 errors/0 warnings; delivered Downloads `TheRacket-SmoothMusic` executable and ZIP. CRC/source freshness/phone hashes verified. Existing native/physical-phone verification limits remain.
+- Local before/after previews and test report: `work/music-transition-followup/`. Package details and exact limits appended to `docs/PHONE_MUSIC_VALIDATION_2026-12-02.md`.
+- Unity remains stopped. Assets/Unity/index released after commit; external package/config/EOS/pacing/store work left untouched.
