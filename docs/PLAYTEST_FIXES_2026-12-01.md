@@ -55,3 +55,16 @@ A stable editor run with two isolated mobile browser clients completed one Deck 
 ## Firewall check
 
 Read-only inspection found two enabled inbound Allow rules for the family's GameNight executable on Private networks, and the current network is Private. Blocked-traffic logging was off, so these present settings do not prove the firewall state at the time of the playtest. No firewall settings were changed. The later PlaytestFixes launch refusal is separately recorded by Windows Code Integrity events 3033/3077 as a signing-policy rejection; it occurred before gameplay. Firewall filters network traffic, while App Control governs executable trust: [Windows Firewall](https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall), [Windows App Control](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/appcontrol).
+
+
+## Updated Ruby/UI Windows checkpoint
+
+Ruby's requested sculpted silhouette and fitted neckline are imported in all 40 direction/expression frames and the matching phone portrait. All 55 historical Blender models and 41 image metadata files retain their prior hashes. Independent art review covered all 40 views; Unity's five existing roster/async-loading tests passed, with actual lineup/table captures under Captures/ruby-v4. These are visual/loading checks, not a new network soak.
+
+Claude's completed compact icon toolbar, concise deck fact and animated/sounded emotes are also integrated. His initial focused Presentation run passed 83/83; after renderer and spark-spacing corrections the affected runs passed 11/11 and 14/14. Root's review caught sound tails surviving Mute emotes/leave; Claude added isolated social-voice cancellation and its regression, with the final focused rerun passing 20/20. Those runs overlap and must not be summed as unique coverage. Human listening of the new short synthesized emote sounds is still unverified.
+
+Windows build succeeded at 2026-12-02T04:46:39.4876747Z with 0 errors and 185 shader warnings. The warnings resolve to the installed Unity AI inference package (Sentis pixel/compute shaders); none is a project C# compilation error. External Unity AI package/configuration edits remain in the shared working tree, preserved outside Codex's commits.
+
+Separate delivery: `C:/Users/ghosh/Downloads/TheRacket-RubyRefinement/TheRacket.exe`, plus `TheRacket-RubyRefinement.zip`. The archive has 410 entries, passed CRC validation, and every packaged phone file matches the source hash. ZIP SHA256: `52a015ecd6b38aa16ef1a6aaaa55261874958e05413aa306369b79b15854d72e`. Earlier downloads are preserved. This includes the automatic-trigger reaction-loading change, compact seat tags and the completed toolbar/emote pass.
+
+No new native-player launch was attempted after the previous Windows App Control rejection; no policy bypass was used. The original family freeze is still not reproduced or confirmed fixed. The stable two-phone editor run and trigger regressions above remain the available runtime evidence.
