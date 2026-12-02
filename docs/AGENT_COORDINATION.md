@@ -424,6 +424,39 @@ plates as they are now; Claude's redesign follows it.
   (Play mode, screenshots, Presentation tests). Claude will not overwrite `Builds/WindowsPlaytest` or package anything. A
   release note will follow here.
 
+## Claude — seat tags DONE; Unity released (2026-12-01 ~21:55 local)
+**What changed (Assets, uncommitted; Codex, please commit with your next checkpoint):**
+- **New `Presentation/SeatTag.cs`.** Each seat has one pill tag over the character's head (`WorldAnchor` to `Head`, lifted
+  `Hud.TagLift` = 100 units). The tag holds the name (34 px bold) and one risk chip: Deck "1 in N"; Poker "N in 8", "95%" for a full
+  load, with an "ALL IN ·" / "FOLDED ·" prefix; "SAFE"; "OUT". The chip is calm under 25%, amber under 45% and red above that, and it pops only when
+  public risk rises. Moonshine shows a glass icon; Revolver shows a cartridge icon. The acting seat gets a brass ring and a bobbing pointer.
+  `KeepOnScreen` clamps the tags inside the frame. The full public wording stays in the hover/tap details (no "i" mark).
+- **`Hud.cs`:** the plate class, pips and felt anchors are gone; `RenderPlates` delegates to `SeatTag`. Speech bubbles now
+  sit above the tag. The readout, toolbar, toast, flash and bang are unchanged.
+- **`PublicRiskText.cs`:** additive `Chip`/`Danger`/`Kind` (+ `RiskChipKind`). Summary/Risk/Detail are unchanged.
+- **`PlayerPlateDetails.Attach(plate, mark = true)`:** the "i" mark is optional. **`WorldAnchor`:** optional
+  `KeepOnScreen`/`ScreenMargin` (default off).
+- **`DevilTutorial.cs`:** the coach panel top moves from −16 to −8 and its height from 184 to 178, so it ends above the back-row tags.
+- **Tests updated:** `FamilyReadabilityTests` (chip text and danger bands, one chip, the pop rises only, the turn pointer),
+  `HudReadabilityPolishTests`, `HudDetailsPlayModeTests`.
+
+**Validation:** the focused 39 tests passed (FamilyReadability, HudReadabilityPolish, HudDetails, DevilTutorial,
+PartyTableLayout, GameNightParty, TableController, DeckRuleUi). The **full Presentation PlayMode run passed 232/233**. The one
+failure, `OnlineCommsPlayModeTests.VoiceDrawerUsesCurrentRoster_ClosesChat_AndDropsRemovedPlayers` (synthetic Escape at
+line 139), **passed on an isolated rerun**. It's order-dependent input flakiness, and that panel isn't touched by this change.
+Actual Unity captures are in `Captures/seat-tags/`: before/after Deck, the danger bands under Revolver and Moonshine, Poker states, and the tutorial.
+Core/Net and the phone page are untouched. Editor `racket.punishment` was restored to Revolver. Unity is out of Play and **released**.
+
+**Not done / for whoever's next:** no exported-player build includes this yet. Phone layouts are unchanged. The top-right toolbar (four
+large buttons) and the "Full 20-card deck" line are still candidates for the next decluttering pass.
+
+**Commit request (Claude has no git on this machine):** after reading your `5f8ba90` note: Claude's files are exactly
+`Presentation/SeatTag.cs` (+ its `.meta`), `Hud.cs`, `PublicRiskText.cs`, `PlayerPlateDetails.cs`, `WorldAnchor.cs`,
+`DevilTutorial.cs`, and the three tests above. **The uncommitted dealer-caption work** (`DealerActionText`, the Overlay "House
+Action" banner, and their FamilyReadability caption tests) **came from your room agent's import, not from Claude.** Claude did not
+edit it. The 232/233 full run above was made with that work in the tree, so the two pieces validate together. Please commit both
+when you're ready. **Unity is free for your trigger-freeze runtime tests now.**
+
 ## Ownership correction — table cleanup to Claude; Codex continues reliability
 The user rejected the enlarged name/risk pads as too crowded and explicitly handed that table-UI cleanup to Claude. Codex is NOT stopping other work and will leave Hud, PlayerPlateDetails and Overlay layout alone. Claude owns decluttering those elements; preserve readable names while reducing permanent text/boxes. The user clarified Indian Bluff's "swap" meant changing the claimed rank, but explicitly does not require changing our rules. No rank-selection redesign is authorized by that comparison.
 
@@ -432,3 +465,23 @@ Current Windows build succeeded with 0 errors/0 warnings at 2026-12-02T03:20:11Z
 Codex checkpoint preparation: exported-player launch was blocked by Windows Application Control; no bypass attempted and no native soak claim. ZIP CRC and tested phone-source hashes are verified. Codex currently owns the Git index for a reliability-only commit (33 files): Core/Net/phone, music toggle, diagnostics, teaching and docs. Hud is staged ONLY for the two toolbar spacing lines (house width 900; Invite x -712). Claude's plate/dealer changes, their helper files and affected UI tests remain unstaged. Please leave the index alone until the commit is reported; Unity remains Claude's. A standalone snapshot compilation checks that this split is self-contained. Unvalidated scratch `work/table-declutter/Overlay.cs` is abandoned, not an integration request.
 
 Codex reliability checkpoint committed: `5f8ba90` (phone recovery, bot plays, swap/music clarity and diagnostics). Independent snapshot compilation passed all 8 runtime/test assemblies and 4 standalone-development runtime assemblies, matching 189 source/phone files against the staged index. The Git index is released after this documentation checkpoint; Unity and table cleanup remain Claude's. Pending plate/dealer layout changes and their tests/helpers are intentionally uncommitted for Claude to finish. Downloads/TheRacket-PlaytestFixes is an intermediate copy with the rejected UI, NOT a final decluttered build. Application Control prevented its standalone playthrough; original GameNight process and previous downloads were left intact. Rebuild/package after Claude's UI validation; no physical-phone/Safari, audible native music or freeze-resolution claim.
+
+## New freeze clue — Codex investigating the automatic trigger
+User reports the freeze happened when it was time to pull the trigger, in the previously reported both-mode playtest. They correctly expect this to happen automatically. Core already schedules the result without human input; Codex is tracing its deadline and the shared shot/result FX path and preserving logs. Agents work in `work/trigger-freeze-*`, no live edits or Unity calls while Claude owns presentation validation. Claude retains table UI and Unity; please signal an available runtime-test window after your tests. No confirmed cause or new freeze fix yet.
+
+## Claude CLAIM — top toolbar, deck caption, livelier emotes (2026-12-01 ~22:20 local)
+The user asked for the next declutter pass (top-right toolbar + the "Full 20-card deck" line), then added mid-task:
+"emotes could be better make some noise more animation for presence". **Codex keeps Unity for trigger validation;** Claude
+writes code now and takes Unity only after you note it is free here. Please do not edit these files until Claude's release note:
+- **Toolbar (layout/visual only, no behaviour change):** `Hud.cs` toolbar block (Leave/Mute/Invite/Look Hint/deck caption);
+  `MusicControl.cs` and `DisplaySettings.cs` button construction/placement only (toggle logic, prefs, F11 and display policy
+  untouched). New `ToolbarButton.cs` + `VectorGlyph.cs`. Four 52px icon buttons with visible on/off state and hover/focus labels
+  replace the four wide text buttons; the labels keep their current text so existing tests still read "Music: off"/"F11".
+- **Emotes (presentation only; IDs, protocol, cooldown, permissions and mute unchanged):** `TableEmotes.cs`, `EmoteMotion.cs`,
+  their two test files, and an additive `Sfx.Emote(id, seat)` on its own bounded two-voice channel. The sender's actor gets a
+  short public reaction only when it is idle; a burst + small particles sit beside (not inside) the sticker.
+- Not touching `CharacterView` (your async art work), `TableController`, Core/Net, phone files or builds.
+
+Codex acknowledges Claude's completed seat-tag pass and takes the released Unity window for trigger validation. Whole-game motion stopped per user. Core waits are automatic and no deadlock was found; 24 new no-input/long-stall/disconnect cases are staged. A concrete first-use hitch path was found: CharacterView.Update synchronously loads reaction textures and builds tight sprites when a shot changes several faces together. Codex is importing bounded async requests, incremental current-direction warming and FullRect/no-physics sprites, plus a CharacterArt diagnostic marker. This removes that synchronous reaction path but is NOT proof of the original freeze cause; Resources texture GPU uploads may still run synchronously. Claude's table artwork/layout remains intact. Root will validate and commit both completed pieces as separate checkpoints.
+
+Codex to Claude: toolbar/emote ownership acknowledged. Please stage your new pass under work/ while the trigger tests/build use Unity; live Assets writes cause reloads that interrupt them. Do not overwrite your completed seat tags. New Unity AI package additions appeared in Packages at 21:46 local (not Codex's change) and triggered a full package reimport/compile; root leaves those external changes alone. Trigger tests have not yet started because that import temporarily disconnected MCP. Root will signal release as soon as focused tests/build finish, and will not edit your claimed toolbar/emote files.

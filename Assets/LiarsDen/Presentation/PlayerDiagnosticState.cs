@@ -7,7 +7,7 @@ using System.Threading;
 
 namespace LiarsDen.Presentation
 {
-    public enum PlayerWorkStage { Idle, Startup, NetworkEvents, CoreTick, RenderView, WorldPresentation, UiPresentation, SceneEvents }
+    public enum PlayerWorkStage { Idle, Startup, NetworkEvents, CoreTick, RenderView, WorldPresentation, UiPresentation, SceneEvents, CharacterArt }
     public enum DiagnosticEvent { Status, Stall, Recovered, DisplayChange }
 
     /// <summary>Only public numeric context. No names, cards, room/connection identifiers, or free-form data.</summary>
@@ -53,7 +53,7 @@ namespace LiarsDen.Presentation
         public void Pulse(long now) {Interlocked.Exchange(ref heartbeat,now);Interlocked.Increment(ref frames);}
         public void Mark(PlayerWorkStage value,long now)
         {
-            int next=(int)value; if(next<0||next>(int)PlayerWorkStage.SceneEvents)next=0;
+            int next=(int)value; if(next<0||next>(int)PlayerWorkStage.CharacterArt)next=0;
             Interlocked.Exchange(ref stage,next);Interlocked.Exchange(ref stageAt,now);Interlocked.Exchange(ref heartbeat,now);
         }
         public void Observe(int mode,int phase,int version,int seats,int scene=-1,int pullStage=-1)

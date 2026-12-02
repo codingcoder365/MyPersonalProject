@@ -43,6 +43,19 @@ namespace LiarsDen.Presentation.Tests
         }
 
         [Test]
+        public void CharacterArtStallKeepsItsFixedPublicStageTag()
+        {
+            var state=new PlayerDiagnosticState(0,1000);
+            state.Observe(1,1,23,4,2,1);
+            state.Mark(PlayerWorkStage.CharacterArt,100);
+            var sample=state.Read(3100);
+            Assert.That(sample.Work,Is.EqualTo(PlayerWorkStage.CharacterArt));
+            Assert.That(sample.StageAgeMs,Is.EqualTo(3000));
+            Assert.That(sample.Line(DiagnosticEvent.Stall,DateTime.UnixEpoch),Does.Contain("stage=CharacterArt").And.Contain("scene=2 pullStage=1"));
+            state.Mark(PlayerWorkStage.Idle,3200);
+            Assert.That(state.Read(3201).Work,Is.EqualTo(PlayerWorkStage.Idle));
+        }
+        [Test]
         public void OnlyExactKnownWarningArmsStandaloneFallback_AndOnlyOnce()
         {
             var state=new PlayerDiagnosticState(0,1000);

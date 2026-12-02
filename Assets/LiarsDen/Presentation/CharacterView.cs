@@ -22,7 +22,7 @@ namespace LiarsDen.Presentation
         int mannerismCount;
         Vector3? watchPoint;
         int direction;
-        int drawnDirection;
+        int drawnDirection, warmedDirection = -1;
         string drawnExpression;
         CharacterReaction reaction;
         public bool Active { get; set; }
@@ -72,6 +72,7 @@ namespace LiarsDen.Presentation
             ResetMannerisms();
             reaction=CharacterReaction.Idle; watchPoint=null; Expression="angle";
             drawnDirection=0;drawnExpression="angle";
+            warmedDirection=DirectionalCharacterArt.WarmDirection(guest.Id,0)?0:-1;
             foreach(var accent in accents) accent.enabled=false;
             gameObject.SetActive(true);
         }
@@ -186,11 +187,20 @@ namespace LiarsDen.Presentation
                 {
                     float azimuth=cameraDirector?cameraDirector.CharacterAzimuth:0;
                     if(Mathf.Abs(Mathf.DeltaAngle(direction*45,azimuth))>26)direction=DirectionalCharacterArt.Direction(azimuth);
-                    if(direction!=drawnDirection||Expression!=drawnExpression)
+                    if(warmedDirection!=direction || direction!=drawnDirection || Expression!=drawnExpression)
                     {
-                        var frame=DirectionalCharacterArt.Frame(guest.Id,direction,Expression);
-                        if(frame)sprite.sprite=frame;
-                        drawnDirection=direction;drawnExpression=Expression;
+                        PlayerDiagnostics.Mark(PlayerWorkStage.CharacterArt);
+                        try
+                        {
+                            if((direction!=drawnDirection||Expression!=drawnExpression) &&
+                                DirectionalCharacterArt.TryFrame(guest.Id,direction,Expression,out var frame))
+                            {
+                                sprite.sprite=frame;
+                                drawnDirection=direction;drawnExpression=Expression;
+                            }
+                            if(warmedDirection!=direction && DirectionalCharacterArt.WarmDirection(guest.Id,direction)) warmedDirection=direction;
+                        }
+                        finally { PlayerDiagnostics.Mark(PlayerWorkStage.Idle); }
                     }
                 }
             }

@@ -77,6 +77,14 @@ namespace LiarsDen.Presentation
             new Guest("Monkey","🐵","Moxie","A PERFECTLY REASONABLE SCHEME.","Sold the House its own chips.\nWould happily do it again.",1.3f,1.15f),
         };
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
+        static readonly Dictionary<string, ResourceRequest> pending = new Dictionary<string, ResourceRequest>();
+        static readonly HashSet<string> missing = new HashSet<string>();
+        static readonly List<string> completed = new List<string>(2);
+        static readonly string[] poses = { "angle", "blink", "worried", "shocked", "smug" };
+        internal const int AsyncRequestLimit = 2;
+        internal static int PendingRequestCount => pending.Count;
+        internal static int AsyncRequestsStarted { get; private set; }
+        internal static int SynchronousLoads { get; private set; }
         public static readonly string[] DirectionNames = { "FRONT", "FRONT / RIGHT", "RIGHT", "BACK / RIGHT", "BACK", "BACK / LEFT", "LEFT", "FRONT / LEFT" };
 
         /// <summary>Who you can be, in lineup order.</summary>
@@ -115,17 +123,84 @@ namespace LiarsDen.Presentation
             return sprite ? sprite : expression != "angle" ? Load("Characters/" + character + "/angle" + direction) : null;
         }
 
-        static Sprite Load(string path)
+        /// <summary>
+        /// Non-blocking request admission for moving actors. Does not call Resources.Load;
+        /// keep the previous frame until true. Resources GPU uploads can still require main-thread work.
+        /// </summary>
+        public static bool TryFrame(string character, int direction, string expression, out Sprite sprite)
         {
-            if (cache.TryGetValue(path, out var sprite) && sprite) return sprite;
-            var texture = Resources.Load<Texture2D>(path);
-            if (!texture) return null;
-            sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.05f), texture.height / 1.85f);
-            sprite.name = path;
-            cache[path] = sprite;
+            DrainCompleted();
+            direction = ((direction % 8) + 8) % 8;
+            string path = "Characters/" + character + "/" + expression + direction;
+            if (Ready(path, out sprite)) return true;
+            if (!missing.Contains(path)) { Request(path); return false; }
+            if (expression != "angle")
+            {
+                string neutral = "Characters/" + character + "/angle" + direction;
+                if (Ready(neutral, out sprite)) return true;
+                Request(neutral);
+            }
+            return false;
+        }
+
+        /// <summary>Incrementally prepare only this actor's five poses in its current direction.</summary>
+        public static bool WarmDirection(string character, int direction)
+        {
+            DrainCompleted();
+            direction = ((direction % 8) + 8) % 8;
+            string prefix = "Characters/" + character + "/";
+            bool ready = true;
+            foreach (string pose in poses)
+            {
+                string path = prefix + pose + direction;
+                if (Ready(path, out _) || missing.Contains(path)) continue;
+                ready = false; Request(path);
+            }
+            return ready;
+        }
+
+        static bool Ready(string path, out Sprite sprite) => cache.TryGetValue(path, out sprite) && sprite;
+
+        static void Request(string path)
+        {
+            if (Ready(path, out _) || missing.Contains(path) || pending.ContainsKey(path) || pending.Count >= AsyncRequestLimit) return;
+            // No waiting queue: callers retry admission. Abandoned poses cannot build an unbounded backlog.
+            pending.Add(path, Resources.LoadAsync<Texture2D>(path));
+            AsyncRequestsStarted++;
+        }
+
+        static void DrainCompleted()
+        {
+            completed.Clear();
+            foreach (var item in pending)
+            {
+                if (!item.Value.isDone) continue;
+                // A synchronous menu caller may already have installed the same frame meanwhile.
+                if (!Ready(item.Key, out _)) Store(item.Key, item.Value.asset as Texture2D);
+                completed.Add(item.Key);
+            }
+            foreach (string path in completed) pending.Remove(path);
+        }
+
+        static Sprite Store(string path, Texture2D texture)
+        {
+            if (!texture) { missing.Add(path); return null; }
+            // These are flat transparent portraits, not colliders. Four fixed vertices avoid runtime
+            // alpha-outline tessellation and physics-shape generation on an expression change.
+            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                new Vector2(0.5f, 0.05f), texture.height / 1.85f, 0, SpriteMeshType.FullRect, Vector4.zero, false);
+            sprite.name = path; cache[path] = sprite; missing.Remove(path);
             return sprite;
         }
 
+        static Sprite Load(string path)
+        {
+            DrainCompleted();
+            if (Ready(path, out var sprite)) return sprite;
+            if (missing.Contains(path)) return null;
+            SynchronousLoads++;
+            return Store(path, Resources.Load<Texture2D>(path));
+        }
         public static int Direction(float relativeDegrees) => Mathf.FloorToInt(Mathf.Repeat(relativeDegrees + 22.5f, 360f) / 45f) % 8;
     }
 }
